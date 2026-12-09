@@ -1,9 +1,15 @@
-# NanoBrowse
+<p align="center">
+  <img src="assets/nano-browse-icon.png" alt="NanoBrowse Logo" width="96" height="96" />
+</p>
 
-[![Rust 2024](https://img.shields.io/badge/Rust-2024%20Edition-orange?logo=rust)](https://www.rust-lang.org/)
-[![Platform](https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D4?logo=windows)](https://github.com/hungson1002/nano-browse/releases)
-[![Release](https://img.shields.io/badge/Release-v0.1.0-38bdf8)](https://github.com/hungson1002/nano-browse/releases)
-[![License: MIT](https://img.shields.io/badge/License-MIT-22c55e.svg)](LICENSE)
+<h1 align="center">NanoBrowse</h1>
+
+<p align="center">
+  <a href="https://www.rust-lang.org/"><img src="https://img.shields.io/badge/Rust-2024%20Edition-orange?logo=rust" alt="Rust 2024" /></a>
+  <a href="https://github.com/hungson1002/nano-browse/releases"><img src="https://img.shields.io/badge/Platform-Windows%2011%20x64-0078D4?logo=windows" alt="Windows 11 x64" /></a>
+  <a href="https://github.com/hungson1002/nano-browse/releases"><img src="https://img.shields.io/badge/Release-v0.1.0-38bdf8" alt="Release v0.1.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-22c55e.svg" alt="License: MIT" /></a>
+</p>
 
 **A frameless, high-craft Windows 11 desktop browser with built-in Anti-DPI bypass, 2-layer AdBlock Shield, and an ultra-low-RAM Rust headless/MCP engine for AI agents.**
 

@@ -118,6 +118,7 @@
     body.top-classic.compact .classic-tab-row { height: 36px; }
 
     .classic-tabs {
+      position: relative;
       flex: 0 1 auto;
       max-width: calc(100% - 172px);
       min-width: 0;
@@ -155,39 +156,25 @@
       position: relative;
       overflow: hidden;
       transition:
-        flex-basis 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        max-width 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        min-width 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        padding 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        margin 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 170ms ease-out,
-        transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 140ms cubic-bezier(0.16, 1, 0.3, 1),
-        color 120ms ease-out,
+        opacity 130ms ease-out,
+        transform 140ms cubic-bezier(0.2, 0, 0, 1),
+        background-color 120ms ease-out,
+        color 110ms ease-out,
         border-color 120ms ease-out,
-        box-shadow 140ms ease-out;
+        box-shadow 120ms ease-out;
+    }
+    @keyframes ctabEnter {
+      from { opacity: 0; transform: translate3d(-8px, 0, 0) scale(0.94); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     .ctab.is-entering {
-      flex-basis: 0 !important;
-      min-width: 0 !important;
-      max-width: 0 !important;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
-      margin-right: -6px;
-      opacity: 0;
-      transform: translateX(-8px) scale(0.92);
+      animation: ctabEnter 140ms cubic-bezier(0.2, 0, 0, 1) both;
     }
     .ctab.is-closing {
-      flex-basis: 0 !important;
-      min-width: 0 !important;
-      max-width: 0 !important;
-      padding-left: 0 !important;
-      padding-right: 0 !important;
-      margin-right: -6px;
-      border-width: 0 !important;
-      opacity: 0;
-      transform: scale(0.88);
-      pointer-events: none;
+      opacity: 0 !important;
+      transform: scale(0.88) !important;
+      pointer-events: none !important;
+      transition: opacity 120ms ease-out, transform 120ms cubic-bezier(0.4, 0, 1, 1) !important;
     }
     .ctab.dragging {
       z-index: 25 !important;
@@ -1307,8 +1294,16 @@
         const INCOG_TAB_SVG = '<svg width="14.5" height="14.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18"/><path d="M5 11l2.1-6a1.4 1.4 0 0 1 1.8-.88L12 5l3.1-.88a1.4 1.4 0 0 1 1.8.88L19 11"/><circle cx="7.5" cy="16.5" r="2.9"/><circle cx="16.5" cy="16.5" r="2.9"/><path d="M10.4 16.5c.6-.55 2.6-.55 3.2 0"/></svg>';
         const animateCloseClassic = (el) => {
           if (!el || el.classList.contains('is-closing')) return;
+          el.classList.remove('active');
+          el.style.position = 'absolute';
+          el.style.left = el.offsetLeft + 'px';
+          el.style.top = el.offsetTop + 'px';
+          el.style.width = el.offsetWidth + 'px';
+          el.style.height = el.offsetHeight + 'px';
+          el.style.margin = '0';
+          el.style.zIndex = '0';
           el.classList.add('is-closing');
-          setTimeout(() => { if (el.isConnected) el.remove(); }, 195);
+          setTimeout(() => { if (el.isConnected) el.remove(); }, 130);
         };
         const activeIdNow = (allTabs.find((t) => t.active) || {}).id || '';
         const tStructSig = allTabs.map((t) => `${t.id}:${t.url}:${t.title}:${t.incognito ? 1 : 0}:${t.group || ''}:${t.group_color || ''}`).join('|');
@@ -1327,6 +1322,8 @@
           tabsEl.dataset.sig = tFullSig;
           const existingMap = new Map();
           const prevLefts = new Map();
+          const ntBtnEl = document.getElementById('newTabBtn');
+          const prevNtLeft = (hadBooted && ntBtnEl) ? ntBtnEl.getBoundingClientRect().left : null;
           tabsEl.querySelectorAll('.ctab:not(.is-closing)').forEach((el) => {
             if (el.dataset.tabId) {
               existingMap.set(el.dataset.tabId, el);
@@ -1483,10 +1480,9 @@
             }
           });
           if (newlyEnteredClassic.length > 0) {
-            void tabsEl.offsetWidth;
-            requestAnimationFrame(() => newlyEnteredClassic.forEach((n) => n.classList.remove('is-entering')));
+            setTimeout(() => newlyEnteredClassic.forEach((n) => n.classList.remove('is-entering')), 150);
           }
-          if (hadBooted && prevLefts.size > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          if (hadBooted && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
             tabsEl.querySelectorAll('.ctab:not(.is-closing):not(.is-entering)').forEach((el) => {
               const oldLeft = prevLefts.get(el.dataset.tabId);
               if (typeof oldLeft === 'number' && el.animate) {
@@ -1494,11 +1490,20 @@
                 if (Math.abs(dx) >= 2 && Math.abs(dx) < 800) {
                   el.animate(
                     [{ transform: `translate3d(${dx}px, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-                    { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                    { duration: 140, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
                   );
                 }
               }
             });
+            if (typeof prevNtLeft === 'number' && ntBtnEl && ntBtnEl.animate) {
+              const dxNt = prevNtLeft - ntBtnEl.getBoundingClientRect().left;
+              if (Math.abs(dxNt) >= 2 && Math.abs(dxNt) < 800) {
+                ntBtnEl.animate(
+                  [{ transform: `translate3d(${dxNt}px, 0, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+                  { duration: 140, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
+                );
+              }
+            }
           }
         }
         const bmRow = document.getElementById('bmRow');

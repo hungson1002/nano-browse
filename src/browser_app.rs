@@ -1873,6 +1873,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
     } else if force_restore || boot_settings.startup_mode == "restore" {
         if let Some(sess) = store.load_session() {
             let mut restored = Vec::new();
+            let mut mapped_active: Option<usize> = None;
             for (i, st_tab) in sess.tabs.iter().enumerate() {
                 let norm = normalize_omnibox_input(
                     &display_url_for(&st_tab.url, daemon_port),
@@ -1880,11 +1881,18 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     &boot_settings,
                 );
                 let url = if norm.is_empty() { newtab_url.clone() } else { norm };
+                // Never restore internal Settings / Error / Hub tabs on startup
+                if url != newtab_url && is_internal_dest_url(&url, daemon_port) {
+                    continue;
+                }
+                if i == sess.active_idx {
+                    mapped_active = Some(restored.len());
+                }
                 let mut tab = BrowserTab::new(
-                    format!("t{}", i + 1),
+                    format!("t{}", restored.len() + 1),
                     url,
                     st_tab.title.clone(),
-                    i == sess.active_idx,
+                    false,
                     false,
                 );
                 tab.pinned = st_tab.pinned;
@@ -1914,16 +1922,31 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 t.is_home_pin = true;
                 (vec![t], 0, 2)
             } else {
-                let idx = sess.active_idx.min(restored.len() - 1);
                 let mut pinned_home_ws: HashSet<String> = HashSet::new();
-                for (i, t) in restored.iter_mut().enumerate() {
-                    t.loading = i == idx;
+                for t in restored.iter_mut() {
                     t.hibernated = false;
                     if !t.incognito && t.url == newtab_url && pinned_home_ws.insert(t.workspace.clone()) {
                         t.is_home_pin = true;
                     }
                 }
-                let next_s = restored.len() + 1;
+                let mut idx = mapped_active.unwrap_or(0).min(restored.len() - 1);
+                if !pinned_home_ws.contains(&boot_ws) {
+                    let mut home_t = BrowserTab::new(
+                        format!("t{}", restored.len() + 1),
+                        newtab_url.clone(),
+                        "Tab mới".to_string(),
+                        false,
+                        false,
+                    );
+                    home_t.workspace = boot_ws;
+                    home_t.is_home_pin = true;
+                    restored.insert(0, home_t);
+                    idx = if mapped_active.is_some() { idx + 1 } else { 0 };
+                }
+                for (i, t) in restored.iter_mut().enumerate() {
+                    t.loading = i == idx;
+                }
+                let next_s = restored.len() + 2;
                 (restored, idx, next_s)
             }
         } else {
@@ -2368,6 +2391,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             }
         }
 
+        #[allow(dead_code)]
         fn start_ui_anim_ticker(&self) {
             if !self.anim_running.swap(true, Ordering::AcqRel) {
                 let running = Arc::clone(&self.anim_running);
@@ -4011,7 +4035,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             self.tabs.insert(insert_idx, tab);
             if switch_to {
                 self.active_idx = insert_idx;
-                // Push rail/chrome state BEFORE synchronous WebView2 creation so the tab-enter animation runs at 0ms!
+                // Push rail/chrome state BEFORE synchronous WebView2 creation so tab-enter animation runs at 0ms
                 self.push_chrome_state();
                 self.sync_visibility_and_bounds();
                 if let Some(wv) = self.active_wv() {
@@ -4029,7 +4053,6 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 self.push_chrome_state();
                 self.ensure_tab_webview(insert_idx);
             }
-            self.push_chrome_state();
             self.save_session_now();
         }
 
@@ -4047,16 +4070,13 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 self.active_idx = pos;
                 self.tabs[pos].hibernated = false;
                 self.tabs[pos].last_active_ms = now;
+                // Push rail/chrome highlight FIRST for 0ms instant tab-switch feedback
+                self.push_chrome_state();
                 self.sync_visibility_and_bounds();
-                let is_light = self.effective_is_light(&self.store.settings().theme_mode);
                 if let Some(wv) = self.active_wv() {
                     adblock::set_webview_muted(wv, self.tabs[pos].muted);
-                    let _ = wv.evaluate_script(&format!(
-                        "if(window.__nbPlayTabReveal){{window.__nbPlayTabReveal();}}else if(window.__nb&&window.__nb.playTabReveal){{window.__nb.playTabReveal({is_light});}}"
-                    ));
                     let _ = wv.focus();
                 }
-                self.push_chrome_state();
                 self.save_session_now();
             }
         }
@@ -4435,18 +4455,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         }
 
         fn close_web_panel(&mut self) {
-            if let Some(old_pid) = self.active_panel_id.take() {
-                let start_dx = self.panel_offset_x;
-                self.panel_anim = Some((
-                    old_pid,
-                    start_dx,
-                    -22.0,
-                    storage::now_epoch_ms(),
-                    105,
-                    true,
-                ));
+            if self.active_panel_id.take().is_some() {
+                self.panel_anim = None;
+                self.panel_offset_x = 0.0;
+                self.sync_visibility_and_bounds();
                 self.push_chrome_state();
-                self.start_ui_anim_ticker();
             }
         }
 
@@ -4511,22 +4524,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     self.panel_wvs.insert(cfg_p.id.clone(), pwv);
                 }
             }
-            let was_closed = self.active_panel_id.is_none();
             self.active_panel_id = Some(cfg_p.id.clone());
-            if was_closed {
-                self.panel_offset_x = -24.0;
-                self.panel_anim = Some((
-                    cfg_p.id.clone(),
-                    -24.0,
-                    0.0,
-                    storage::now_epoch_ms(),
-                    145,
-                    false,
-                ));
-            } else {
-                self.panel_anim = None;
-                self.panel_offset_x = 0.0;
-            }
+            self.panel_anim = None;
+            self.panel_offset_x = 0.0;
             if let Some(ref bwv) = self.panel_bar_wv {
                 let bar_cfg = json!({
                     "mode": "panel",
@@ -4543,9 +4543,6 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             }
             self.sync_visibility_and_bounds();
             self.push_chrome_state();
-            if was_closed {
-                self.start_ui_anim_ticker();
-            }
         }
 
         fn sync_overlay_bar_meta(
@@ -8543,18 +8540,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                 };
                                 st.store.update_settings(s);
                                 st.close_popover();
+                                st.rail_anim = None;
                                 st.rail_width_override = None;
-                                let new_w = st.rail_width_for(win_w);
-                                if (old_w - new_w).abs() >= 2.0 {
-                                    st.rail_width_override = Some(old_w);
-                                    st.rail_anim = Some((old_w, new_w, storage::now_epoch_ms(), 155));
-                                    st.sync_visibility_and_bounds();
-                                    st.push_chrome_state();
-                                    st.start_ui_anim_ticker();
-                                } else {
-                                    st.sync_visibility_and_bounds();
-                                    st.push_chrome_state();
-                                }
+                                let _ = (win_w, old_w);
+                                st.sync_visibility_and_bounds();
+                                st.push_chrome_state();
                             }
                             "ctx_layout_mode" => {
                                 let cur = st.store.settings().layout_mode;
@@ -9237,25 +9227,14 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                     }
                                     ("layout_mode", mode) => {
                                         if matches!(mode, "spatial" | "compact_rail" | "top_classic") {
-                                            let win_w = st.last_valid_win_size.0;
-                                            let old_w = st.rail_width_for(win_w);
                                             let mut s = st.store.settings();
                                             s.layout_mode = mode.to_string();
                                             st.store.update_settings(s);
                                             st.close_popover();
+                                            st.rail_anim = None;
                                             st.rail_width_override = None;
-                                            let new_w = st.rail_width_for(win_w);
-                                            if old_w > 0.0 && new_w > 0.0 && (old_w - new_w).abs() >= 2.0 {
-                                                st.rail_width_override = Some(old_w);
-                                                st.rail_anim = Some((old_w, new_w, storage::now_epoch_ms(), 155));
-                                                st.sync_visibility_and_bounds();
-                                                st.push_chrome_state();
-                                                st.start_ui_anim_ticker();
-                                            } else {
-                                                st.rail_anim = None;
-                                                st.sync_visibility_and_bounds();
-                                                st.push_chrome_state();
-                                            }
+                                            st.sync_visibility_and_bounds();
+                                            st.push_chrome_state();
                                         }
                                     }
                                     ("ext_toolbar_ctx", "open") => {

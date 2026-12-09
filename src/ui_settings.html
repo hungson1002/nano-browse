@@ -2962,9 +2962,9 @@
       ], s.search_engine || 'google', (v) => saveSettingsPatch({ search_engine: v }));
 
       renderCustomSelect('ddStartup', [
-        { value: 'restore', label: en ? 'Restore previous tabs' : 'Khôi phục phiên trước' },
-        { value: 'newtab', label: en ? 'Open New Tab' : 'Mở trang Tab mới' }
-      ], s.startup_mode === 'newtab' ? 'newtab' : 'restore', (v) => saveSettingsPatch({ startup_mode: v }));
+        { value: 'newtab', label: en ? 'Open Home (Default)' : 'Mở Trang chủ (Mặc định)' },
+        { value: 'restore', label: en ? 'Restore previous tabs' : 'Khôi phục phiên trước' }
+      ], s.startup_mode === 'restore' ? 'restore' : 'newtab', (v) => saveSettingsPatch({ startup_mode: v }));
 
       renderCustomSelect('ddZoom', [
         { value: '0.8', label: '80%' },

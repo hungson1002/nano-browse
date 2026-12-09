@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="none">
+  <defs>
+    <radialGradient id="i12_core" cx="35%" cy="32%" r="72%">
+      <stop offset="0%" stop-color="#fb7185"/>
+      <stop offset="44%" stop-color="#881337"/>
+      <stop offset="100%" stop-color="#1e0a1a"/>
+    </radialGradient>
+    <linearGradient id="i12_outer" x1="48" y1="22" x2="216" y2="226" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fef08a"/>
+      <stop offset="30%" stop-color="#fb923c"/>
+      <stop offset="68%" stop-color="#f43f5e"/>
+      <stop offset="100%" stop-color="#9f1239"/>
+    </linearGradient>
+    <linearGradient id="i12_front" x1="224" y1="90" x2="54" y2="218" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#fde047"/>
+      <stop offset="45%" stop-color="#f97316"/>
+      <stop offset="100%" stop-color="#be123c"/>
+    </linearGradient>
+    <filter id="i12_sh" x="-15%" y="-15%" width="130%" height="130%">
+      <feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#2a0714" flood-opacity="0.46"/>
+    </filter>
+  </defs>
+  <!-- Sweeping solar flame mantle curling upward into twin dynamic tips -->
+  <path d="M 142 18 C 198 30 236 80 234 138 C 232 196 184 238 126 236 C 64 234 18 184 22 122 C 25 76 56 38 96 24 C 74 54 66 94 80 130 C 96 170 144 186 180 162 C 202 148 210 116 198 86 C 186 58 166 36 142 18 Z" fill="url(#i12_outer)"/>
+  <!-- Deep ruby-obsidian inner orb -->
+  <circle cx="132" cy="130" r="56" fill="url(#i12_core)" filter="url(#i12_sh)"/>
+  <ellipse cx="115" cy="110" rx="20" ry="11" transform="rotate(-32 115 110)" fill="#ffffff" fill-opacity="0.32"/>
+  <!-- Foreground golden-orange flame tongue embracing lower orb -->
+  <path d="M 38 150 C 50 202 98 236 152 232 C 198 228 232 186 232 136 C 232 108 220 82 200 66 C 212 102 202 142 174 166 C 140 194 92 188 64 156 C 54 144 46 134 42 122 C 36 130 36 140 38 150 Z" fill="url(#i12_front)" filter="url(#i12_sh)"/>
+  <!-- Bright golden crest highlight -->
+  <path d="M 150 30 C 178 46 198 72 206 102 C 192 78 172 56 148 42 Z" fill="#fef9c3" fill-opacity="0.82"/>
+</svg>

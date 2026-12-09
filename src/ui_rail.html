@@ -143,13 +143,11 @@
       pointer-events: none;
       z-index: 0;
       opacity: 0;
+      will-change: transform, opacity;
       transform: translate3d(0, 0, 0);
       transition:
-        transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-        width 190ms cubic-bezier(0.22, 1, 0.36, 1),
-        height 190ms cubic-bezier(0.22, 1, 0.36, 1),
-        border-radius 190ms ease-out,
-        opacity 140ms ease-out;
+        transform 140ms cubic-bezier(0.2, 0, 0, 1),
+        opacity 110ms ease-out;
     }
     body.glider-active .home-pin.active,
     body.glider-active .rtab.active,
@@ -270,37 +268,24 @@
       gap: 9px;
       flex-shrink: 0;
       transition:
-        height 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        min-height 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        margin-top 200ms cubic-bezier(0.22, 1, 0.36, 1),
-        padding 190ms cubic-bezier(0.22, 1, 0.36, 1),
-        opacity 175ms ease-out,
-        transform 210ms cubic-bezier(0.22, 1, 0.36, 1),
-        background-color 140ms cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 130ms ease-out,
+        transform 140ms cubic-bezier(0.2, 0, 0, 1),
+        background-color 120ms ease-out,
         color 110ms ease-out,
-        box-shadow 160ms cubic-bezier(0.22, 1, 0.36, 1);
+        border-color 120ms ease-out;
+    }
+    @keyframes rtabEnter {
+      from { opacity: 0; transform: translate3d(0, 4px, 0) scale(0.86); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     .rtab.is-entering {
-      height: 0 !important;
-      min-height: 0 !important;
-      margin-top: -5px;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-      opacity: 0;
-      transform: translateY(-6px) scale(0.84);
-      overflow: hidden;
+      animation: rtabEnter 140ms cubic-bezier(0.2, 0, 0, 1) both;
     }
     .rtab.is-closing {
-      height: 0 !important;
-      min-height: 0 !important;
-      margin-top: -5px;
-      padding-top: 0 !important;
-      padding-bottom: 0 !important;
-      border-width: 0 !important;
-      opacity: 0;
-      transform: scale(0.80);
-      pointer-events: none;
-      overflow: hidden;
+      opacity: 0 !important;
+      transform: scale(0.84) !important;
+      pointer-events: none !important;
+      transition: opacity 120ms ease-out, transform 120ms cubic-bezier(0.4, 0, 1, 1) !important;
     }
     .rtab.is-incog { border-color: rgba(210, 228, 236, 0.16); }
     .rtab:hover { background: var(--hover); color: var(--ink); }
@@ -1097,26 +1082,35 @@
 
     function syncEmptySeparators(tabsEl) {
       const liveRows = tabsEl.querySelectorAll('.rtab:not(.is-closing)').length;
-      const anyRows = tabsEl.querySelectorAll('.rtab').length;
-      tabsEl.classList.toggle('is-empty', anyRows === 0);
+      tabsEl.classList.toggle('is-empty', liveRows === 0);
       const sepHome = document.getElementById('sepHome');
-      if (sepHome) sepHome.classList.toggle('is-collapsed', anyRows === 0);
+      if (sepHome) sepHome.classList.toggle('is-collapsed', liveRows === 0);
       const sepAfter = document.getElementById('sepAfterTabs');
-      if (sepAfter) sepAfter.classList.toggle('is-collapsed', anyRows === 0);
+      if (sepAfter) sepAfter.classList.toggle('is-collapsed', liveRows === 0);
       if (liveRows === 0) scheduleRailGlider();
     }
 
     function animateCloseRow(tabsEl, row) {
       if (!row || row.classList.contains('is-closing')) return;
       row.classList.remove('close-armed', 'hold-charging', 'active');
+      const prevTop = row.offsetTop;
+      const prevLeft = row.offsetLeft;
+      const prevW = row.offsetWidth;
+      const prevH = row.offsetHeight;
+      row.style.position = 'absolute';
+      row.style.top = prevTop + 'px';
+      row.style.left = prevLeft + 'px';
+      row.style.width = prevW + 'px';
+      row.style.height = prevH + 'px';
+      row.style.margin = '0';
+      row.style.zIndex = '0';
       row.classList.add('is-closing');
       syncEmptySeparators(tabsEl);
       scheduleRailGlider();
       setTimeout(() => {
         if (row.isConnected) row.remove();
         syncEmptySeparators(tabsEl);
-        scheduleRailGlider();
-      }, 205);
+      }, 130);
     }
 
     function renderTabs(st) {
@@ -1433,12 +1427,9 @@
           }
         });
         if (newlyEntered.length > 0) {
-          void tabsEl.offsetHeight;
-          requestAnimationFrame(() => {
+          setTimeout(() => {
             newlyEntered.forEach((r) => r.classList.remove('is-entering'));
-            scheduleRailGlider();
-            setTimeout(scheduleRailGlider, 225);
-          });
+          }, 150);
         }
         if (allowAnim && prevTops.size > 0 && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
           tabsEl.querySelectorAll('.rtab:not(.is-closing):not(.is-entering)').forEach((el) => {
@@ -1448,7 +1439,7 @@
               if (Math.abs(dy) >= 2 && Math.abs(dy) < 420) {
                 el.animate(
                   [{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
-                  { duration: 200, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+                  { duration: 140, easing: 'cubic-bezier(0.2, 0, 0, 1)' }
                 );
               }
             }

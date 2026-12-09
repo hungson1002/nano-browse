@@ -844,27 +844,8 @@
   }
 
   window.__nb = {
-    playTabReveal(isLight) {
-      try {
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const root = document.documentElement || document.body;
-        if (!root) return;
-        let veil = document.getElementById('__nb_tab_veil');
-        if (!veil) {
-          veil = document.createElement('div');
-          veil.id = '__nb_tab_veil';
-          veil.setAttribute('aria-hidden', 'true');
-          veil.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483640;opacity:0;';
-          root.appendChild(veil);
-        }
-        veil.style.background = isLight ? '#f4f8f9' : '#121a1e';
-        if (veil.animate) {
-          veil.animate(
-            [{ opacity: 0.16 }, { opacity: 0 }],
-            { duration: 130, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
-          );
-        }
-      } catch (_) {}
+    playTabReveal() {
+      // Zero-veil instant tab switch (matches native Chrome/Edge 0ms switch with zero flash)
     },
 
     setShield(enabled) {

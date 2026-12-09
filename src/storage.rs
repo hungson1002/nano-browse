@@ -91,6 +91,7 @@ pub struct BrowserSettings {
     pub memory_saver: bool,
     pub show_bookmarks_bar: bool,
     pub search_engine: String,
+    #[serde(default = "default_startup_mode")]
     pub startup_mode: String,
     pub startup_custom_url: String,
     pub default_zoom: f64,
@@ -354,8 +355,12 @@ fn default_wallpaper_preset() -> String {
     "obsidian".to_string()
 }
 
+fn default_startup_mode() -> String {
+    "newtab".to_string()
+}
+
 fn default_wallpaper_dim() -> u8 {
-    35
+    0
 }
 
 fn default_accent_color() -> String {
@@ -375,7 +380,7 @@ fn default_cdp_port() -> u16 {
 }
 
 fn default_update_repo() -> String {
-    "nanobrowse/nano-browse".to_string()
+    "hungson1002/nano-browse".to_string()
 }
 
 impl Default for BrowserSettings {
@@ -389,7 +394,7 @@ impl Default for BrowserSettings {
             memory_saver: true,
             show_bookmarks_bar: true,
             search_engine: "google".to_string(),
-            startup_mode: "restore".to_string(),
+            startup_mode: default_startup_mode(),
             startup_custom_url: "https://www.google.com".to_string(),
             default_zoom: 1.0,
             theme_mode: "system".to_string(),
@@ -3312,6 +3317,9 @@ impl BrowserStore {
             "image"
         };
         let mut next = self.settings();
+        if next.wallpaper_mode == "preset" && next.wallpaper_dim == 0 {
+            next.wallpaper_dim = 20;
+        }
         next.wallpaper_mode = mode.to_string();
         next.wallpaper_file = fname.to_string();
         next.wallpaper_mime = mime.to_string();
