@@ -1,0 +1,9 @@
+/target/
+*.WebView2/
+nano-browse.exe.WebView2/
+*.exe
+*.dll
+*.pdb
+*.log
+.DS_Store
+Thumbs.db

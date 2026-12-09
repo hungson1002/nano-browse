@@ -1,0 +1,2247 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Tab mới</title>
+  <link rel="stylesheet" href="/assets/fonts.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --air-canvas: #121a1e;
+      --surface-sunken: #0e1518;
+      --surface: #151f24;
+      --surface-raised: #1b282f;
+      --glass-bg: rgba(25, 37, 43, 0.72);
+      --glass-bg-strong: rgba(31, 46, 54, 0.86);
+      --glass-bg-hover: rgba(38, 55, 64, 0.92);
+      --glass-border: rgba(220, 238, 242, 0.13);
+      --glass-border-strong: rgba(220, 238, 242, 0.25);
+      --search-shadow: 0 16px 40px -10px rgba(0, 0, 0, 0.50), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --orb-shadow: 0 10px 26px -6px rgba(0, 0, 0, 0.44), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+      --drawer-shadow: -12px 0 38px rgba(0, 0, 0, 0.48);
+      --ink: #ecf3f5;
+      --ink-sec: #acc0c7;
+      --ink-muted: #94aab2;
+      --border: rgba(220, 238, 242, 0.12);
+      --border-strong: rgba(220, 238, 242, 0.22);
+      --border-focus: rgba(220, 238, 242, 0.44);
+      --focus-ring: rgba(220, 238, 242, 0.10);
+      --hover: rgba(220, 238, 242, 0.09);
+      --cta-bg: #e4eff2;
+      --cta-hover: #ffffff;
+      --cta-ink: #10181c;
+      --accent: #e4eff2;
+      --accent-soft: #e4eff2;
+      --user-accent: #58c4dc;
+      --drawer-bg: rgba(19, 29, 34, 0.94);
+      --wp-dim: 0;
+      --wp-blur: 0px;
+      --font-ui: "Be Vietnam Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    }
+
+    html[data-theme="light"] {
+      color-scheme: light;
+      --air-canvas: #e5edee;
+      --surface-sunken: #dce6e8;
+      --surface: #edf3f4;
+      --surface-raised: #ffffff;
+      --glass-bg: rgba(255, 255, 255, 0.68);
+      --glass-bg-strong: rgba(255, 255, 255, 0.78);
+      --glass-bg-hover: rgba(255, 255, 255, 0.94);
+      --glass-border: rgba(255, 255, 255, 0.90);
+      --glass-border-strong: #ffffff;
+      --search-shadow: 0 14px 36px -10px rgba(24, 38, 42, 0.12), inset 0 1px 0 #ffffff;
+      --orb-shadow: 0 8px 22px -6px rgba(24, 38, 42, 0.11), inset 0 1px 0 #ffffff;
+      --drawer-shadow: -12px 0 38px rgba(24, 38, 42, 0.12);
+      --ink: #1b2326;
+      --ink-sec: #465459;
+      --ink-muted: #556469;
+      --border: rgba(27, 35, 38, 0.09);
+      --border-strong: rgba(27, 35, 38, 0.17);
+      --border-focus: rgba(27, 35, 38, 0.38);
+      --focus-ring: rgba(27, 35, 38, 0.08);
+      --hover: rgba(27, 35, 38, 0.055);
+      --cta-bg: #1b2326;
+      --cta-hover: #2a363b;
+      --cta-ink: #ffffff;
+      --accent: #1b2326;
+      --accent-soft: #1b2326;
+      --user-accent: #0f766e;
+      --drawer-bg: rgba(247, 251, 252, 0.96);
+    }
+
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      min-height: 100dvh;
+      background: var(--air-canvas);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+    .num { font-variant-numeric: tabular-nums; }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+
+    /* Seamless Opera Air Atmospheric Mist Layer (0.000 RGB delta at all 4 edges) */
+    .wp-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+    .wp-preset, .wp-media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .wp-media { filter: blur(var(--wp-blur)); transition: filter 220ms ease-out; }
+    body.has-wp-blur .wp-preset,
+    body.has-wp-blur .wp-media { filter: blur(var(--wp-blur)); transform: scale(1.04); }
+
+    /* Glacial Dusk Presets (Dark — outer edges stay pure #121a1e for zero seam) */
+    .wp-preset.preset-obsidian {
+      background:
+        radial-gradient(50% 46% at 50% 42%, rgba(186, 224, 234, 0.085) 0%, rgba(18, 26, 30, 0) 74%),
+        var(--air-canvas);
+    }
+    .wp-preset.preset-midnight {
+      background:
+        radial-gradient(52% 48% at 50% 42%, rgba(148, 178, 214, 0.09) 0%, rgba(18, 26, 30, 0) 74%),
+        var(--air-canvas);
+    }
+    .wp-preset.preset-aurora {
+      background:
+        radial-gradient(50% 46% at 46% 40%, rgba(148, 208, 194, 0.095) 0%, rgba(18, 26, 30, 0) 74%),
+        var(--air-canvas);
+    }
+    .wp-preset.preset-ember {
+      background:
+        radial-gradient(50% 46% at 50% 44%, rgba(218, 172, 140, 0.085) 0%, rgba(18, 26, 30, 0) 74%),
+        var(--air-canvas);
+    }
+    .wp-preset.preset-forest {
+      background:
+        radial-gradient(50% 46% at 50% 44%, rgba(142, 198, 170, 0.09) 0%, rgba(18, 26, 30, 0) 74%),
+        var(--air-canvas);
+    }
+    .wp-preset.preset-cyber {
+      background:
+        radial-gradient(50% 46% at 50% 44%, rgba(178, 168, 218, 0.09) 0%, rgba(18, 26, 30, 0) 74%),
+        var(--air-canvas);
+    }
+    .wp-preset.preset-minimal { background: var(--air-canvas); }
+
+    /* Frost Air Presets (Light — outer edges stay pure #e5edee for zero seam) */
+    html[data-theme="light"] .wp-preset.preset-obsidian {
+      background:
+        radial-gradient(52% 48% at 48% 42%, rgba(255, 255, 255, 0.72) 0%, rgba(229, 237, 238, 0) 74%),
+        var(--air-canvas);
+    }
+    html[data-theme="light"] .wp-preset.preset-midnight {
+      background:
+        radial-gradient(52% 48% at 50% 42%, rgba(240, 246, 252, 0.78) 0%, rgba(229, 237, 238, 0) 74%),
+        var(--air-canvas);
+    }
+    html[data-theme="light"] .wp-preset.preset-aurora {
+      background:
+        radial-gradient(52% 48% at 48% 42%, rgba(242, 252, 248, 0.76) 0%, rgba(229, 237, 238, 0) 74%),
+        var(--air-canvas);
+    }
+    html[data-theme="light"] .wp-preset.preset-ember {
+      background:
+        radial-gradient(52% 48% at 50% 42%, rgba(255, 248, 242, 0.78) 0%, rgba(229, 237, 238, 0) 74%),
+        var(--air-canvas);
+    }
+    html[data-theme="light"] .wp-preset.preset-forest {
+      background:
+        radial-gradient(52% 48% at 50% 42%, rgba(240, 250, 244, 0.76) 0%, rgba(229, 237, 238, 0) 74%),
+        var(--air-canvas);
+    }
+    html[data-theme="light"] .wp-preset.preset-cyber {
+      background:
+        radial-gradient(52% 48% at 50% 42%, rgba(246, 244, 255, 0.76) 0%, rgba(229, 237, 238, 0) 74%),
+        var(--air-canvas);
+    }
+    html[data-theme="light"] .wp-preset.preset-minimal { background: var(--air-canvas); }
+
+    .wp-scrim {
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(circle at 50% 44%, rgba(12, 18, 22, calc(var(--wp-dim) * 0.8)), rgba(12, 18, 22, calc(var(--wp-dim) + 0.14)));
+      opacity: 0;
+      transition: opacity 200ms ease-out;
+    }
+    body.has-custom-wp .wp-scrim { opacity: 1; }
+    html[data-theme="light"] body.has-custom-wp .wp-scrim {
+      background: radial-gradient(circle at 50% 44%, rgba(229, 237, 238, calc(var(--wp-dim) * 0.45)), rgba(229, 237, 238, calc(var(--wp-dim) * 0.65 + 0.08)));
+    }
+    body.has-custom-wp {
+      --glass-bg: rgba(18, 26, 30, 0.86);
+      --glass-bg-strong: rgba(22, 32, 38, 0.92);
+      --glass-bg-hover: rgba(28, 40, 48, 0.96);
+    }
+    html[data-theme="light"] body.has-custom-wp {
+      --glass-bg: rgba(255, 255, 255, 0.88);
+      --glass-bg-strong: rgba(255, 255, 255, 0.94);
+      --glass-bg-hover: #ffffff;
+    }
+
+    /* Centered Opera Air Stage (Pure Mẫu 9 Composition) */
+    main {
+      position: relative;
+      z-index: 1;
+      min-height: 100vh;
+      min-height: 100dvh;
+      width: 100%;
+      padding: 40px 24px 84px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+    }
+    .stage {
+      width: 100%;
+      max-width: 680px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+    @media (prefers-reduced-motion: no-preference) {
+      .stage { animation: nbStageIn 170ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+      @keyframes nbStageIn {
+        from { opacity: 0; transform: translateY(6px) scale(0.992); }
+        to { opacity: 1; transform: none; }
+      }
+    }
+
+    /* Calm Single-Line Date & Time Eyebrow */
+    .air-greet {
+      margin: 0;
+      font-size: 13.5px;
+      font-weight: 500;
+      letter-spacing: 0.04em;
+      color: var(--ink-sec);
+      font-variant-numeric: tabular-nums;
+      text-align: center;
+      line-height: 1.4;
+      transition: background-color 160ms ease-out, padding 160ms ease-out;
+    }
+    body.has-custom-wp .air-greet {
+      padding: 6px 16px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
+      color: var(--ink);
+      backdrop-filter: blur(20px);
+    }
+
+    /* Floating Frosted-Glass Pill Search Bar */
+    .search-shell {
+      position: relative;
+      z-index: 25;
+      width: 100%;
+    }
+    .air-search {
+      width: 100%;
+      height: 54px;
+      border-radius: 999px;
+      padding: 0 10px 0 20px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--search-shadow);
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease-out, box-shadow 150ms ease-out;
+    }
+    .air-search:hover { background: var(--glass-bg-hover); border-color: var(--glass-border-strong); }
+    .air-search:focus-within {
+      background: var(--glass-bg-hover);
+      border-color: var(--glass-border-strong);
+      box-shadow: 0 0 0 3px var(--focus-ring), var(--search-shadow);
+    }
+    .search-ico {
+      color: var(--ink-muted);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .air-search input {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      border: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 14.5px;
+      font-weight: 450;
+      outline: none;
+    }
+    .air-search input::placeholder { color: var(--ink-muted); }
+
+    .eng-wrap {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      flex-shrink: 0;
+    }
+    .eng-btn {
+      height: 36px;
+      min-height: 36px;
+      padding: 0 11px 0 12px;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      background: var(--glass-bg);
+      color: var(--ink-sec);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+      transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+    }
+    .eng-btn:hover, .eng-btn[aria-expanded="true"] {
+      background: var(--hover);
+      color: var(--ink);
+      border-color: var(--border-strong);
+    }
+    .eng-chev {
+      display: inline-flex;
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .eng-btn[aria-expanded="true"] .eng-chev { transform: rotate(180deg); }
+
+    .eng-menu {
+      position: absolute;
+      right: 4px;
+      top: calc(100% + 8px);
+      min-width: 196px;
+      z-index: 40;
+      padding: 6px;
+      border-radius: 18px;
+      background: var(--glass-bg-hover);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 20px 44px -12px rgba(24, 38, 42, 0.24);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .eng-opt {
+      width: 100%;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 11px;
+      background: transparent;
+      color: var(--ink-sec);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-align: left;
+      transition: background-color 110ms ease-out, color 110ms ease-out;
+    }
+    .eng-opt:hover { background: var(--hover); color: var(--ink); }
+    .eng-opt.active { background: var(--hover); color: var(--ink); font-weight: 600; }
+    .eng-opt-ico {
+      width: 18px;
+      height: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .eng-opt-lbl { flex: 1; white-space: nowrap; }
+    .eng-opt-chk {
+      width: 14px;
+      height: 14px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink);
+      opacity: 0;
+      flex-shrink: 0;
+    }
+    .eng-opt.active .eng-opt-chk { opacity: 1; }
+
+    /* Frosted Search Suggestions Dropdown */
+    .nt-suggest {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: calc(100% + 8px);
+      z-index: 30;
+      padding: 6px;
+      border-radius: 20px;
+      background: var(--glass-bg-hover);
+      backdrop-filter: blur(28px);
+      -webkit-backdrop-filter: blur(28px);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: 0 20px 44px -12px rgba(24, 38, 42, 0.22);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .sug-item {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 12px;
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-align: left;
+      transition: background-color 100ms ease-out;
+    }
+    .sug-item:hover, .sug-item.sel { background: var(--hover); }
+    .sug-ico {
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: var(--hover);
+      color: var(--ink-sec);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .sug-ico img { width: 14px; height: 14px; border-radius: 3px; display: block; object-fit: contain; }
+    .sug-line { flex: 1; min-width: 0; display: flex; align-items: baseline; gap: 7px; overflow: hidden; }
+    .sug-txt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sug-sep { color: var(--ink-muted); font-size: 12px; }
+    .sug-sub { color: var(--ink-muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .sug-badge {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--hover);
+      color: var(--ink-sec);
+      font-size: 12px;
+      font-weight: 500;
+      flex-shrink: 0;
+    }
+
+    /* Circular Frosted-Glass App Orbs (Exact Mẫu 9 Centerpiece) */
+    .shortcuts-area {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+    .orb-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px 20px;
+      padding-top: 4px;
+      width: 100%;
+    }
+    .orb-wrap {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 68px;
+    }
+    .orb-link {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: inherit;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .orb {
+      width: 54px;
+      height: 54px;
+      border-radius: 50%;
+      background: var(--glass-bg);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid var(--glass-border);
+      box-shadow: var(--orb-shadow);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--ink-sec);
+      transition: background-color 150ms cubic-bezier(0.16, 1, 0.3, 1), border-color 150ms ease-out, transform 160ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 160ms ease-out;
+    }
+    .orb-link:hover .orb {
+      background: var(--glass-bg-hover);
+      border-color: var(--glass-border-strong);
+      color: var(--ink);
+      transform: translateY(-2px);
+    }
+    .orb-link:active .orb svg,
+    .orb-link:active .orb img,
+    .orb-link:active .orb .orb-mono { transform: scale(0.92); }
+    .orb img { width: 22px; height: 22px; border-radius: 5px; display: block; object-fit: contain; }
+    .orb-mono { font-size: 16px; font-weight: 600; text-transform: uppercase; color: var(--ink); }
+    .orb-lbl {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-sec);
+      text-align: center;
+      max-width: 72px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.3;
+    }
+    body.has-custom-wp .orb-lbl {
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      color: var(--ink);
+    }
+
+    .orb-del {
+      position: absolute;
+      top: -4px;
+      right: 2px;
+      width: 24px;
+      height: 24px;
+      min-width: 24px;
+      min-height: 24px;
+      border-radius: 50%;
+      border: 1px solid var(--glass-border-strong);
+      background: var(--glass-bg-hover);
+      color: var(--ink-sec);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      opacity: 0;
+      transition: opacity 120ms ease-out, color 110ms ease-out;
+    }
+    .orb-wrap:hover .orb-del, .orb-del:focus-visible { opacity: 1; }
+    .orb-del:hover { color: var(--ink); }
+
+    /* Inline Frosted Quick-Add Pill Form */
+    .quick-add {
+      width: 100%;
+      max-width: 460px;
+      padding: 10px 12px;
+      border-radius: 18px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: var(--search-shadow);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .quick-add input {
+      flex: 1 1 130px;
+      min-width: 0;
+      height: 34px;
+      padding: 0 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+    }
+    .qa-btn {
+      height: 34px;
+      padding: 0 14px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12.5px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .qa-btn.primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-ink); font-weight: 600; }
+
+    /* Recent Sites Strip (optional, controlled by nt_show_recent) */
+    .recent-area {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .recent-hd {
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+      color: var(--ink-muted);
+    }
+    body.has-custom-wp .recent-hd {
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      color: var(--ink-sec);
+    }
+    .recent-row {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .recent-chip {
+      height: 32px;
+      min-height: 32px;
+      max-width: 240px;
+      padding: 0 11px 0 9px;
+      border-radius: 999px;
+      background: var(--glass-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--glass-border);
+      color: var(--ink-sec);
+      text-decoration: none;
+      font-size: 12.5px;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 130ms ease-out, border-color 130ms ease-out, color 130ms ease-out, transform 130ms ease-out;
+    }
+    .recent-chip:hover {
+      background: var(--glass-bg-hover);
+      border-color: var(--glass-border-strong);
+      color: var(--ink);
+      transform: translateY(-1px);
+    }
+    .recent-chip img {
+      width: 14px;
+      height: 14px;
+      border-radius: 3px;
+      flex-shrink: 0;
+      object-fit: contain;
+    }
+    .recent-chip-lbl {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Floating Bottom-Right Home Customizer Pill */
+    .nt-cust-btn {
+      position: fixed;
+      right: 20px;
+      bottom: 18px;
+      z-index: 45;
+      height: 36px;
+      min-height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      background: var(--glass-bg-strong);
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: var(--orb-shadow);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease-out;
+    }
+    .nt-cust-btn:hover, .nt-cust-btn[aria-expanded="true"] {
+      background: var(--glass-bg-hover);
+      border-color: var(--border-focus);
+      transform: translateY(-1px);
+    }
+    .nt-cust-btn:active { transform: translateY(0) scale(0.97); }
+
+    /* Slide-Over Frosted Home Customizer Drawer */
+    .cust-drawer {
+      position: fixed;
+      top: 12px;
+      right: 12px;
+      bottom: 12px;
+      width: min(344px, calc(100vw - 24px));
+      z-index: 60;
+      border-radius: 20px;
+      background: var(--drawer-bg);
+      backdrop-filter: blur(30px);
+      -webkit-backdrop-filter: blur(30px);
+      border: 1px solid var(--glass-border-strong);
+      box-shadow: var(--drawer-shadow);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      animation: nbDrawerIn 200ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes nbDrawerIn {
+      from { opacity: 0; transform: translate3d(18px, 0, 0) scale(0.985); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    .cust-hd {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 14px 14px 12px 18px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+    .cust-title {
+      margin: 0;
+      font-size: 14.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.01em;
+    }
+    .cust-close {
+      width: 32px;
+      height: 32px;
+      min-width: 32px;
+      min-height: 32px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--ink-sec);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+    }
+    .cust-close:hover {
+      background: var(--hover);
+      border-color: var(--border);
+      color: var(--ink);
+    }
+    .cust-body {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 16px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .cust-body::-webkit-scrollbar { width: 6px; }
+    .cust-body::-webkit-scrollbar-track { background: transparent; }
+    .cust-body::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
+    .cust-sec {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .cust-sec-title {
+      margin: 0;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    /* 3-Way Tab Layout Cards */
+    .cust-layout-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cust-layout-card {
+      padding: 9px 6px 8px;
+      min-height: 76px;
+      border-radius: 13px;
+      border: 1px solid var(--border);
+      background: var(--hover);
+      color: var(--ink-sec);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      text-align: center;
+      line-height: 1.2;
+      transition: background-color 130ms ease-out, border-color 130ms ease-out, color 130ms ease-out, box-shadow 130ms ease-out;
+    }
+    .cust-layout-card:hover {
+      border-color: var(--border-strong);
+      color: var(--ink);
+    }
+    .cust-layout-card.active {
+      border-color: var(--user-accent);
+      background: color-mix(in srgb, var(--user-accent) 14%, transparent);
+      color: var(--ink);
+      box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--user-accent) 45%, transparent);
+    }
+
+    /* 7 Wallpaper Preset Swatches */
+    .cust-wp-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .cust-wp-swatch {
+      position: relative;
+      height: 48px;
+      min-height: 48px;
+      border-radius: 12px;
+      border: 1.5px solid var(--border);
+      padding: 0 4px 5px;
+      cursor: pointer;
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      overflow: hidden;
+      font-family: var(--font-ui);
+      font-size: 12px;
+      font-weight: 600;
+      color: #f0f6f8;
+      text-shadow: 0 1px 3px rgba(0, 0, 0, 0.72);
+      transition: transform 130ms ease-out, border-color 130ms ease-out, box-shadow 130ms ease-out;
+    }
+    .cust-wp-swatch:hover { transform: translateY(-1px); border-color: var(--border-strong); }
+    .cust-wp-swatch.active {
+      border-color: var(--user-accent);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--user-accent) 42%, transparent);
+    }
+    .sw-obsidian { background: radial-gradient(circle at 50% 35%, #2b444d 0%, #121a1e 85%); }
+    .sw-aurora   { background: radial-gradient(circle at 42% 35%, #2e6b5e 0%, #121d20 85%); }
+    .sw-midnight { background: radial-gradient(circle at 50% 35%, #2c466b 0%, #111824 85%); }
+    .sw-ember    { background: radial-gradient(circle at 50% 35%, #724732 0%, #1d1514 85%); }
+    .sw-forest   { background: radial-gradient(circle at 50% 35%, #2a5941 0%, #111b16 85%); }
+    .sw-cyber    { background: radial-gradient(circle at 50% 35%, #4f4277 0%, #161424 85%); }
+    .sw-minimal  { background: linear-gradient(135deg, #212c32 0%, #121a1e 100%); }
+
+    .cust-btn-row {
+      display: flex;
+      gap: 8px;
+    }
+    .cust-btn {
+      flex: 1;
+      height: 34px;
+      min-height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border-strong);
+      background: var(--hover);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: background-color 120ms ease-out, border-color 120ms ease-out;
+    }
+    .cust-btn:hover { background: var(--glass-bg-hover); border-color: var(--border-focus); }
+    .cust-btn.primary {
+      background: var(--cta-bg);
+      border-color: var(--cta-bg);
+      color: var(--cta-ink);
+    }
+    .cust-btn.primary:hover { background: var(--cta-hover); }
+
+    .cust-url-row {
+      display: flex;
+      gap: 6px;
+    }
+    .cust-inp {
+      flex: 1;
+      min-width: 0;
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      color: var(--ink);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+    }
+    .cust-inp::placeholder { color: var(--ink-muted); }
+
+    .cust-slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .cust-slider-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--ink-sec);
+      font-weight: 500;
+    }
+    .cust-slider-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      font-variant-numeric: tabular-nums;
+    }
+    .cust-range {
+      width: 100%;
+      height: 20px;
+      accent-color: var(--user-accent);
+      cursor: pointer;
+      margin: 0;
+    }
+
+    /* Segmented Theme Switcher & Accent Swatches */
+    .cust-seg {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+      padding: 4px;
+      border-radius: 12px;
+      background: var(--hover);
+      border: 1px solid var(--border);
+    }
+    .cust-seg-btn {
+      height: 30px;
+      min-height: 30px;
+      border: none;
+      border-radius: 9px;
+      background: transparent;
+      color: var(--ink-sec);
+      font-family: var(--font-ui);
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 120ms ease-out, color 120ms ease-out;
+    }
+    .cust-seg-btn:hover { color: var(--ink); }
+    .cust-seg-btn.active {
+      background: var(--cta-bg);
+      color: var(--cta-ink);
+    }
+
+    .cust-accent-row {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .cust-dot {
+      width: 28px;
+      height: 28px;
+      min-width: 28px;
+      min-height: 28px;
+      border-radius: 50%;
+      border: 2px solid transparent;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 120ms ease-out, box-shadow 120ms ease-out, border-color 120ms ease-out;
+    }
+    .cust-dot:hover { transform: scale(1.08); }
+    .cust-dot.active {
+      border-color: var(--ink);
+      box-shadow: 0 0 0 2px var(--drawer-bg), 0 0 0 4px var(--border-focus);
+    }
+    .cust-color-pick {
+      width: 30px;
+      height: 30px;
+      min-width: 30px;
+      min-height: 30px;
+      border-radius: 50%;
+      border: 1px solid var(--border-strong);
+      background: var(--surface-raised);
+      padding: 2px;
+      cursor: pointer;
+    }
+    .cust-color-pick::-webkit-color-swatch-wrapper { padding: 0; }
+    .cust-color-pick::-webkit-color-swatch { border: none; border-radius: 50%; }
+
+    /* Widget Toggles */
+    .cust-toggle-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 34px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--ink);
+    }
+    .cust-switch {
+      position: relative;
+      width: 38px;
+      height: 22px;
+      flex-shrink: 0;
+    }
+    .cust-switch input {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: 0;
+      margin: 0;
+      cursor: pointer;
+    }
+    .cust-track {
+      position: absolute;
+      inset: 0;
+      border-radius: 999px;
+      background: var(--border-strong);
+      transition: background-color 150ms ease-out;
+    }
+    .cust-track::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
+      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .cust-switch input:checked + .cust-track {
+      background: var(--user-accent);
+    }
+    .cust-switch input:checked + .cust-track::after {
+      transform: translateX(16px);
+    }
+    .cust-switch input:focus-visible + .cust-track {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+
+    /* Opera Air Glass Pill Tooltip */
+    .nb-glass-tip {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 11px;
+      border-radius: 10px;
+      background: #172126;
+      border: 1px solid rgba(214, 234, 238, 0.16);
+      color: #eef5f7;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      line-height: 1.25;
+      white-space: nowrap;
+      max-width: min(340px, calc(100vw - 16px));
+      overflow: hidden;
+      text-overflow: ellipsis;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+    .nb-glass-tip[hidden] { display: none !important; }
+    [data-theme="light"] .nb-glass-tip {
+      background: #ffffff;
+      border-color: rgba(24, 38, 42, 0.12);
+      color: #182226;
+      box-shadow: 0 10px 24px rgba(24, 38, 42, 0.14);
+    }
+    .nb-glass-tip-kbd {
+      flex-shrink: 0;
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: rgba(220, 238, 242, 0.08);
+      border: 1px solid rgba(214, 234, 238, 0.14);
+      color: #a9bec5;
+      font-family: "JetBrains Mono", Consolas, monospace;
+      font-size: 12px;
+      font-weight: 500;
+      line-height: 1.25;
+    }
+    [data-theme="light"] .nb-glass-tip-kbd {
+      background: rgba(24, 38, 42, 0.06);
+      border-color: rgba(24, 38, 42, 0.12);
+      color: #516166;
+    }
+
+    button:focus-visible, a:focus-visible, input:focus-visible { outline: 2px solid var(--border-focus); outline-offset: 2px; }
+    .air-search input:focus, .air-search input:focus-visible { outline: none; }
+
+    @media (max-width: 560px) {
+      main { padding: 32px 16px 76px; }
+      .air-search { height: 48px; padding: 0 8px 0 16px; }
+      .orb-row { gap: 14px 16px; }
+    }
+    .stage {
+      animation: nbViewEnter 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes nbViewEnter {
+      from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.992); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="wp-layer" aria-hidden="true">
+    <div class="wp-preset preset-obsidian" id="wpPreset"></div>
+    <img class="wp-media" id="wpImg" width="1920" height="1080" alt="" hidden />
+    <video class="wp-media" id="wpVideo" muted loop playsinline preload="metadata" hidden></video>
+    <div class="wp-scrim" id="wpScrim"></div>
+  </div>
+
+  <main id="ntMain">
+    <div class="stage">
+      <h1 class="air-greet" id="airGreet">Thứ Ba, 8 tháng 12 · 18:00</h1>
+
+      <div class="search-shell">
+        <form class="air-search" id="searchForm">
+          <span class="search-ico" aria-hidden="true">
+            <svg width="17" height="17" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round">
+              <circle cx="7.25" cy="7.25" r="4.5"/><line x1="10.6" y1="10.6" x2="13.5" y2="13.5"/>
+            </svg>
+          </span>
+          <input id="q" type="text" autofocus autocomplete="off" aria-label="Tìm kiếm hoặc nhập địa chỉ web" placeholder="Tìm kiếm nhẹ nhàng hoặc nhập liên kết..." />
+          <div class="eng-wrap" id="engWrap">
+            <button type="button" class="eng-btn" id="engineCycleBtn" aria-label="Chọn công cụ tìm kiếm" data-tip="Chọn công cụ tìm kiếm" aria-haspopup="listbox" aria-expanded="false" onclick="toggleEngineMenu()">
+              <span id="engineLbl">Google</span>
+              <span class="eng-chev" aria-hidden="true">
+                <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4.25 6.25L8 10l3.75-3.75"/></svg>
+              </span>
+            </button>
+          </div>
+        </form>
+        <div class="eng-menu" id="engineMenu" role="listbox" aria-label="Công cụ tìm kiếm" hidden></div>
+        <div class="nt-suggest" id="ntSuggestBox" hidden></div>
+      </div>
+
+      <section class="shortcuts-area" id="shortcutsCard" aria-label="Lối tắt nhanh">
+        <div class="orb-row" id="bmGrid"></div>
+        <form class="quick-add" id="quickAddRow" hidden novalidate onsubmit="event.preventDefault(); saveQuickShortcut();">
+          <input id="qaTitle" type="text" aria-label="Tên lối tắt" placeholder="Tên trang (tuỳ chọn, vd: TikTok)" />
+          <input id="qaUrl" type="text" inputmode="url" spellcheck="false" autocapitalize="off" aria-label="Địa chỉ URL" placeholder="tiktok.com, youtube.com..." />
+          <button type="submit" class="qa-btn primary" id="qaSaveBtn">Lưu</button>
+          <button type="button" class="qa-btn" id="qaCancelBtn" onclick="toggleQuickAdd(false)">Huỷ</button>
+        </form>
+      </section>
+
+      <section class="recent-area" id="recentArea" aria-label="Trang truy cập gần đây" hidden>
+        <div class="recent-hd" id="recentHd">Gần đây</div>
+        <div class="recent-row" id="recentRow"></div>
+      </section>
+    </div>
+  </main>
+
+  <button type="button" class="nt-cust-btn" id="ntCustomizeBtn" aria-label="Tuỳ chỉnh Trang chủ" aria-expanded="false" aria-controls="ntCustomizeDrawer" data-tip="Tuỳ chỉnh Trang chủ">
+    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="2.5" y1="4.5" x2="13.5" y2="4.5"/><circle cx="5.5" cy="4.5" r="1.6" fill="currentColor"/>
+      <line x1="2.5" y1="8" x2="13.5" y2="8"/><circle cx="10.5" cy="8" r="1.6" fill="currentColor"/>
+      <line x1="2.5" y1="11.5" x2="13.5" y2="11.5"/><circle cx="6.5" cy="11.5" r="1.6" fill="currentColor"/>
+    </svg>
+    <span id="ntCustLbl">Tuỳ chỉnh</span>
+  </button>
+
+  <aside class="cust-drawer" id="ntCustomizeDrawer" role="dialog" aria-label="Tuỳ chỉnh Trang chủ" hidden>
+    <div class="cust-hd">
+      <h2 class="cust-title" id="custTitle">Tuỳ chỉnh Trang chủ</h2>
+      <button type="button" class="cust-close" id="custCloseBtn" aria-label="Đóng bảng tuỳ chỉnh" data-tip="Đóng">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round"><line x1="3.75" y1="3.75" x2="12.25" y2="12.25"/><line x1="12.25" y1="3.75" x2="3.75" y2="12.25"/></svg>
+      </button>
+    </div>
+    <div class="cust-body">
+      <div class="cust-sec">
+        <h3 class="cust-sec-title" id="custSecLayout">Kiểu thanh Tab</h3>
+        <div class="cust-layout-grid" id="custLayoutGrid">
+          <button type="button" class="cust-layout-card" data-layout="top_classic" id="custLayClassic">
+            <svg width="36" height="22" viewBox="0 0 36 22" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="34" height="20" rx="4" stroke="currentColor" stroke-width="1.3" opacity="0.75"/>
+              <rect x="3" y="3" width="9" height="3.5" rx="1.2" fill="currentColor"/>
+              <rect x="13.5" y="3" width="8" height="3.5" rx="1.2" fill="currentColor" opacity="0.45"/>
+              <line x1="2" y1="8.2" x2="34" y2="8.2" stroke="currentColor" stroke-width="1" opacity="0.35"/>
+            </svg>
+            <span id="custLayClassicLbl">Tab ngang</span>
+          </button>
+          <button type="button" class="cust-layout-card" data-layout="compact_rail" id="custLayRail">
+            <svg width="36" height="22" viewBox="0 0 36 22" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="34" height="20" rx="4" stroke="currentColor" stroke-width="1.3" opacity="0.75"/>
+              <rect x="3" y="3" width="8" height="16" rx="2" fill="currentColor" opacity="0.28"/>
+              <rect x="4.5" y="5" width="5" height="2.2" rx="1" fill="currentColor"/>
+              <rect x="4.5" y="9" width="5" height="2.2" rx="1" fill="currentColor" opacity="0.55"/>
+            </svg>
+            <span id="custLayRailLbl">Thanh bên</span>
+          </button>
+          <button type="button" class="cust-layout-card" data-layout="spatial" id="custLaySpatial">
+            <svg width="36" height="22" viewBox="0 0 36 22" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="34" height="20" rx="4" stroke="currentColor" stroke-width="1.3" opacity="0.75"/>
+              <rect x="3.5" y="4.5" width="3.8" height="13" rx="1.9" fill="currentColor" opacity="0.75"/>
+            </svg>
+            <span id="custLaySpatialLbl">Thanh nổi</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="cust-sec">
+        <h3 class="cust-sec-title" id="custSecWp">Hình nền</h3>
+        <div class="cust-wp-grid" id="custWpGrid">
+          <button type="button" class="cust-wp-swatch sw-obsidian" data-preset="obsidian">Obsidian</button>
+          <button type="button" class="cust-wp-swatch sw-aurora" data-preset="aurora">Aurora</button>
+          <button type="button" class="cust-wp-swatch sw-midnight" data-preset="midnight">Midnight</button>
+          <button type="button" class="cust-wp-swatch sw-ember" data-preset="ember">Ember</button>
+          <button type="button" class="cust-wp-swatch sw-forest" data-preset="forest">Forest</button>
+          <button type="button" class="cust-wp-swatch sw-cyber" data-preset="cyber">Cyber</button>
+          <button type="button" class="cust-wp-swatch sw-minimal" data-preset="minimal">Minimal</button>
+        </div>
+        <div class="cust-btn-row">
+          <button type="button" class="cust-btn primary" id="custPickWpBtn">Chọn ảnh / video</button>
+          <button type="button" class="cust-btn" id="custResetWpBtn">Đặt lại</button>
+        </div>
+        <div class="cust-url-row">
+          <input type="text" class="cust-inp" id="custWpUrlInp" aria-label="Đường dẫn ảnh hoặc video nền" placeholder="Dán link ảnh / video nền..." />
+          <button type="button" class="cust-btn" id="custWpUrlApplyBtn" style="flex: 0 0 auto;">Áp dụng</button>
+        </div>
+        <div class="cust-slider-row">
+          <div class="cust-slider-top">
+            <span id="custDimLbl">Độ tối nền</span>
+            <span class="cust-slider-val" id="custDimVal">0%</span>
+          </div>
+          <input type="range" class="cust-range" id="custDimRng" min="0" max="85" step="1" value="0" aria-label="Độ tối nền" />
+        </div>
+        <div class="cust-slider-row">
+          <div class="cust-slider-top">
+            <span id="custBlurLbl">Độ mờ kính</span>
+            <span class="cust-slider-val" id="custBlurVal">0px</span>
+          </div>
+          <input type="range" class="cust-range" id="custBlurRng" min="0" max="24" step="1" value="0" aria-label="Độ mờ kính" />
+        </div>
+      </div>
+
+      <div class="cust-sec">
+        <h3 class="cust-sec-title" id="custSecTheme">Chủ đề &amp; Màu nhấn</h3>
+        <div class="cust-seg" id="custThemeSeg">
+          <button type="button" class="cust-seg-btn" data-theme-mode="dark" id="custThemeDark">Tối</button>
+          <button type="button" class="cust-seg-btn" data-theme-mode="light" id="custThemeLight">Sáng</button>
+          <button type="button" class="cust-seg-btn" data-theme-mode="system" id="custThemeSystem">Hệ thống</button>
+        </div>
+        <div class="cust-accent-row" id="custAccentRow">
+          <button type="button" class="cust-dot" data-accent="#58c4dc" style="background:#58c4dc" aria-label="Màu nhấn Xanh băng" data-tip="Xanh băng"></button>
+          <button type="button" class="cust-dot" data-accent="#60a5fa" style="background:#60a5fa" aria-label="Màu nhấn Xanh dương" data-tip="Xanh dương"></button>
+          <button type="button" class="cust-dot" data-accent="#a78bfa" style="background:#a78bfa" aria-label="Màu nhấn Tím oải hương" data-tip="Tím"></button>
+          <button type="button" class="cust-dot" data-accent="#34d399" style="background:#34d399" aria-label="Màu nhấn Xanh ngọc" data-tip="Xanh ngọc"></button>
+          <button type="button" class="cust-dot" data-accent="#fbbf24" style="background:#fbbf24" aria-label="Màu nhấn Vàng hổ phách" data-tip="Hổ phách"></button>
+          <button type="button" class="cust-dot" data-accent="#f472b6" style="background:#f472b6" aria-label="Màu nhấn Hồng san hô" data-tip="Hồng"></button>
+          <input type="color" class="cust-color-pick" id="custAccentPicker" value="#58c4dc" aria-label="Chọn màu nhấn tuỳ chỉnh" data-tip="Màu tuỳ chọn" />
+        </div>
+      </div>
+
+      <div class="cust-sec">
+        <h3 class="cust-sec-title" id="custSecWidgets">Thành phần Trang chủ</h3>
+        <label class="cust-toggle-row">
+          <span id="custClockLbl">Hiện ngày giờ</span>
+          <span class="cust-switch"><input type="checkbox" id="custShowClock" checked /><span class="cust-track"></span></span>
+        </label>
+        <label class="cust-toggle-row">
+          <span id="cust24hLbl">Đồng hồ 24 giờ</span>
+          <span class="cust-switch"><input type="checkbox" id="custClock24" checked /><span class="cust-track"></span></span>
+        </label>
+        <label class="cust-toggle-row">
+          <span id="custShortcutsLbl">Hiện lối tắt nhanh</span>
+          <span class="cust-switch"><input type="checkbox" id="custShowShortcuts" checked /><span class="cust-track"></span></span>
+        </label>
+        <label class="cust-toggle-row">
+          <span id="custRecentLbl">Hiện trang gần đây</span>
+          <span class="cust-switch"><input type="checkbox" id="custShowRecent" /><span class="cust-track"></span></span>
+        </label>
+        <input type="text" class="cust-inp" id="custGreetingInp" aria-label="Lời chào tuỳ chỉnh" placeholder="Lời chào cá nhân (vd: Chào buổi tối)" />
+      </div>
+    </div>
+  </aside>
+  <div class="nb-glass-tip" id="nbGlassTip" role="tooltip" hidden></div>
+
+  <script>
+    const ENGINES = [
+      { id: 'google', label: 'Google' },
+      { id: 'duckduckgo', label: 'DuckDuckGo' },
+      { id: 'brave', label: 'Brave' },
+      { id: 'bing', label: 'Bing' },
+      { id: 'startpage', label: 'Startpage' }
+    ];
+
+    let searchEngine = 'google';
+    let curLang = 'vi';
+    let curThemeMode = 'system';
+    let curSettings = {};
+    let cachedBookmarks = [];
+    let cachedHistory = [];
+    let suggestRows = [];
+    let suggestSel = -1;
+    let typedQuery = '';
+    let suggestTimer = null;
+    const mediaLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+
+    const trimStr = (s, n) => {
+      const t = String(s || '');
+      return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t;
+    };
+
+    document.addEventListener('contextmenu', function (e) {
+      if (e.target && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault();
+    });
+
+    function brandSvgFor(host, darkBg, size = 21) {
+      const h = (host || '').toLowerCase();
+      const mono = darkBg ? '#ECF3F5' : '#1B2326';
+      if (h === 'google.com' || /^google\.[a-z.]{2,6}$/.test(h)) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>`;
+      }
+      if (h === 'youtube.com' || h === 'm.youtube.com' || h === 'youtu.be') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="#E52D27" d="M23.5 6.2a3 3 0 0 0-2.1-2.1C19.5 3.6 12 3.6 12 3.6s-7.5 0-9.4.5A3 3 0 0 0 .5 6.2C0 8.1 0 12 0 12s0 3.9.5 5.8a3 3 0 0 0 2.1 2.1c1.9.5 9.4.5 9.4.5s7.5 0 9.4-.5a3 3 0 0 0 2.1-2.1c.5-1.9.5-5.8.5-5.8s0-3.9-.5-5.8z"/><path fill="#FFF" d="M9.6 15.6V8.4l6.3 3.6-6.3 3.6z"/></svg>`;
+      }
+      if (h === 'github.com' || h.endsWith('.github.com')) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="${mono}" d="M12 .5C5.6.5.5 5.7.5 12.1c0 5.1 3.3 9.4 7.9 10.9.6.1.8-.3.8-.6v-2.1c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.6-.3-5.3-1.3-5.3-5.8 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0c2.2-1.5 3.2-1.2 3.2-1.2.6 1.6.2 2.8.1 3.1.8.8 1.2 1.9 1.2 3.1 0 4.5-2.7 5.5-5.3 5.8.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6 4.6-1.5 7.9-5.8 7.9-10.9C23.5 5.7 18.4.5 12 .5z"/></svg>`;
+      }
+      if (h === 'chatgpt.com' || h.endsWith('.chatgpt.com') || h === 'openai.com' || h.endsWith('.openai.com')) {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="${mono}" d="M22.282 9.821a5.985 5.985 0 0 0-.516-4.91 6.046 6.046 0 0 0-6.51-2.9A6.065 6.065 0 0 0 4.981 4.18a5.985 5.985 0 0 0-3.998 2.9 6.046 6.046 0 0 0 .743 7.097 5.98 5.98 0 0 0 .51 4.911 6.051 6.051 0 0 0 6.515 2.9A5.985 5.985 0 0 0 13.26 24a6.056 6.056 0 0 0 5.772-4.206 5.99 5.99 0 0 0 3.997-2.9 6.056 6.056 0 0 0-.747-7.073zM13.26 22.43a4.476 4.476 0 0 1-2.876-1.04l.141-.081 4.779-2.758a.795.795 0 0 0 .392-.681v-6.737l2.02 1.168a.071.071 0 0 1 .038.052v5.583a4.504 4.504 0 0 1-4.494 4.494zM3.6 18.304a4.47 4.47 0 0 1-.535-3.014l.142.085 4.783 2.759a.771.771 0 0 0 .78 0l5.843-3.369v2.332a.08.08 0 0 1-.033.062L9.74 19.95a4.5 4.5 0 0 1-6.14-1.646zM2.34 7.896a4.485 4.485 0 0 1 2.366-1.973V11.6a.766.766 0 0 0 .388.676l5.815 3.355-2.02 1.168a.076.076 0 0 1-.071 0l-4.83-2.786A4.504 4.504 0 0 1 2.34 7.872zm16.597 3.855l-5.833-3.387L15.119 7.2a.076.076 0 0 1 .071 0l4.83 2.791a4.494 4.494 0 0 1-.676 8.105v-5.678a.79.79 0 0 0-.407-.667zm2.01-3.023l-.141-.085-4.774-2.782a.776.776 0 0 0-.785 0L9.409 9.23V6.897a.066.066 0 0 1 .028-.061l4.83-2.787a4.5 4.5 0 0 1 6.68 4.66zm-12.64 4.135l-2.02-1.164a.08.08 0 0 1-.038-.057V6.075a4.5 4.5 0 0 1 7.375-3.453l-.142.08-4.778 2.758a.795.795 0 0 0-.393.681zm1.097-2.365l2.602-1.5 2.607 1.5v2.999l-2.597 1.5-2.607-1.5z"/></svg>`;
+      }
+      if (h === 'linear.app') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10" fill="#5E6AD2"/><path d="M5.5 14.5l4 4M4.8 11.2l8 8M7.5 6.8l9.7 9.7" stroke="#FFF" stroke-width="1.8" stroke-linecap="round"/></svg>`;
+      }
+      if (h === 'figma.com') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><path fill="#F24E1E" d="M8.5 2H12v7H8.5a3.5 3.5 0 0 1 0-7z"/><path fill="#FF7262" d="M12 2h3.5a3.5 3.5 0 0 1 0 7H12V2z"/><path fill="#1ABCFE" d="M15.5 9a3.5 3.5 0 1 1 0 7 3.5 3.5 0 0 1 0-7z"/><path fill="#0ACF83" d="M8.5 16H12v3.5a3.5 3.5 0 1 1-3.5-3.5z"/><path fill="#A259FF" d="M8.5 9H12v7H8.5a3.5 3.5 0 0 1 0-7z"/></svg>`;
+      }
+      if (h === 'notion.so' || h === 'notion.site') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="4" fill="none" stroke="${mono}" stroke-width="1.8"/><path d="M8.5 16.5V7.8l7 8.7V7.8" fill="none" stroke="${mono}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+      }
+      if (h === 'spotify.com') {
+        return `<svg width="${size}" height="${size}" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#1DB954"/><path d="M7.2 9.6c3.2-.9 6.8-.7 9.8.8M7.9 12.8c2.6-.7 5.5-.5 8 .7M8.7 15.8c2-.5 4.2-.4 6.1.5" fill="none" stroke="#FFF" stroke-width="1.65" stroke-linecap="round"/></svg>`;
+      }
+      return '';
+    }
+
+    function updateClock() {
+      const el = document.getElementById('airGreet');
+      if (!el) return;
+      const now = new Date();
+      let h = now.getHours();
+      const use24 = curSettings.nt_clock_24h !== false;
+      let suf = '';
+      if (!use24) { suf = h >= 12 ? ' PM' : ' AM'; h = (h % 12) || 12; }
+      const timeStr = String(h).padStart(2, '0') + ':' + String(now.getMinutes()).padStart(2, '0') + suf;
+      let dateStr = '';
+      try {
+        const loc = curLang === 'en' ? 'en-US' : 'vi-VN';
+        dateStr = now.toLocaleDateString(loc, { weekday: 'long', day: 'numeric', month: 'long' });
+        if (dateStr) dateStr = dateStr.charAt(0).toUpperCase() + dateStr.slice(1);
+      } catch (_) {}
+      const custom = (curSettings.nt_greeting || '').trim();
+      const parts = [];
+      if (custom) parts.push(custom);
+      if (dateStr) parts.push(dateStr);
+      parts.push(timeStr);
+      el.textContent = parts.join(' · ');
+    }
+    updateClock();
+    setInterval(updateClock, 15000);
+
+    function applyWallpaperVisual(s) {
+      curSettings = Object.assign({}, curSettings, s || {});
+      const dimPct = Math.max(0, Math.min(85, Number(curSettings.wallpaper_dim ?? 0)));
+      const blurPx = Math.max(0, Math.min(24, Number(curSettings.wallpaper_blur ?? 0)));
+      document.documentElement.style.setProperty('--wp-dim', String(dimPct / 100));
+      document.documentElement.style.setProperty('--wp-blur', blurPx + 'px');
+      document.body.classList.toggle('has-wp-blur', blurPx > 0);
+
+      const presetEl = document.getElementById('wpPreset');
+      const imgEl = document.getElementById('wpImg');
+      const vidEl = document.getElementById('wpVideo');
+      const mode = curSettings.wallpaper_mode || 'preset';
+      const preset = curSettings.wallpaper_preset || 'obsidian';
+      const wpUrl = curSettings.wallpaper_url || '';
+      const hasFile = !!(curSettings.wallpaper_file || '').trim();
+      const mediaSrc = (mode === 'url' && wpUrl) ? wpUrl : (hasFile ? ('/v1/browser/wallpaper/media?t=' + encodeURIComponent(curSettings.wallpaper_file)) : '');
+      const isVideoUrl = (u) => /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(u || '');
+      const wantVideo = (mode === 'video' && mediaSrc) || (mode === 'url' && isVideoUrl(mediaSrc));
+      const wantImg = ((mode === 'image' || mode === 'url') && mediaSrc && !wantVideo);
+
+      if (wantVideo) {
+        presetEl.hidden = true; imgEl.hidden = true; imgEl.removeAttribute('src'); vidEl.hidden = false;
+        if (vidEl.dataset.srcKey !== mediaSrc) { vidEl.dataset.srcKey = mediaSrc; vidEl.src = mediaSrc; vidEl.load(); }
+        if (!document.hidden) vidEl.play().catch(() => {});
+        document.body.classList.add('has-custom-wp');
+      } else if (wantImg) {
+        presetEl.hidden = true; vidEl.pause(); vidEl.hidden = true; vidEl.removeAttribute('src'); vidEl.dataset.srcKey = ''; imgEl.hidden = false;
+        if (imgEl.dataset.srcKey !== mediaSrc) { imgEl.dataset.srcKey = mediaSrc; imgEl.src = mediaSrc; }
+        document.body.classList.add('has-custom-wp');
+      } else {
+        vidEl.pause(); vidEl.hidden = true; vidEl.removeAttribute('src'); vidEl.dataset.srcKey = '';
+        imgEl.hidden = true; imgEl.removeAttribute('src'); imgEl.dataset.srcKey = '';
+        presetEl.hidden = false; presetEl.className = 'wp-preset preset-' + preset;
+        document.body.classList.remove('has-custom-wp');
+      }
+
+      const ag = document.getElementById('airGreet');
+      if (ag) ag.hidden = curSettings.nt_show_clock === false;
+      const sc = document.getElementById('shortcutsCard');
+      if (sc) sc.hidden = curSettings.nt_show_shortcuts === false;
+      if (curSettings.accent_color && /^#[0-9a-f]{6}$/i.test(curSettings.accent_color)) {
+        document.documentElement.style.setProperty('--user-accent', curSettings.accent_color);
+      }
+      renderRecentArea();
+      syncCustomizerUi();
+      updateClock();
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      const vidEl = document.getElementById('wpVideo');
+      if (!vidEl || vidEl.hidden) return;
+      if (document.hidden) vidEl.pause(); else vidEl.play().catch(() => {});
+    });
+
+    async function savePatch(patch) {
+      try {
+        const res = await fetch('/v1/browser/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch) });
+        const data = await res.json();
+        if (data.settings) applyWallpaperVisual(data.settings);
+      } catch (_) {}
+    }
+    window.loadWallpaper = async () => { try { const d = await (await fetch('/v1/browser/state')).json(); if (d.settings) applyWallpaperVisual(d.settings); } catch (_) {} };
+
+    const ENG_ICONS = {
+      google: '<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M23.7 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.6c-.3 1.5-1.1 2.8-2.4 3.7v3h3.9c2.3-2.1 3.6-5.2 3.6-8.9z"/><path fill="#34A853" d="M12 24c3.3 0 6-1.1 8-3l-3.9-3c-1.1.7-2.5 1.2-4.1 1.2-3.2 0-5.9-2.1-6.8-5H1.2v3.1C3.2 21.3 7.3 24 12 24z"/><path fill="#FBBC05" d="M5.2 14.2c-.2-.7-.4-1.5-.4-2.2s.1-1.5.4-2.2V6.7H1.2C.4 8.3 0 10.1 0 12s.4 3.7 1.2 5.3l4-3.1z"/><path fill="#EA4335" d="M12 4.8c1.8 0 3.4.6 4.6 1.8l3.5-3.5C18 1.1 15.3 0 12 0 7.3 0 3.2 2.7 1.2 6.7l4 3.1c.9-2.9 3.6-5 6.8-5z"/></svg>',
+      duckduckgo: '<svg width="15" height="15" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10.5" fill="#DE5833"/><circle cx="10.2" cy="10.5" r="2.2" fill="#FFF"/><path d="M14.5 13.8c1.6.4 3 .2 3.8-.5-.2 1.8-1.8 2.8-3.8 2.4z" fill="#F6C84C"/></svg>',
+      brave: '<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#FB542B" d="M12 2L4.2 5.2l1.2 9.4L12 22l6.6-7.4 1.2-9.4L12 2z"/><path fill="#FFF" d="M12 6.8l3.4 2.4-1.2 5.6-2.2 2.4-2.2-2.4-1.2-5.6L12 6.8z"/></svg>',
+      bing: '<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#008373" d="M5.5 3v14.8l4.2 2.7 8.8-5.2v-4.2l-6.6-2.4 1.5 4.2-3.7 1.8V4.8L5.5 3z"/></svg>',
+      startpage: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#6573FF" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><line x1="16" y1="16" x2="20.5" y2="20.5"/></svg>',
+    };
+    const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.25 8.5l3 3 6.5-6.75"/></svg>';
+
+    function renderEngineMenu() {
+      const menu = document.getElementById('engineMenu');
+      if (!menu) return;
+      menu.innerHTML = '';
+      for (const eng of ENGINES) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'eng-opt' + (eng.id === searchEngine ? ' active' : '');
+        b.setAttribute('role', 'option');
+        b.setAttribute('aria-selected', eng.id === searchEngine ? 'true' : 'false');
+        b.innerHTML = `<span class="eng-opt-ico" aria-hidden="true">${ENG_ICONS[eng.id] || ''}</span><span class="eng-opt-lbl"></span><span class="eng-opt-chk" aria-hidden="true">${CHECK_SVG}</span>`;
+        b.querySelector('.eng-opt-lbl').textContent = eng.label;
+        b.onclick = () => selectSearchEngine(eng.id);
+        menu.appendChild(b);
+      }
+    }
+
+    function updateEngineLabel() {
+      const found = ENGINES.find((e) => e.id === searchEngine) || ENGINES[0];
+      document.getElementById('engineLbl').textContent = found.label;
+      renderEngineMenu();
+    }
+
+    function setEngineMenuOpen(open) {
+      const menu = document.getElementById('engineMenu');
+      const btn = document.getElementById('engineCycleBtn');
+      if (!menu || !btn) return;
+      if (open) {
+        closeSuggest();
+        renderEngineMenu();
+      }
+      menu.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+
+    function toggleEngineMenu() {
+      const menu = document.getElementById('engineMenu');
+      setEngineMenuOpen(menu ? menu.hidden : false);
+    }
+
+    function selectSearchEngine(id) {
+      searchEngine = id;
+      updateEngineLabel();
+      setEngineMenuOpen(false);
+      savePatch({ search_engine: id });
+      const inp = document.getElementById('q');
+      if (inp) inp.focus();
+    }
+
+    document.addEventListener('mousedown', (e) => {
+      const wrap = document.getElementById('engWrap');
+      const menu = document.getElementById('engineMenu');
+      if (menu && !menu.hidden && (!wrap || !wrap.contains(e.target)) && !menu.contains(e.target)) {
+        setEngineMenuOpen(false);
+      }
+    });
+    function searchUrl(raw) {
+      const q = encodeURIComponent(raw);
+      if (searchEngine === 'duckduckgo') return 'https://duckduckgo.com/?q=' + q;
+      if (searchEngine === 'brave') return 'https://search.brave.com/search?q=' + q;
+      if (searchEngine === 'bing') return 'https://www.bing.com/search?q=' + q;
+      if (searchEngine === 'startpage') return 'https://www.startpage.com/sp/search?q=' + q;
+      return 'https://www.google.com/search?q=' + q;
+    }
+
+    const searchFormEl = document.getElementById('searchForm');
+    const qInputEl = document.getElementById('q');
+    const suggestBox = document.getElementById('ntSuggestBox');
+
+    const NT_ICO = {
+      search: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7.25" cy="7.25" r="4.5"/><line x1="10.6" y1="10.6" x2="13.5" y2="13.5"/></svg>',
+      calc: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><line x1="3.5" y1="6" x2="12.5" y2="6"/><line x1="3.5" y1="10" x2="12.5" y2="10"/></svg>',
+      bookmark: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><path d="M4.25 2.5h7.5a1 1 0 0 1 1 1v10L8 10.75 3.25 13.5v-10a1 1 0 0 1 1-1Z"/></svg>',
+      history: '<svg width="13.5" height="13.5" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.5"/><path d="M8 5v3.25l2.25 1.25"/></svg>',
+      hub: '<svg width="13.5" height="13.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>',
+    };
+
+    function evalSimpleMath(raw) {
+      const s = String(raw || '').replace(/×/g, '*').replace(/÷/g, '/').replace(/\s+/g, '');
+      if (!s || !/[+\-*/%]/.test(s) || !/^[0-9.+\-*/()%]+$/.test(s)) return null;
+      let i = 0;
+      const parseExpr = () => {
+        let v = parseTerm(); if (v === null) return null;
+        while (i < s.length && (s[i] === '+' || s[i] === '-')) {
+          const op = s[i++]; const r = parseTerm(); if (r === null) return null;
+          v = op === '+' ? v + r : v - r;
+        }
+        return v;
+      };
+      const parseTerm = () => {
+        let v = parseAtom(); if (v === null) return null;
+        while (i < s.length && (s[i] === '*' || s[i] === '/')) {
+          const op = s[i++]; const r = parseAtom(); if (r === null || (op === '/' && Math.abs(r) < 1e-12)) return null;
+          v = op === '*' ? v * r : v / r;
+        }
+        return v;
+      };
+      const parseAtom = () => {
+        if (s[i] === '-') { i++; const v = parseAtom(); return v === null ? null : -v; }
+        if (s[i] === '(') { i++; const v = parseExpr(); if (v === null || s[i] !== ')') return null; i++; return s[i] === '%' ? (i++, v / 100) : v; }
+        const start = i; let dot = false;
+        while (i < s.length && ((s[i] >= '0' && s[i] <= '9') || (s[i] === '.' && !dot))) { if (s[i] === '.') dot = true; i++; }
+        if (i === start) return null;
+        let n = parseFloat(s.slice(start, i));
+        if (!Number.isFinite(n)) return null;
+        if (s[i] === '%') { i++; n /= 100; }
+        return n;
+      };
+      const out = parseExpr();
+      if (out === null || i !== s.length || !Number.isFinite(out)) return null;
+      if (Math.abs(out - Math.round(out)) < 1e-9 && Math.abs(out) < 1e15) return String(Math.round(out));
+      return Number(out.toFixed(6)).toString();
+    }
+
+    function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ''); } catch (_) { return ''; } }
+
+    function buildLocalNewtabCandidates(val) {
+      const q = val.trim();
+      const ql = q.toLowerCase();
+      const en = curLang === 'en';
+      const rows = [];
+      const seen = new Set();
+      const add = (row) => {
+        const key = row.url || row.title;
+        if (rows.length >= 6 || seen.has(key)) return;
+        seen.add(key);
+        rows.push(row);
+      };
+      const ans = evalSimpleMath(q);
+      if (ans !== null) {
+        add({ kind: 'calc', title: '= ' + ans, sub: q, badge: en ? 'Copy' : 'Chép', copy: ans, url: '__copy__:' + ans });
+      }
+      const hubs = [
+        { u: '/settings', label: 'nano://settings', t: en ? 'Settings' : 'Cài đặt NanoBrowse' },
+        { u: '/extensions', label: 'nano://extensions', t: en ? 'Extensions' : 'Tiện ích mở rộng' },
+        { u: '/bookmarks', label: 'nano://bookmarks', t: en ? 'Bookmarks' : 'Dấu trang' },
+        { u: '/history', label: 'nano://history', t: en ? 'History' : 'Nhật ký' },
+        { u: '/downloads', label: 'nano://downloads', t: en ? 'Downloads' : 'Tải xuống' },
+      ];
+      for (const h of hubs) {
+        if (h.label.includes(ql) || h.t.toLowerCase().includes(ql)) add({ kind: 'hub', title: h.t, sub: h.label, url: h.u });
+      }
+      for (const b of cachedBookmarks) {
+        if ((b.title || '').toLowerCase().includes(ql) || (b.url || '').toLowerCase().includes(ql)) {
+          const h = hostOf(b.url);
+          add({ kind: 'bookmark', title: b.title || h, sub: h, url: b.url, favicon: h });
+        }
+      }
+      for (const h of cachedHistory) {
+        if ((h.title || '').toLowerCase().includes(ql) || (h.url || '').toLowerCase().includes(ql)) {
+          const dom = hostOf(h.url);
+          if (dom && dom !== '127.0.0.1' && dom !== 'localhost') {
+            add({ kind: 'history', title: h.title || dom, sub: dom, url: h.url, favicon: dom });
+          }
+        }
+      }
+      return rows;
+    }
+
+    function executeSuggestRow(row) {
+      if (!row) return;
+      if (row.kind === 'calc' && row.copy) {
+        navigator.clipboard && navigator.clipboard.writeText(row.copy).catch(() => {});
+        qInputEl.value = row.copy;
+        closeSuggest();
+        return;
+      }
+      if (row.url) { location.href = row.url; return; }
+      location.href = searchUrl(row.title);
+    }
+
+    function closeSuggest() { suggestRows = []; suggestSel = -1; suggestBox.hidden = true; suggestBox.innerHTML = ''; }
+    function renderSuggest() {
+      if (!suggestRows.length) { closeSuggest(); return; }
+      suggestBox.hidden = false;
+      suggestBox.innerHTML = '';
+      const qLow = typedQuery.trim().toLowerCase();
+      suggestRows.forEach((row, i) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'sug-item ' + (row.kind || 'search') + (i === suggestSel ? ' sel' : '');
+        const ico = document.createElement('span');
+        ico.className = 'sug-ico';
+        ico.setAttribute('aria-hidden', 'true');
+        const fallback = NT_ICO[row.kind] || NT_ICO.search;
+        if (row.favicon) {
+          const img = document.createElement('img');
+          img.width = 14; img.height = 14; img.alt = '';
+          img.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(row.favicon) + '&sz=32';
+          img.onerror = () => { ico.innerHTML = fallback; };
+          ico.appendChild(img);
+        } else {
+          ico.innerHTML = fallback;
+        }
+        const line = document.createElement('span');
+        line.className = 'sug-line';
+        const txt = document.createElement('span');
+        txt.className = 'sug-txt';
+        const title = trimStr(row.title || '', 44);
+        if (row.kind === 'search' && qLow && title.toLowerCase().startsWith(qLow) && title.length > qLow.length) {
+          txt.appendChild(document.createTextNode(title.slice(0, qLow.length)));
+          const st = document.createElement('strong');
+          st.textContent = title.slice(qLow.length);
+          txt.appendChild(st);
+        } else {
+          txt.textContent = title;
+        }
+        line.appendChild(txt);
+        if (row.sub && row.sub.toLowerCase() !== title.toLowerCase()) {
+          const sep = document.createElement('span'); sep.className = 'sug-sep'; sep.textContent = '·';
+          const sub = document.createElement('span'); sub.className = 'sug-sub'; sub.textContent = trimStr(row.sub, 28);
+          line.appendChild(sep); line.appendChild(sub);
+        }
+        b.appendChild(ico); b.appendChild(line);
+        if (row.badge) {
+          const bg = document.createElement('span'); bg.className = 'sug-badge'; bg.textContent = row.badge;
+          b.appendChild(bg);
+        }
+        b.onmousedown = (ev) => { ev.preventDefault(); executeSuggestRow(row); };
+        suggestBox.appendChild(b);
+      });
+    }
+
+    qInputEl.addEventListener('input', () => {
+      setEngineMenuOpen(false);
+      const val = qInputEl.value;
+      typedQuery = val;
+      const trimmed = val.trim();
+      clearTimeout(suggestTimer);
+      if (!trimmed) { closeSuggest(); return; }
+      suggestRows = buildLocalNewtabCandidates(trimmed);
+      suggestSel = -1;
+      renderSuggest();
+      if (trimmed.length < 2 || trimmed.includes('://') || trimmed.startsWith('nano://')) return;
+      suggestTimer = setTimeout(async () => {
+        try {
+          const res = await fetch('/v1/browser/suggest?q=' + encodeURIComponent(trimmed));
+          const data = await res.json();
+          if (qInputEl.value.trim() !== trimmed) return;
+          const merged = buildLocalNewtabCandidates(trimmed);
+          const seenTitles = new Set(merged.map((r) => r.title.toLowerCase()));
+          const webSugs = Array.isArray(data.suggestions) ? data.suggestions : [];
+          for (const s of webSugs) {
+            if (merged.length >= 6) break;
+            if (seenTitles.has(String(s).toLowerCase())) continue;
+            seenTitles.add(String(s).toLowerCase());
+            merged.push({ kind: 'search', title: s, sub: '', url: searchUrl(s) });
+          }
+          suggestRows = merged;
+          suggestSel = -1;
+          renderSuggest();
+        } catch (_) {}
+      }, 95);
+    });
+    qInputEl.addEventListener('keydown', (e) => {
+      if (!suggestRows.length) return;
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        suggestSel = suggestSel + 1 >= suggestRows.length ? -1 : suggestSel + 1;
+        qInputEl.value = suggestSel >= 0 ? (suggestRows[suggestSel].kind === 'calc' ? typedQuery : suggestRows[suggestSel].title) : typedQuery;
+        renderSuggest();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        suggestSel = suggestSel <= -1 ? suggestRows.length - 1 : suggestSel - 1;
+        qInputEl.value = suggestSel >= 0 ? (suggestRows[suggestSel].kind === 'calc' ? typedQuery : suggestRows[suggestSel].title) : typedQuery;
+        renderSuggest();
+      } else if (e.key === 'Escape') {
+        qInputEl.value = typedQuery;
+        closeSuggest();
+      }
+    });
+    qInputEl.addEventListener('blur', () => setTimeout(closeSuggest, 140));
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        const dr = document.getElementById('ntCustomizeDrawer');
+        if (dr && !dr.hidden) { e.preventDefault(); setCustomizerOpen(false); return; }
+        const em = document.getElementById('engineMenu');
+        if (em && !em.hidden) { e.preventDefault(); setEngineMenuOpen(false); return; }
+      }
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+        const t = e.target;
+        if (!t || (t.tagName !== 'INPUT' && t.tagName !== 'TEXTAREA' && !t.isContentEditable)) { e.preventDefault(); qInputEl.focus(); }
+      }
+    });
+    searchFormEl.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (suggestSel >= 0 && suggestRows[suggestSel]) { executeSuggestRow(suggestRows[suggestSel]); return; }
+      const raw = qInputEl.value.trim();
+      if (!raw) return;
+      if (/^https?:\/\//i.test(raw)) location.href = raw;
+      else if (/^nano:\/\//i.test(raw)) location.href = '/' + raw.slice(7).replace(/^\//, '');
+      else if (!/\s/.test(raw) && raw.includes('.')) location.href = 'https://' + raw;
+      else location.href = searchUrl(raw);
+    });
+
+    function renderGrid(bookmarks) {
+      const bms = (bookmarks || []).slice(0, 7);
+      const grid = document.getElementById('bmGrid');
+      const en = curLang === 'en';
+      const darkBg = document.documentElement.dataset.theme !== 'light';
+      const globeSvg = '<svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35"><circle cx="8" cy="8" r="5.5"/><line x1="2.75" y1="8" x2="13.25" y2="8"/><path d="M8 2.5a8.5 8.5 0 0 1 0 11 8.5 8.5 0 0 1 0-11Z"/></svg>';
+      grid.innerHTML = '';
+      for (const b of bms) {
+        const wrap = document.createElement('div');
+        wrap.className = 'orb-wrap';
+        const a = document.createElement('a');
+        a.className = 'orb-link';
+        a.href = b.url;
+        const host = hostOf(b.url);
+        a.dataset.tip = b.title || host || b.url;
+
+        const orb = document.createElement('div');
+        orb.className = 'orb';
+        const bsvg = brandSvgFor(host, darkBg, 21);
+        if (bsvg) {
+          orb.innerHTML = bsvg;
+        } else if (host && host !== '127.0.0.1' && host !== 'localhost') {
+          const cleanChar = host.slice(0, 1) || 'W';
+          const img = document.createElement('img');
+          img.width = 22; img.height = 22; img.alt = '';
+          img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64`;
+          img.onerror = () => { orb.innerHTML = `<span class="orb-mono" aria-hidden="true">${cleanChar}</span>`; };
+          orb.appendChild(img);
+        } else {
+          orb.innerHTML = globeSvg;
+        }
+
+        const lbl = document.createElement('span');
+        lbl.className = 'orb-lbl';
+        lbl.textContent = trimStr(b.title || host || b.url, 12);
+
+        a.appendChild(orb);
+        a.appendChild(lbl);
+
+        const del = document.createElement('button');
+        del.type = 'button'; del.className = 'orb-del';
+        del.setAttribute('aria-label', en ? 'Remove' : 'Xoá');
+        del.dataset.tip = en ? 'Remove shortcut' : 'Xoá lối tắt';
+        del.innerHTML = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4.25" y1="4.25" x2="11.75" y2="11.75"/><line x1="11.75" y1="4.25" x2="4.25" y2="11.75"/></svg>';
+        del.onclick = function (ev) { ev.preventDefault(); ev.stopPropagation(); removeShortcut(b.id, b.url); };
+
+        wrap.appendChild(a);
+        wrap.appendChild(del);
+        grid.appendChild(wrap);
+      }
+
+      if (bms.length < 7) {
+        const wrap = document.createElement('div');
+        wrap.className = 'orb-wrap';
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button'; addBtn.className = 'orb-link';
+        addBtn.dataset.tip = en ? 'Add shortcut' : 'Thêm lối tắt';
+        addBtn.onclick = () => toggleQuickAdd(true);
+        addBtn.innerHTML = `
+          <div class="orb"><svg width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round"><line x1="8" y1="3.25" x2="8" y2="12.75"/><line x1="3.25" y1="8" x2="12.75" y2="8"/></svg></div>
+          <span class="orb-lbl">${en ? 'Add' : 'Thêm'}</span>
+        `;
+        wrap.appendChild(addBtn);
+        grid.appendChild(wrap);
+      }
+    }
+
+    function normalizeShortUrl(raw) {
+      const t = String(raw || '').trim();
+      if (!t) return '';
+      if (/^[a-z][a-z0-9+.-]*:/i.test(t)) return t;
+      if (/^(localhost|127\.0\.0\.1|\[::1\])([:/]|$)/i.test(t)) return 'http://' + t;
+      return 'https://' + t;
+    }
+    function smartTitleFromUrl(url) {
+      const h = hostOf(url).toLowerCase();
+      const KNOWN = {
+        'tiktok.com': 'TikTok', 'youtube.com': 'YouTube', 'youtu.be': 'YouTube',
+        'music.youtube.com': 'YouTube Music', 'github.com': 'GitHub',
+        'chatgpt.com': 'ChatGPT', 'openai.com': 'ChatGPT',
+        'facebook.com': 'Facebook', 'fb.com': 'Facebook', 'google.com': 'Google',
+        'translate.google.com': 'Google Dịch', 'zalo.me': 'Zalo', 'chat.zalo.me': 'Zalo',
+        'notion.so': 'Notion', 'figma.com': 'Figma', 'spotify.com': 'Spotify',
+        'x.com': 'X', 'twitter.com': 'X', 'instagram.com': 'Instagram', 'claude.ai': 'Claude'
+      };
+      if (KNOWN[h]) return KNOWN[h];
+      const root = (h.split('.')[0] || h || url).trim();
+      return root ? root.charAt(0).toUpperCase() + root.slice(1) : url;
+    }
+    function toggleQuickAdd(show) {
+      const row = document.getElementById('quickAddRow');
+      row.hidden = !show;
+      if (show) document.getElementById('qaUrl').focus();
+    }
+    async function saveQuickShortcut() {
+      const rawTitle = (document.getElementById('qaTitle').value || '').trim();
+      const rawUrl = (document.getElementById('qaUrl').value || '').trim();
+      if (!rawUrl) {
+        document.getElementById('qaUrl').focus();
+        return;
+      }
+      const url = normalizeShortUrl(rawUrl);
+      const title = rawTitle || smartTitleFromUrl(url);
+      try {
+        const res = await fetch('/v1/browser/bookmarks', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ title, url, folder: '' }) });
+        const data = await res.json();
+        document.getElementById('qaTitle').value = '';
+        document.getElementById('qaUrl').value = '';
+        toggleQuickAdd(false);
+        cachedBookmarks = data.bookmarks || [];
+        renderGrid(cachedBookmarks);
+      } catch (_) {}
+    }
+    async function removeShortcut(id, url) {
+      try {
+        const res = await fetch('/v1/browser/bookmarks', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ id, url }) });
+        const data = await res.json();
+        cachedBookmarks = data.bookmarks || [];
+        renderGrid(cachedBookmarks);
+      } catch (_) {}
+    }
+
+    function applyTheme(mode) {
+      curThemeMode = mode || 'system';
+      const isLightNow = curThemeMode === 'light' || (curThemeMode === 'system' && mediaLight && mediaLight.matches);
+      document.documentElement.dataset.theme = isLightNow ? 'light' : 'dark';
+      if (cachedBookmarks.length) renderGrid(cachedBookmarks);
+    }
+    if (mediaLight && mediaLight.addEventListener) mediaLight.addEventListener('change', () => applyTheme(curThemeMode));
+    applyTheme('system');
+
+    function renderRecentArea() {
+      const area = document.getElementById('recentArea');
+      const row = document.getElementById('recentRow');
+      if (!area || !row) return;
+      if (curSettings.nt_show_recent !== true) {
+        area.hidden = true;
+        return;
+      }
+      const seen = new Set();
+      const items = [];
+      for (const h of cachedHistory) {
+        const u = String(h && h.url || '');
+        const dom = hostOf(u);
+        if (!dom || dom === '127.0.0.1' || dom === 'localhost' || seen.has(dom)) continue;
+        seen.add(dom);
+        items.push({ url: u, dom, title: (h.title || dom).trim() });
+        if (items.length >= 5) break;
+      }
+      if (!items.length) {
+        area.hidden = true;
+        return;
+      }
+      area.hidden = false;
+      row.innerHTML = '';
+      for (const it of items) {
+        const a = document.createElement('a');
+        a.className = 'recent-chip';
+        a.href = it.url;
+        a.dataset.tip = it.title;
+        const img = document.createElement('img');
+        img.width = 14;
+        img.height = 14;
+        img.alt = '';
+        img.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(it.dom) + '&sz=32';
+        img.onerror = () => { img.hidden = true; };
+        const lbl = document.createElement('span');
+        lbl.className = 'recent-chip-lbl';
+        lbl.textContent = trimStr(it.title, 18);
+        a.appendChild(img);
+        a.appendChild(lbl);
+        row.appendChild(a);
+      }
+    }
+
+    function setCustomizerOpen(open) {
+      const dr = document.getElementById('ntCustomizeDrawer');
+      const btn = document.getElementById('ntCustomizeBtn');
+      if (!dr || !btn) return;
+      dr.hidden = !open;
+      btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      if (open) {
+        setEngineMenuOpen(false);
+        closeSuggest();
+        syncCustomizerUi();
+      }
+    }
+
+    function syncCustomizerUi() {
+      const lay = curSettings.layout_mode || 'spatial';
+      document.querySelectorAll('#custLayoutGrid .cust-layout-card').forEach((b) => {
+        b.classList.toggle('active', b.dataset.layout === lay);
+      });
+      const wpMode = curSettings.wallpaper_mode || 'preset';
+      const wpPreset = curSettings.wallpaper_preset || 'obsidian';
+      document.querySelectorAll('#custWpGrid .cust-wp-swatch').forEach((b) => {
+        b.classList.toggle('active', wpMode === 'preset' && b.dataset.preset === wpPreset);
+      });
+      const dim = Math.max(0, Math.min(85, Number(curSettings.wallpaper_dim ?? 0)));
+      const blur = Math.max(0, Math.min(24, Number(curSettings.wallpaper_blur ?? 0)));
+      const dimRng = document.getElementById('custDimRng');
+      const blurRng = document.getElementById('custBlurRng');
+      if (dimRng && document.activeElement !== dimRng) dimRng.value = String(dim);
+      if (blurRng && document.activeElement !== blurRng) blurRng.value = String(blur);
+      const dimVal = document.getElementById('custDimVal');
+      const blurVal = document.getElementById('custBlurVal');
+      if (dimVal) dimVal.textContent = dim + '%';
+      if (blurVal) blurVal.textContent = blur + 'px';
+
+      const wpUrlInp = document.getElementById('custWpUrlInp');
+      if (wpUrlInp && document.activeElement !== wpUrlInp) wpUrlInp.value = curSettings.wallpaper_url || '';
+
+      const tm = curSettings.theme_mode || 'system';
+      document.querySelectorAll('#custThemeSeg .cust-seg-btn').forEach((b) => {
+        b.classList.toggle('active', b.dataset.themeMode === tm);
+      });
+
+      const acc = (curSettings.accent_color || '#58c4dc').toLowerCase();
+      document.querySelectorAll('#custAccentRow .cust-dot').forEach((b) => {
+        b.classList.toggle('active', (b.dataset.accent || '').toLowerCase() === acc);
+      });
+      const accPick = document.getElementById('custAccentPicker');
+      if (accPick && /^#[0-9a-f]{6}$/i.test(acc) && document.activeElement !== accPick) accPick.value = acc;
+
+      const scClock = document.getElementById('custShowClock');
+      if (scClock) scClock.checked = curSettings.nt_show_clock !== false;
+      const sc24 = document.getElementById('custClock24');
+      if (sc24) sc24.checked = curSettings.nt_clock_24h !== false;
+      const scShort = document.getElementById('custShowShortcuts');
+      if (scShort) scShort.checked = curSettings.nt_show_shortcuts !== false;
+      const scRec = document.getElementById('custShowRecent');
+      if (scRec) scRec.checked = curSettings.nt_show_recent === true;
+      const grInp = document.getElementById('custGreetingInp');
+      if (grInp && document.activeElement !== grInp) grInp.value = curSettings.nt_greeting || '';
+    }
+
+    (() => {
+      const custBtn = document.getElementById('ntCustomizeBtn');
+      const custClose = document.getElementById('custCloseBtn');
+      const drawer = document.getElementById('ntCustomizeDrawer');
+      if (custBtn) custBtn.onclick = () => setCustomizerOpen(drawer ? drawer.hidden : true);
+      if (custClose) custClose.onclick = () => setCustomizerOpen(false);
+      document.addEventListener('mousedown', (e) => {
+        if (!drawer || drawer.hidden) return;
+        if (!drawer.contains(e.target) && (!custBtn || !custBtn.contains(e.target))) {
+          setCustomizerOpen(false);
+        }
+      });
+
+      document.querySelectorAll('#custLayoutGrid .cust-layout-card').forEach((b) => {
+        b.onclick = () => {
+          const lay = b.dataset.layout;
+          if (!lay) return;
+          curSettings.layout_mode = lay;
+          syncCustomizerUi();
+          savePatch({ layout_mode: lay });
+        };
+      });
+
+      document.querySelectorAll('#custWpGrid .cust-wp-swatch').forEach((b) => {
+        b.onclick = () => {
+          const p = b.dataset.preset;
+          if (!p) return;
+          const patch = { wallpaper_mode: 'preset', wallpaper_preset: p };
+          applyWallpaperVisual(patch);
+          savePatch(patch);
+        };
+      });
+
+      const pickBtn = document.getElementById('custPickWpBtn');
+      if (pickBtn) {
+        pickBtn.onclick = async () => {
+          try { await fetch('/v1/browser/wallpaper/pick', { method: 'POST' }); } catch (_) {}
+        };
+      }
+      const resetBtn = document.getElementById('custResetWpBtn');
+      if (resetBtn) {
+        resetBtn.onclick = async () => {
+          try {
+            const res = await fetch('/v1/browser/wallpaper/reset', { method: 'POST' });
+            const data = await res.json();
+            if (data.settings) applyWallpaperVisual(data.settings);
+          } catch (_) {}
+        };
+      }
+      const applyUrlBtn = document.getElementById('custWpUrlApplyBtn');
+      const wpUrlInp = document.getElementById('custWpUrlInp');
+      const applyWpUrl = () => {
+        const raw = (wpUrlInp && wpUrlInp.value || '').trim();
+        if (!raw) return;
+        const url = normalizeShortUrl(raw);
+        const patch = { wallpaper_mode: 'url', wallpaper_url: url };
+        applyWallpaperVisual(patch);
+        savePatch(patch);
+      };
+      if (applyUrlBtn) applyUrlBtn.onclick = applyWpUrl;
+      if (wpUrlInp) wpUrlInp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); applyWpUrl(); } });
+
+      let sliderTimer = 0;
+      const queueSliderSave = (patch) => {
+        clearTimeout(sliderTimer);
+        sliderTimer = setTimeout(() => savePatch(patch), 140);
+      };
+      const dimRng = document.getElementById('custDimRng');
+      if (dimRng) {
+        dimRng.oninput = () => {
+          const v = Math.max(0, Math.min(85, Number(dimRng.value || 0)));
+          const dimVal = document.getElementById('custDimVal');
+          if (dimVal) dimVal.textContent = v + '%';
+          curSettings.wallpaper_dim = v;
+          document.documentElement.style.setProperty('--wp-dim', String(v / 100));
+          queueSliderSave({ wallpaper_dim: v });
+        };
+      }
+      const blurRng = document.getElementById('custBlurRng');
+      if (blurRng) {
+        blurRng.oninput = () => {
+          const v = Math.max(0, Math.min(24, Number(blurRng.value || 0)));
+          const blurVal = document.getElementById('custBlurVal');
+          if (blurVal) blurVal.textContent = v + 'px';
+          curSettings.wallpaper_blur = v;
+          document.documentElement.style.setProperty('--wp-blur', v + 'px');
+          document.body.classList.toggle('has-wp-blur', v > 0);
+          queueSliderSave({ wallpaper_blur: v });
+        };
+      }
+
+      document.querySelectorAll('#custThemeSeg .cust-seg-btn').forEach((b) => {
+        b.onclick = () => {
+          const tm = b.dataset.themeMode || 'system';
+          curSettings.theme_mode = tm;
+          applyTheme(tm);
+          syncCustomizerUi();
+          savePatch({ theme_mode: tm });
+        };
+      });
+
+      document.querySelectorAll('#custAccentRow .cust-dot').forEach((b) => {
+        b.onclick = () => {
+          const c = b.dataset.accent;
+          if (!c) return;
+          curSettings.accent_color = c;
+          document.documentElement.style.setProperty('--user-accent', c);
+          syncCustomizerUi();
+          savePatch({ accent_color: c });
+        };
+      });
+      const accPick = document.getElementById('custAccentPicker');
+      if (accPick) {
+        accPick.oninput = () => {
+          const c = accPick.value;
+          curSettings.accent_color = c;
+          document.documentElement.style.setProperty('--user-accent', c);
+          syncCustomizerUi();
+          queueSliderSave({ accent_color: c });
+        };
+      }
+
+      const bindToggle = (id, key) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.onchange = () => {
+          const patch = { [key]: !!el.checked };
+          applyWallpaperVisual(patch);
+          savePatch(patch);
+        };
+      };
+      bindToggle('custShowClock', 'nt_show_clock');
+      bindToggle('custClock24', 'nt_clock_24h');
+      bindToggle('custShowShortcuts', 'nt_show_shortcuts');
+      bindToggle('custShowRecent', 'nt_show_recent');
+
+      let greetTimer = 0;
+      const grInp = document.getElementById('custGreetingInp');
+      if (grInp) {
+        grInp.oninput = () => {
+          const v = grInp.value;
+          curSettings.nt_greeting = v;
+          updateClock();
+          clearTimeout(greetTimer);
+          greetTimer = setTimeout(() => savePatch({ nt_greeting: v }), 220);
+        };
+      }
+    })();
+
+    function applyLiveSettings(s) {
+      if (!s) return;
+      curLang = s.language === 'en' ? 'en' : 'vi';
+      applyTheme(s.theme_mode || 'system');
+      applyWallpaperVisual(s);
+      searchEngine = s.search_engine || 'google';
+      const en = curLang === 'en';
+      document.documentElement.lang = curLang;
+      document.title = en ? 'New Tab' : 'Tab mới';
+      document.getElementById('q').placeholder = en ? 'Search gently or enter a link...' : 'Tìm kiếm nhẹ nhàng hoặc nhập liên kết...';
+      const qaTitleEl = document.getElementById('qaTitle');
+      if (qaTitleEl) qaTitleEl.placeholder = en ? 'Name (optional, e.g. TikTok)' : 'Tên trang (tuỳ chọn, vd: TikTok)';
+      const qaUrlEl = document.getElementById('qaUrl');
+      if (qaUrlEl) qaUrlEl.placeholder = en ? 'tiktok.com, github.com...' : 'tiktok.com, youtube.com...';
+      const engBtnEl = document.getElementById('engineCycleBtn');
+      if (engBtnEl) engBtnEl.dataset.tip = en ? 'Choose search engine' : 'Chọn công cụ tìm kiếm';
+      document.getElementById('qaSaveBtn').textContent = en ? 'Save' : 'Lưu';
+      document.getElementById('qaCancelBtn').textContent = en ? 'Cancel' : 'Huỷ';
+      const setTxt = (id, vi, enTxt) => { const el = document.getElementById(id); if (el) el.textContent = en ? enTxt : vi; };
+      setTxt('ntCustLbl', 'Tuỳ chỉnh', 'Customize');
+      setTxt('custTitle', 'Tuỳ chỉnh Trang chủ', 'Customize Home');
+      setTxt('custSecLayout', 'Kiểu thanh Tab', 'Tab Layout');
+      setTxt('custLayClassicLbl', 'Tab ngang', 'Top Tabs');
+      setTxt('custLayRailLbl', 'Thanh bên', 'Sidebar');
+      setTxt('custLaySpatialLbl', 'Thanh nổi', 'Floating');
+      setTxt('custSecWp', 'Hình nền', 'Wallpaper');
+      setTxt('custPickWpBtn', 'Chọn ảnh / video', 'Pick Image / Video');
+      setTxt('custResetWpBtn', 'Đặt lại', 'Reset');
+      setTxt('custWpUrlApplyBtn', 'Áp dụng', 'Apply');
+      setTxt('custDimLbl', 'Độ tối nền', 'Background Dim');
+      setTxt('custBlurLbl', 'Độ mờ kính', 'Glass Blur');
+      setTxt('custSecTheme', 'Chủ đề & Màu nhấn', 'Theme & Accent');
+      setTxt('custThemeDark', 'Tối', 'Dark');
+      setTxt('custThemeLight', 'Sáng', 'Light');
+      setTxt('custThemeSystem', 'Hệ thống', 'System');
+      setTxt('custSecWidgets', 'Thành phần Trang chủ', 'Home Widgets');
+      setTxt('custClockLbl', 'Hiện ngày giờ', 'Show Date & Time');
+      setTxt('cust24hLbl', 'Đồng hồ 24 giờ', '24-Hour Clock');
+      setTxt('custShortcutsLbl', 'Hiện lối tắt nhanh', 'Show Shortcuts');
+      setTxt('custRecentLbl', 'Hiện trang gần đây', 'Show Recent Sites');
+      setTxt('recentHd', 'Gần đây', 'Recent');
+      const cBtn = document.getElementById('ntCustomizeBtn');
+      if (cBtn) cBtn.dataset.tip = en ? 'Customize Home' : 'Tuỳ chỉnh Trang chủ';
+      const wpInp = document.getElementById('custWpUrlInp');
+      if (wpInp) wpInp.placeholder = en ? 'Paste image or video URL...' : 'Dán link ảnh / video nền...';
+      const grInp = document.getElementById('custGreetingInp');
+      if (grInp) grInp.placeholder = en ? 'Personal greeting (e.g. Good evening)' : 'Lời chào cá nhân (vd: Chào buổi tối)';
+      updateClock();
+      updateEngineLabel();
+      renderGrid(cachedBookmarks);
+      renderRecentArea();
+      syncCustomizerUi();
+    }
+    window.__nbApplyLiveSettings = applyLiveSettings;
+
+    // Instant Opera Air Glass Pill Tooltip Engine
+    window.__nbOwnGlassTip = true;
+    (() => {
+      const tipBox = document.getElementById('nbGlassTip');
+      if (!tipBox) return;
+      let curEl = null;
+      let timer = 0;
+      const hideTip = () => {
+        if (timer) { clearTimeout(timer); timer = 0; }
+        curEl = null;
+        tipBox.hidden = true;
+      };
+      const showTip = (el) => {
+        if (!el || !el.isConnected) { hideTip(); return; }
+        const text = (el.dataset.tip || '').trim();
+        if (!text) { hideTip(); return; }
+        tipBox.textContent = text;
+        tipBox.hidden = false;
+        const r = el.getBoundingClientRect();
+        const tw = tipBox.offsetWidth || 80;
+        const th = tipBox.offsetHeight || 28;
+        const vw = window.innerWidth || 1280;
+        const vh = window.innerHeight || 720;
+        const left = Math.max(8, Math.min(Math.round(r.left + r.width / 2 - tw / 2), vw - tw - 8));
+        const below = Math.round(r.bottom + 8);
+        const top = (below + th <= vh - 8) ? below : Math.max(8, Math.round(r.top - th - 8));
+        tipBox.style.left = left + 'px';
+        tipBox.style.top = top + 'px';
+      };
+      document.addEventListener('pointerover', (e) => {
+        const el = e.target && e.target.closest ? e.target.closest('[data-tip]') : null;
+        if (el === curEl) return;
+        if (timer) { clearTimeout(timer); timer = 0; }
+        if (!el || el.disabled || e.buttons !== 0) { hideTip(); return; }
+        curEl = el;
+        timer = setTimeout(() => { timer = 0; if (curEl === el) showTip(el); }, 16);
+      });
+      document.documentElement.addEventListener('pointerleave', hideTip);
+      window.addEventListener('pointerdown', hideTip);
+      window.addEventListener('wheel', hideTip, { passive: true });
+      window.addEventListener('keydown', hideTip);
+      window.addEventListener('blur', hideTip);
+    })();
+
+    async function loadState() {
+      try {
+        const data = await (await fetch('/v1/browser/state')).json();
+        cachedBookmarks = Array.isArray(data.bookmarks) ? data.bookmarks : [];
+        cachedHistory = Array.isArray(data.history) ? data.history : [];
+        applyLiveSettings(data.settings || {});
+      } catch (_) {}
+    }
+    window.loadState = loadState;
+    window.__nbPlayTabReveal = () => {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = document.querySelector('.stage');
+      if (el && el.animate) {
+        el.animate(
+          [
+            { opacity: 0.72, transform: 'translate3d(0, 5px, 0) scale(0.995)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          ],
+          { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      }
+    };
+    loadState();
+  </script>
+</body>
+</html>

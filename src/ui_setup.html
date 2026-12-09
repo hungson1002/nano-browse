@@ -1,0 +1,649 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Cài đặt NanoBrowse</title>
+  <style>
+    /*__NB_EMBEDDED_FONTS__*/
+    :root {
+      color-scheme: dark;
+      --bg: #202124;
+      --deck: #17181b;
+      --control-bg: rgba(255, 255, 255, 0.055);
+      --control-hover: rgba(255, 255, 255, 0.10);
+      --hairline: rgba(255, 255, 255, 0.085);
+      --border-ctrl: rgba(255, 255, 255, 0.14);
+      --ink: #f1f3f5;
+      --ink-sec: #aeb4be;
+      --ink-muted: #8a919d;
+      --primary: #2563eb;
+      --primary-hover: #3b82f6;
+      --primary-press: #1d4ed8;
+      --primary-ink: #ffffff;
+      --ok: #22c55e;
+      --err: #f87171;
+      --err-bg: rgba(248, 113, 113, 0.12);
+      --track: rgba(255, 255, 255, 0.10);
+      --font: "Be Vietnam Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+    }
+    body.theme-light {
+      color-scheme: light;
+      --bg: #f7f8fa;
+      --deck: #eef0f4;
+      --control-bg: #ffffff;
+      --control-hover: #f1f3f7;
+      --hairline: rgba(15, 23, 42, 0.09);
+      --border-ctrl: rgba(15, 23, 42, 0.15);
+      --ink: #14171c;
+      --ink-sec: #4a515c;
+      --ink-muted: #646c79;
+      --primary: #1d56b8;
+      --primary-hover: #1e40af;
+      --primary-press: #1e3a8a;
+      --primary-ink: #ffffff;
+      --ok: #16a34a;
+      --err: #dc2626;
+      --err-bg: rgba(220, 38, 38, 0.09);
+      --track: rgba(15, 23, 42, 0.10);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font);
+      font-size: 13px;
+      line-height: 1.5;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+    button:focus-visible, input:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .dialog {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+    }
+
+    /* Native Windows 11 Caption Bar */
+    .caption-bar {
+      height: 34px;
+      padding-left: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+    .caption-title {
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-muted);
+      letter-spacing: 0.005em;
+    }
+    .win-caps {
+      display: inline-flex;
+      align-items: stretch;
+      height: 32px;
+      align-self: flex-start;
+    }
+    .cap-btn {
+      width: 46px;
+      height: 32px;
+      border: none;
+      background: transparent;
+      color: var(--ink-sec);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 80ms ease-out, color 80ms ease-out;
+    }
+    .cap-btn:hover { background: var(--control-hover); color: var(--ink); }
+    .cap-btn.close:hover { background: #c42b1c; color: #ffffff; }
+    .cap-btn:disabled { opacity: 0.35; pointer-events: none; }
+
+    /* Main Dialog Stage */
+    main {
+      flex: 1;
+      min-height: 0;
+      padding: 12px 26px 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .stage {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      flex: 1;
+      min-height: 0;
+      animation: fadeStep 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes fadeStep {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .brand-lockup {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      min-width: 0;
+    }
+    .app-icon {
+      width: 56px;
+      height: 56px;
+      display: block;
+      flex-shrink: 0;
+      border-radius: 13px;
+      filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.28));
+    }
+    .done-badge {
+      width: 52px;
+      height: 52px;
+      border-radius: 13px;
+      background: rgba(34, 197, 94, 0.14);
+      color: var(--ok);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .brand-copy {
+      min-width: 0;
+      flex: 1;
+    }
+    h1 {
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.24;
+      color: var(--ink);
+    }
+    .sub {
+      margin-top: 4px;
+      font-size: 12.5px;
+      line-height: 1.45;
+      color: var(--ink-sec);
+    }
+    .meta-line {
+      margin-top: 5px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Open-Canvas Hairline Checklist (Zero Box-in-Box Cards) */
+    .options-region {
+      border-top: 1px solid var(--hairline);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      min-height: 24px;
+      color: var(--ink);
+      font-size: 13px;
+    }
+    .check-row input[type="checkbox"] {
+      appearance: none;
+      -webkit-appearance: none;
+      width: 18px;
+      height: 18px;
+      min-width: 18px;
+      border-radius: 4px;
+      border: 1.5px solid var(--border-ctrl);
+      background: var(--control-bg);
+      cursor: pointer;
+      position: relative;
+      transition: background-color 110ms ease-out, border-color 110ms ease-out;
+    }
+    .check-row:hover input[type="checkbox"]:not(:checked) {
+      border-color: var(--ink-sec);
+    }
+    .check-row input[type="checkbox"]:checked {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .check-row input[type="checkbox"]:checked::after {
+      content: "";
+      position: absolute;
+      left: 5px;
+      top: 1.5px;
+      width: 5px;
+      height: 9px;
+      border: solid #ffffff;
+      border-width: 0 2px 2px 0;
+      transform: rotate(42deg);
+    }
+    .check-lbl {
+      font-weight: 450;
+      color: var(--ink);
+    }
+
+    .path-line {
+      margin-top: 2px;
+      display: flex;
+      align-items: baseline;
+      gap: 6px;
+      font-size: 12px;
+      color: var(--ink-muted);
+      min-width: 0;
+    }
+    .path-val {
+      color: var(--ink-sec);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      min-width: 0;
+      user-select: text;
+    }
+
+    /* Sleek Win11 Fluent Progress Track */
+    .progress-region {
+      border-top: 1px solid var(--hairline);
+      padding-top: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .prog-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12.5px;
+      color: var(--ink-sec);
+    }
+    .prog-pct {
+      font-variant-numeric: tabular-nums;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .prog-track {
+      width: 100%;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--track);
+      overflow: hidden;
+    }
+    .prog-fill {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: var(--primary);
+      will-change: width;
+    }
+    .milestones {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      margin-top: 2px;
+    }
+    .milestones li {
+      font-size: 12px;
+      color: var(--ink-muted);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: color 140ms ease-out;
+    }
+    .milestones li.active { color: var(--ink); font-weight: 500; }
+    .milestones li.done { color: var(--ink-sec); }
+    .ms-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border-ctrl);
+      flex-shrink: 0;
+      transition: background-color 140ms ease-out;
+    }
+    .milestones li.active .ms-dot { background: var(--primary); }
+    .milestones li.done .ms-dot { background: var(--ok); }
+
+    .err-inline {
+      padding: 8px 11px;
+      border-radius: 6px;
+      background: var(--err-bg);
+      color: var(--err);
+      font-size: 12px;
+      line-height: 1.4;
+      user-select: text;
+    }
+
+    /* Native Windows 11 Dialog Command Deck */
+    .command-deck {
+      height: 60px;
+      padding: 0 24px;
+      background: var(--deck);
+      border-top: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-shrink: 0;
+    }
+    .deck-note {
+      font-size: 12px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .deck-acts {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .btn {
+      height: 34px;
+      min-width: 92px;
+      padding: 0 16px;
+      border-radius: 6px;
+      border: 1px solid var(--border-ctrl);
+      background: var(--control-bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color 90ms ease-out, border-color 90ms ease-out, transform 80ms ease-out;
+    }
+    .btn:hover { background: var(--control-hover); }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary {
+      min-width: 118px;
+      background: var(--primary);
+      border-color: transparent;
+      color: var(--primary-ink);
+      font-weight: 600;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    }
+    .btn-primary:hover { background: var(--primary-hover); color: var(--primary-ink); }
+    .btn-primary:active { background: var(--primary-press); }
+    .btn:disabled { opacity: 0.45; pointer-events: none; }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dialog">
+    <header class="caption-bar" id="titleBar">
+      <span class="caption-title">Trình cài đặt NanoBrowse</span>
+      <div class="win-caps">
+        <button type="button" class="cap-btn" id="minSetupBtn" aria-label="Thu nhỏ">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.15"><line x1="0.5" y1="5" x2="9.5" y2="5"/></svg>
+        </button>
+        <button type="button" class="cap-btn close" id="closeBtn" aria-label="Đóng trình cài đặt">
+          <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"><line x1="1.2" y1="1.2" x2="8.8" y2="8.8"/><line x1="8.8" y1="1.2" x2="1.2" y2="8.8"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <main>
+      <!-- Screen 1: Welcome & Options -->
+      <section class="stage" id="stepWelcome">
+        <div class="brand-lockup">
+          <img class="app-icon" id="appIconImg" src="__NB_SETUP_ICON_URI__" width="56" height="56" alt="" />
+          <div class="brand-copy">
+            <h1 id="welcomeTitle">Cài đặt NanoBrowse</h1>
+            <p class="sub" id="welcomeSub">Trình duyệt nhẹ cho Windows 11, tích hợp sẵn chặn quảng cáo và chế độ Buff mạng yếu.</p>
+            <p class="meta-line"><span id="verText">Phiên bản 0.1.0</span> · Windows 64-bit · Không cần quyền Admin</p>
+          </div>
+        </div>
+
+        <div class="options-region">
+          <label class="check-row">
+            <input type="checkbox" id="optShortcuts" checked />
+            <span class="check-lbl">Tạo biểu tượng trên Màn hình chính (Desktop) &amp; Start Menu</span>
+          </label>
+          <label class="check-row">
+            <input type="checkbox" id="optDefault" />
+            <span class="check-lbl">Mở cài đặt Windows để đặt làm trình duyệt mặc định</span>
+          </label>
+          <div class="path-line">
+            <span>Thư mục cài:</span>
+            <span class="path-val" id="destPath">%LOCALAPPDATA%\Programs\NanoBrowse</span>
+          </div>
+        </div>
+
+        <div class="err-inline" id="welcomeErr" hidden></div>
+      </section>
+
+      <!-- Screen 2: Installing Progress -->
+      <section class="stage" id="stepProgress" hidden>
+        <div class="brand-lockup">
+          <img class="app-icon" src="__NB_SETUP_ICON_URI__" width="56" height="56" alt="" />
+          <div class="brand-copy">
+            <h1 id="progTitle">Đang cài đặt NanoBrowse...</h1>
+            <p class="sub">Quá trình cài đặt sẽ hoàn tất trong giây lát.</p>
+          </div>
+        </div>
+
+        <div class="progress-region">
+          <div class="prog-row">
+            <span id="progText">Đang sao chép nhân trình duyệt...</span>
+            <span class="prog-pct" id="progPct">0%</span>
+          </div>
+          <div class="prog-track">
+            <div class="prog-fill" id="progFill"></div>
+          </div>
+          <ul class="milestones" aria-label="Tiến độ cài đặt">
+            <li id="ms1" class="active"><span class="ms-dot"></span>Sao chép nhân trình duyệt &amp; bộ font offline</li>
+            <li id="ms2"><span class="ms-dot"></span>Tạo lối tắt Desktop và Start Menu</li>
+            <li id="ms3"><span class="ms-dot"></span>Đăng ký ứng dụng vào Windows</li>
+          </ul>
+        </div>
+      </section>
+
+      <!-- Screen 3: Complete -->
+      <section class="stage" id="stepDone" hidden>
+        <div class="brand-lockup">
+          <div class="done-badge" aria-hidden="true">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.8l4.5 4.5L19 7.8"/></svg>
+          </div>
+          <div class="brand-copy">
+            <h1 id="doneTitle">Đã cài đặt NanoBrowse</h1>
+            <p class="sub">Ứng dụng đã sẵn sàng trên Màn hình chính và menu Start.</p>
+          </div>
+        </div>
+
+        <div class="options-region">
+          <label class="check-row">
+            <input type="checkbox" id="optLaunchAfter" checked />
+            <span class="check-lbl">Mở NanoBrowse ngay khi đóng cửa sổ này</span>
+          </label>
+          <div class="path-line">
+            <span>Vị trí ứng dụng:</span>
+            <span class="path-val" id="donePath">%LOCALAPPDATA%\Programs\NanoBrowse\nano-browse.exe</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="command-deck">
+      <span class="deck-note" id="deckNote">~8.8 MB trên ổ đĩa</span>
+      <div class="deck-acts" id="actsWelcome">
+        <button type="button" class="btn" id="cancelBtn">Huỷ</button>
+        <button type="button" class="btn btn-primary" id="installNowBtn">Cài đặt</button>
+      </div>
+      <div class="deck-acts" id="actsProgress" hidden>
+        <button type="button" class="btn" disabled>Đang cài đặt...</button>
+      </div>
+      <div class="deck-acts" id="actsDone" hidden>
+        <button type="button" class="btn btn-primary" id="finishBtn">Mở NanoBrowse</button>
+      </div>
+    </footer>
+  </div>
+
+  <script>
+    const send = (cmd, extra = {}) => {
+      try { window.ipc && window.ipc.postMessage(JSON.stringify({ cmd, ...extra })); } catch (_) {}
+    };
+    let installedExePath = '';
+    let openDefaultOnFinish = false;
+    let isBusy = false;
+    let isUpdateMode = false;
+
+    let displayPct = 0;
+    let targetPct = 0;
+    let pendingDone = null;
+    let installStartMs = 0;
+    let rafId = 0;
+
+    function updateMilestones(p) {
+      const m1 = document.getElementById('ms1');
+      const m2 = document.getElementById('ms2');
+      const m3 = document.getElementById('ms3');
+      m1.className = p >= 45 ? 'done' : 'active';
+      m2.className = p >= 80 ? 'done' : (p >= 45 ? 'active' : '');
+      m3.className = p >= 99 ? 'done' : (p >= 80 ? 'active' : '');
+    }
+
+    function tickProgress() {
+      const elapsed = performance.now() - installStartMs;
+      const capPct = pendingDone ? 100 : Math.min(targetPct, 96);
+      const step = Math.max(1.2, (capPct - displayPct) * 0.16);
+      if (displayPct < capPct) {
+        displayPct = Math.min(capPct, displayPct + step);
+      }
+      const rounded = Math.round(displayPct);
+      document.getElementById('progPct').textContent = rounded + '%';
+      document.getElementById('progFill').style.width = displayPct.toFixed(1) + '%';
+      updateMilestones(rounded);
+
+      if (pendingDone && displayPct >= 99.6 && elapsed >= 640) {
+        rafId = 0;
+        const doneState = pendingDone;
+        pendingDone = null;
+        revealDone(doneState.ok, doneState.exePath, doneState.errMsg);
+        return;
+      }
+      if (isBusy || pendingDone) {
+        rafId = requestAnimationFrame(tickProgress);
+      } else {
+        rafId = 0;
+      }
+    }
+
+    function revealDone(ok, exePath, errMsg) {
+      isBusy = false;
+      document.getElementById('closeBtn').disabled = false;
+      document.getElementById('stepProgress').hidden = true;
+      document.getElementById('actsProgress').hidden = true;
+      if (ok) {
+        installedExePath = exePath || '';
+        if (installedExePath) document.getElementById('donePath').textContent = installedExePath;
+        document.getElementById('doneTitle').textContent = isUpdateMode ? 'Đã cập nhật NanoBrowse' : 'Đã cài đặt NanoBrowse';
+        document.getElementById('deckNote').textContent = 'Cài đặt hoàn tất';
+        document.getElementById('stepDone').hidden = false;
+        document.getElementById('actsDone').hidden = false;
+        document.getElementById('finishBtn').focus();
+      } else {
+        document.getElementById('deckNote').textContent = '~8.8 MB trên ổ đĩa';
+        document.getElementById('stepWelcome').hidden = false;
+        document.getElementById('actsWelcome').hidden = false;
+        const eb = document.getElementById('welcomeErr');
+        eb.textContent = errMsg || 'Không thể hoàn tất cài đặt.';
+        eb.hidden = false;
+      }
+    }
+
+    document.getElementById('titleBar').addEventListener('mousedown', (e) => {
+      if (e.button === 0 && !e.target.closest('button')) send('drag_window');
+    });
+    document.getElementById('minSetupBtn').onclick = () => send('minimize_setup');
+    document.getElementById('closeBtn').onclick = () => { if (!isBusy) send('close_setup'); };
+    document.getElementById('cancelBtn').onclick = () => { if (!isBusy) send('close_setup'); };
+
+    document.getElementById('installNowBtn').onclick = () => {
+      if (isBusy) return;
+      isBusy = true;
+      displayPct = 0;
+      targetPct = 18;
+      pendingDone = null;
+      installStartMs = performance.now();
+      document.getElementById('welcomeErr').hidden = true;
+      document.getElementById('closeBtn').disabled = true;
+      document.getElementById('stepWelcome').hidden = true;
+      document.getElementById('actsWelcome').hidden = true;
+      document.getElementById('progTitle').textContent = isUpdateMode ? 'Đang cập nhật NanoBrowse...' : 'Đang cài đặt NanoBrowse...';
+      document.getElementById('deckNote').textContent = 'Vui lòng giữ cửa sổ mở';
+      document.getElementById('stepProgress').hidden = false;
+      document.getElementById('actsProgress').hidden = false;
+      openDefaultOnFinish = !!document.getElementById('optDefault').checked;
+      if (rafId) cancelAnimationFrame(rafId);
+      rafId = requestAnimationFrame(tickProgress);
+      send('start_install', {
+        create_shortcuts: !!document.getElementById('optShortcuts').checked,
+      });
+    };
+
+    document.getElementById('finishBtn').onclick = () => {
+      send('finish_setup', {
+        launch: !!document.getElementById('optLaunchAfter').checked,
+        open_default: openDefaultOnFinish,
+        exe_path: installedExePath,
+      });
+    };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !isBusy) send('close_setup');
+    });
+
+    window.__initSetup = (cfg) => {
+      if (!cfg) return;
+      document.body.classList.toggle('theme-light', cfg.theme === 'light');
+      if (cfg.version) document.getElementById('verText').textContent = 'Phiên bản ' + cfg.version;
+      if (cfg.install_dir) document.getElementById('destPath').textContent = cfg.install_dir;
+      isUpdateMode = !!cfg.already_installed;
+      if (isUpdateMode) {
+        document.getElementById('welcomeTitle').textContent = 'Cập nhật NanoBrowse';
+        document.getElementById('installNowBtn').textContent = 'Cập nhật';
+      }
+    };
+
+    window.__setupProgress = (pct, text) => {
+      const p = Math.max(0, Math.min(100, Number(pct || 0)));
+      if (p > targetPct) targetPct = p;
+      if (text) document.getElementById('progText').textContent = text;
+    };
+
+    window.__setupDone = (ok, exePath, errMsg) => {
+      if (!ok) {
+        if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+        pendingDone = null;
+        revealDone(false, exePath, errMsg);
+        return;
+      }
+      targetPct = 100;
+      pendingDone = { ok, exePath, errMsg };
+      if (!rafId) rafId = requestAnimationFrame(tickProgress);
+    };
+  </script>
+</body>
+</html>

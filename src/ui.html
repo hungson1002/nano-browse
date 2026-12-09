@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>nano-browse - Web Studio Inspector</title>
+  <style>
+    :root {
+      --surface-sunken: #0a0c10;
+      --surface: #11141b;
+      --surface-raised: #171b24;
+      --surface-overlay: #1e2330;
+      --surface-active: #222938;
+      --border: color-mix(in oklab, var(--ink) 10%, transparent);
+      --border-strong: color-mix(in oklab, var(--ink) 18%, transparent);
+      --ink: #f2f4f8;
+      --ink-sec: #c3c9d6;
+      --ink-muted: #8c94a6;
+      --cta-bg: #f2f4f8;
+      --cta-hover: #ffffff;
+      --cta-ink: #0a0c10;
+      --accent: #3b82f6;
+      --focus: #60a5fa;
+      --ok-bg: rgba(52, 211, 153, 0.14);
+      --ok-fg: #34d399;
+      --warn-bg: rgba(251, 191, 36, 0.13);
+      --warn-fg: #fbbf24;
+      --err-bg: rgba(248, 113, 113, 0.13);
+      --err-fg: #f87171;
+      --link-bg: rgba(96, 165, 250, 0.14);
+      --link-fg: #bfdbfe;
+      --purple-bg: rgba(167, 139, 250, 0.15);
+      --purple-fg: #d8b4fe;
+    }
+    html[data-theme="light"] {
+      --surface-sunken: #eceef3;
+      --surface: #f4f6fa;
+      --surface-raised: #ffffff;
+      --surface-overlay: #ffffff;
+      --surface-active: #eef2fb;
+      --ink: #11141c;
+      --ink-sec: #333a48;
+      --ink-muted: #535c6e;
+      --cta-bg: #11141c;
+      --cta-hover: #242a38;
+      --cta-ink: #ffffff;
+      --accent: #2563eb;
+      --focus: #2563eb;
+      --ok-bg: rgba(4, 120, 87, 0.11);
+      --ok-fg: #047857;
+      --warn-bg: rgba(146, 64, 14, 0.10);
+      --warn-fg: #92400e;
+      --err-bg: rgba(185, 28, 28, 0.10);
+      --err-fg: #b91c1c;
+      --link-bg: rgba(37, 99, 235, 0.10);
+      --link-fg: #1d4ed8;
+      --purple-bg: rgba(109, 40, 217, 0.10);
+      --purple-fg: #6d28d9;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--surface-sunken);
+      color: var(--ink);
+      font-family: "Be Vietnam Pro", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-size: 13px;
+      height: 100vh;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+    /* Top Studio Chrome */
+    .tab-strip {
+      display: flex; align-items: center; gap: 8px; padding: 8px 14px 4px;
+      background: var(--surface);
+    }
+    .brand { display: flex; align-items: center; gap: 8px; margin-right: 6px; }
+    .brand-name { margin: 0; font-weight: 700; font-size: 14px; letter-spacing: -0.01em; color: var(--ink); }
+    .tabs { display: flex; gap: 5px; flex: 1; min-width: 0; overflow-x: auto; }
+    .tab-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      border-radius: 8px; background: var(--surface-raised); border: 1px solid var(--border);
+      padding: 2px; flex-shrink: 0;
+    }
+    .tab-chip.active { background: var(--surface-active); border-color: var(--focus); }
+    .tab-go {
+      border: none; background: transparent; color: var(--ink-sec);
+      min-height: 24px; padding: 3px 8px; font-size: 12px; font-weight: 500; border-radius: 6px; cursor: pointer;
+    }
+    .tab-chip.active .tab-go { color: var(--ink); font-weight: 600; }
+    .tab-close {
+      width: 24px; height: 24px; padding: 0; border: none; background: transparent;
+      color: var(--ink-muted); border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    }
+    .tab-close:hover { background: var(--err-bg); color: var(--err-fg); }
+
+    .ram-pill {
+      background: var(--ok-bg); color: var(--ok-fg);
+      border-radius: 7px; padding: 5px 10px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+
+    .omnibar {
+      display: flex; align-items: center; gap: 8px; padding: 6px 14px 10px;
+      background: var(--surface); border-bottom: 1px solid var(--border);
+    }
+    .omni-wrap {
+      display: flex; align-items: center; flex: 1; min-width: 0; gap: 8px;
+      background: var(--surface-sunken); border: 1px solid var(--border-strong); border-radius: 9px;
+      padding: 4px 8px 4px 12px; transition: border-color 120ms ease-out;
+    }
+    .omni-wrap:focus-within { border-color: var(--focus); }
+    .omni-wrap input {
+      flex: 1; min-width: 0; min-height: 24px; background: transparent; border: none; outline: none; color: var(--ink);
+      font-size: 13px; padding: 3px 0;
+    }
+    .status-badge {
+      padding: 3px 8px; border-radius: 6px; font-size: 12px; font-weight: 700;
+      background: var(--surface-raised); color: var(--ink-muted);
+    }
+    .status-badge.ok { background: var(--ok-bg); color: var(--ok-fg); }
+    .status-badge.err { background: var(--err-bg); color: var(--err-fg); }
+
+    .btn {
+      background: var(--surface-raised); color: var(--ink); border: 1px solid var(--border-strong);
+      border-radius: 8px; min-height: 32px; padding: 5px 11px; font-family: inherit; font-size: 12.5px; font-weight: 500;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      transition: background-color 115ms ease-out, border-color 115ms ease-out; white-space: nowrap;
+    }
+    .btn:hover { background: var(--surface-overlay); border-color: color-mix(in oklab, var(--ink) 28%, transparent); }
+    .btn.primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-ink); font-weight: 600; }
+    .btn.primary:hover { background: var(--cta-hover); border-color: var(--cta-hover); }
+    .btn.icon-sq { width: 32px; min-height: 32px; padding: 0; }
+
+    .seg {
+      display: inline-flex; background: var(--surface-sunken); border: 1px solid var(--border);
+      border-radius: 8px; padding: 3px; gap: 2px;
+    }
+    .seg button {
+      background: transparent; border: 1px solid transparent; min-height: 26px; padding: 3px 10px;
+      color: var(--ink-sec); border-radius: 6px; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer;
+    }
+    .seg button.active {
+      background: var(--surface-raised); border-color: var(--border-strong); color: var(--ink); font-weight: 600;
+    }
+
+    /* Main Split Workspace */
+    .workspace {
+      flex: 1; display: grid; grid-template-columns: 1.38fr 1fr; gap: 12px;
+      padding: 12px 14px; overflow: hidden; min-height: 0;
+    }
+    .panel {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      display: flex; flex-direction: column; overflow: hidden; min-width: 0; min-height: 0;
+    }
+    .panel-hd {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 14px; border-bottom: 1px solid var(--border);
+    }
+    .panel-title { font-weight: 600; font-size: 13px; color: var(--ink); }
+    .panel-bd { flex: 1; overflow: auto; padding: 14px; min-height: 0; }
+
+    pre.reader {
+      margin: 0; white-space: pre-wrap; word-break: break-word; line-height: 1.55;
+      color: var(--ink); font-size: 13px;
+    }
+    .launch-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-top: 14px; }
+    .launch-card {
+      width: 100%; background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; cursor: pointer; text-align: left; font-family: inherit; color: var(--ink);
+      transition: background-color 115ms ease-out, border-color 115ms ease-out;
+    }
+    .launch-card:hover { background: var(--surface-overlay); border-color: var(--focus); }
+    .launch-card .t { font-weight: 600; font-size: 13px; margin-bottom: 4px; color: var(--ink); }
+    .launch-card .d { font-size: 12px; color: var(--ink-sec); margin-bottom: 6px; }
+    .launch-card .u { font-size: 12px; color: var(--focus); }
+
+    /* Right Dock Elements */
+    .filter-row { display: flex; gap: 8px; margin-bottom: 10px; }
+    .input-box {
+      width: 100%; background: var(--surface-sunken); border: 1px solid var(--border-strong);
+      border-radius: 8px; min-height: 32px; padding: 6px 10px; color: var(--ink); font-size: 12.5px; outline: none;
+    }
+    .input-box:focus { border-color: var(--focus); }
+
+    .ref-list { display: flex; flex-direction: column; gap: 7px; }
+    .ref-card {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface-raised); border: 1px solid var(--border); border-radius: 9px;
+      padding: 6px 9px;
+    }
+    .ref-card.selected { background: var(--surface-active); border-color: var(--focus); }
+    .ref-select-btn {
+      flex: 1; min-width: 0; border: none; background: transparent; padding: 2px;
+      text-align: left; cursor: pointer; color: inherit; font-family: inherit;
+    }
+    .ref-top { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 2px; }
+    .badge-ref {
+      background: var(--surface-sunken); border: 1px solid var(--border); color: var(--warn-fg);
+      border-radius: 5px; padding: 1px 6px; font-size: 12px; font-weight: 700;
+    }
+    .badge-role { border-radius: 5px; padding: 1px 6px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .role-link { background: var(--link-bg); color: var(--link-fg); }
+    .role-button { background: var(--ok-bg); color: var(--ok-fg); }
+    .role-textbox, .role-searchbox, .role-combobox { background: var(--warn-bg); color: var(--warn-fg); }
+    .role-checkbox, .role-radio { background: var(--purple-bg); color: var(--purple-fg); }
+    .ref-label { font-weight: 600; overflow-wrap: anywhere; }
+    .ref-sub { font-size: 12px; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+    .dock-footer {
+      display: flex; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--border);
+      background: var(--surface-sunken);
+    }
+
+    /* RAM comparison */
+    .ram-card { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 10px; padding: 12px; margin-bottom: 12px; }
+    .bar-track { height: 8px; background: var(--surface-sunken); border-radius: 6px; overflow: hidden; margin: 5px 0 10px; }
+    .bar-ok { height: 100%; background: var(--ok-fg); border-radius: 6px; min-width: 8px; }
+    .bar-chrome { height: 100%; background: var(--err-fg); width: 100%; opacity: 0.7; }
+    .stat-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+    .stat-box { background: var(--surface-raised); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; }
+    .stat-k { font-size: 12px; color: var(--ink-muted); margin-bottom: 3px; }
+    .stat-v { font-size: 14px; font-weight: 700; }
+
+    .hidden { display: none !important; }
+    @media (max-width: 820px) {
+      .workspace { grid-template-columns: 1fr; overflow: auto; }
+      .launch-grid { grid-template-columns: 1fr; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="tab-strip">
+    <div class="brand">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <rect x="2" y="2" width="20" height="20" rx="6" fill="var(--surface-raised)" stroke="var(--border-strong)" stroke-width="1.4"/>
+        <circle cx="12" cy="12" r="5.2" stroke="currentColor" stroke-width="1.65" opacity="0.9"/>
+        <path d="M12 6.8V12L15.4 14.2" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="12" cy="12" r="1.5" fill="var(--accent)"/>
+      </svg>
+      <h1 class="brand-name">nano-browse</h1>
+    </div>
+    <div class="tabs" id="tabsBar"></div>
+    <button type="button" class="btn icon-sq" aria-label="New Tab" data-tip="New Tab" onclick="newTab()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+    <button type="button" class="btn icon-sq" id="themeToggleBtn" aria-label="Toggle Light/Dark theme" data-tip="Toggle Theme" onclick="toggleStudioTheme()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+    </button>
+    <div class="ram-pill mono" id="ramPill">RAM: -- MB</div>
+  </div>
+
+  <div class="omnibar">
+    <button type="button" class="btn icon-sq" aria-label="Back" data-tip="Back" onclick="goBack()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+    </button>
+    <button type="button" class="btn icon-sq" aria-label="Reload" data-tip="Reload" onclick="reloadPage()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+    </button>
+    <div class="omni-wrap">
+      <input id="urlInput" class="mono" aria-label="Target URL" placeholder="https://news.ycombinator.com" value="https://news.ycombinator.com" />
+      <span id="statusBadge" class="status-badge mono">READY</span>
+    </div>
+    <button type="button" class="btn primary" onclick="openUrl()">Go</button>
+    <div class="seg">
+      <button type="button" id="vSem" class="active" onclick="setLeftView('semantic')">Semantic</button>
+      <button type="button" id="vMd" onclick="setLeftView('markdown')">Markdown</button>
+      <button type="button" id="vExt" onclick="setLeftView('extract')">Extract</button>
+    </div>
+    <button type="button" class="btn" onclick="compactMem()" style="color:var(--ok-fg);">Compact</button>
+  </div>
+
+  <main class="workspace">
+    <!-- Left Reader Surface -->
+    <div class="panel">
+      <div class="panel-hd">
+        <div class="panel-title" id="leftTitle">Launchpad · Zero-Bloat AI Browser</div>
+        <button type="button" class="btn" onclick="copyMarkdown()">Copy Markdown</button>
+      </div>
+      <div class="panel-bd" id="leftBody"></div>
+    </div>
+
+    <!-- Right DevTools Dock -->
+    <div class="panel">
+      <div class="panel-hd">
+        <div class="seg" style="width:100%;">
+          <button type="button" id="dElems" class="active" style="flex:1;" onclick="setDockTab('elements')">Elements (0)</button>
+          <button type="button" id="dJs" style="flex:1;" onclick="setDockTab('quickjs')">QuickJS</button>
+          <button type="button" id="dRam" style="flex:1;" onclick="setDockTab('ram')">RAM &amp; MCP</button>
+        </div>
+      </div>
+
+      <div class="panel-bd" id="dockElements">
+        <div class="filter-row">
+          <input id="refFilter" class="input-box" aria-label="Filter interactive element refs" placeholder="Filter @eN refs by text, role, or URL..." oninput="renderElements()" />
+        </div>
+        <div class="ref-list" id="refsList"></div>
+      </div>
+
+      <div class="panel-bd hidden" id="dockQuickJs">
+        <div style="display:flex;gap:6px;margin-bottom:10px;">
+          <button type="button" class="btn" onclick="runPreset('document.title')">Title</button>
+          <button type="button" class="btn" onclick="runPreset('document.querySelectorAll(\'a\').length')">Links</button>
+          <button type="button" class="btn" onclick="runPreset('location.href')">URL</button>
+        </div>
+        <pre id="evalOut" class="mono" style="background:var(--surface-sunken);border:1px solid var(--border);border-radius:8px;padding:12px;min-height:220px;line-height:1.5;color:var(--link-fg);">// QuickJS ES2023+ Sandboxed Console (4 MiB Heap · 1500ms Watchdog)</pre>
+      </div>
+
+      <div class="panel-bd hidden" id="dockRam"></div>
+
+      <div class="dock-footer" id="footerElements">
+        <input id="fillInput" class="input-box" aria-label="Value for selected ref" placeholder="Value for selected @eN..." />
+        <button type="button" class="btn primary" onclick="fillSelected()">Fill @eN</button>
+        <button type="button" class="btn" onclick="submitForm()">Submit</button>
+      </div>
+
+      <div class="dock-footer hidden" id="footerQuickJs">
+        <input id="jsInput" class="input-box mono" aria-label="JavaScript expression" value="document.title" placeholder="JavaScript expression..." />
+        <button type="button" class="btn primary" onclick="runEval()">Run JS</button>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    let state = {
+      leftView: 'semantic',
+      dockTab: 'elements',
+      selectedRef: null,
+      snap: null,
+      md: '',
+      mem: null,
+      extractOut: ''
+    };
+
+    const mediaLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+    function applyStudioTheme(mode) {
+      const m = mode || 'system';
+      const isLight = m === 'light' || (m === 'system' && mediaLight && mediaLight.matches);
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    }
+    function toggleStudioTheme() {
+      const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+      document.documentElement.dataset.theme = next;
+    }
+    fetch('/v1/browser/state').then(r => r.json()).then(d => {
+      applyStudioTheme((d.settings || {}).theme_mode || 'system');
+    }).catch(() => applyStudioTheme('dark'));
+
+    async function api(path, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body !== null) opts.body = JSON.stringify(body);
+      const r = await fetch(path, opts);
+      return await r.json();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function setLeftView(v) {
+      state.leftView = v;
+      document.getElementById('vSem').classList.toggle('active', v === 'semantic');
+      document.getElementById('vMd').classList.toggle('active', v === 'markdown');
+      document.getElementById('vExt').classList.toggle('active', v === 'extract');
+      renderLeft();
+    }
+
+    function setDockTab(t) {
+      state.dockTab = t;
+      document.getElementById('dElems').classList.toggle('active', t === 'elements');
+      document.getElementById('dJs').classList.toggle('active', t === 'quickjs');
+      document.getElementById('dRam').classList.toggle('active', t === 'ram');
+      document.getElementById('dockElements').classList.toggle('hidden', t !== 'elements');
+      document.getElementById('dockQuickJs').classList.toggle('hidden', t !== 'quickjs');
+      document.getElementById('dockRam').classList.toggle('hidden', t !== 'ram');
+      document.getElementById('footerElements').classList.toggle('hidden', t !== 'elements');
+      document.getElementById('footerQuickJs').classList.toggle('hidden', t !== 'quickjs');
+    }
+
+    function renderLeft() {
+      const box = document.getElementById('leftBody');
+      const titleEl = document.getElementById('leftTitle');
+      const snap = state.snap;
+
+      if (state.leftView === 'extract') {
+        titleEl.textContent = 'Structured CSS Extractor';
+        box.innerHTML = `
+          <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px;">
+            <input id="extSel" class="input-box mono" aria-label="Item CSS selector" value="a" placeholder="Item CSS selector (e.g. tr.athing, article.post)" />
+            <input id="extFields" class="input-box mono" aria-label="Extraction fields JSON" value='{"text":"@text","href":"@href"}' placeholder='Fields JSON (e.g. {"title":".title","url":"a@href"})' />
+            <button type="button" class="btn primary" style="align-self:flex-start;" onclick="runExtract()">Run Extract</button>
+          </div>
+          <pre id="extOut" class="mono reader">${esc(state.extractOut || 'Run an extraction query against the active DOM.')}</pre>
+        `;
+        return;
+      }
+
+      if (!snap || !snap.url || snap.url === 'about:blank' || snap.error) {
+        titleEl.textContent = 'Launchpad · Zero-Bloat AI Browser';
+        box.innerHTML = `
+          <h2 style="margin:4px 0 8px;font-size:17px;">Ultra-Low-RAM Browser for AI Agents</h2>
+          <p style="color:var(--ink-sec);margin:0 0 12px;line-height:1.5;">
+            HTML5 DOM + Sandboxed QuickJS (4 MiB heap) + Semantic @eN refs + Windows Schannel TLS.
+          </p>
+          <div class="launch-grid">
+            ${[
+              ['Hacker News', 'https://news.ycombinator.com', 'Tech links & @eN click navigation'],
+              ['Rust Blog', 'https://blog.rust-lang.org', 'Clean Markdown article extraction'],
+              ['DuckDuckGo Lite', 'https://lite.duckduckgo.com/lite/', 'Search form fill & GET submit'],
+              ['Example Domain', 'https://example.com', 'Minimal HTTPS TLS handshake check']
+            ].map(([t, u, d]) => `
+              <button type="button" class="launch-card" onclick="quickOpen('${u}')">
+                <div class="t">${t}</div>
+                <div class="d">${d}</div>
+                <div class="u mono">${u}</div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+        return;
+      }
+
+      if (state.leftView === 'markdown') {
+        titleEl.textContent = `${snap.title} · Markdown`;
+        box.innerHTML = `<pre class="reader mono">${esc(state.md || '(empty)')}</pre>`;
+      } else {
+        titleEl.textContent = `${snap.title} · ${snap.interactive_count} interactive refs`;
+        box.innerHTML = `<pre class="reader mono">${esc(snap.text)}</pre>`;
+      }
+    }
+
+    function renderElements() {
+      const list = document.getElementById('refsList');
+      const q = (document.getElementById('refFilter').value || '').toLowerCase();
+      const elems = (state.snap && state.snap.elements) || [];
+      document.getElementById('dElems').textContent = `Elements (${elems.length})`;
+      list.innerHTML = '';
+      for (const el of elems) {
+        const hay = `${el.ref_id} ${el.role} ${el.label} ${el.href || ''} ${el.selector_hint}`.toLowerCase();
+        if (q && !hay.includes(q)) continue;
+        const card = document.createElement('div');
+        card.className = 'ref-card' + (state.selectedRef === el.ref_id ? ' selected' : '');
+        const roleCls = 'role-' + (el.role || 'element').toLowerCase();
+        const sub = String(el.href || el.placeholder || el.value || el.selector_hint || '').slice(0, 72);
+        const selBtn = document.createElement('button');
+        selBtn.type = 'button';
+        selBtn.className = 'ref-select-btn';
+        selBtn.innerHTML = `
+          <div class="ref-top">
+            <span class="badge-ref mono">${esc(el.ref_id)}</span>
+            <span class="badge-role ${roleCls}">${esc(el.role)}</span>
+            <span class="ref-label">${esc(String(el.label || el.selector_hint || '').slice(0, 64))}</span>
+          </div>
+          <div class="ref-sub mono">${esc(sub)}</div>
+        `;
+        selBtn.onclick = () => { state.selectedRef = el.ref_id; renderElements(); };
+        selBtn.ondblclick = () => clickRef(el.ref_id);
+        const clkBtn = document.createElement('button');
+        clkBtn.type = 'button';
+        clkBtn.className = 'btn';
+        clkBtn.textContent = 'Click';
+        clkBtn.onclick = () => clickRef(el.ref_id);
+        card.appendChild(selBtn);
+        card.appendChild(clkBtn);
+        list.appendChild(card);
+      }
+    }
+
+    function renderRam() {
+      const m = state.mem;
+      if (!m) return;
+      const p = m.process;
+      document.getElementById('ramPill').textContent = `RSS: ${p.working_set_mb.toFixed(1)} MB · Priv: ${p.private_mb.toFixed(1)} MB`;
+      const pct = Math.max(2, Math.min(100, (p.working_set_mb / 420) * 100));
+      document.getElementById('dockRam').innerHTML = `
+        <div class="ram-card">
+          <div style="font-size:12px;color:var(--ink-muted);font-weight:600;margin-bottom:8px;">RAM comparison vs Headless Chrome</div>
+          <div style="font-size:12px;color:var(--ok-fg);font-weight:600;">nano-browse: ${p.working_set_mb.toFixed(2)} MB RSS (${p.private_mb.toFixed(2)} MB Private)</div>
+          <div class="bar-track"><div class="bar-ok" style="width:${pct}%"></div></div>
+          <div style="font-size:12px;color:var(--ink-sec);">Headless Chrome / Playwright: ~420 MB RSS</div>
+          <div class="bar-track" style="margin-bottom:0;"><div class="bar-chrome"></div></div>
+        </div>
+        <div class="stat-grid">
+          <div class="stat-box"><div class="stat-k">Peak RSS</div><div class="stat-v">${p.peak_working_set_mb.toFixed(2)} MB</div></div>
+          <div class="stat-box"><div class="stat-k">DOM Nodes</div><div class="stat-v">${m.total_dom_nodes}</div></div>
+          <div class="stat-box"><div class="stat-k">HTTP Requests</div><div class="stat-v">${m.total_requests}</div></div>
+          <div class="stat-box"><div class="stat-k">Blocked Ads</div><div class="stat-v">${m.blocked_requests}</div></div>
+        </div>
+        <div style="margin-top:12px;display:flex;gap:8px;">
+          <button type="button" class="btn" onclick="compactMem()" style="color:var(--ok-fg);">Trim RAM Now</button>
+        </div>
+      `;
+    }
+
+    function updateStatusBadge(snap) {
+      const b = document.getElementById('statusBadge');
+      if (!snap || !snap.url || snap.url === 'about:blank' || snap.error) {
+        b.textContent = 'READY';
+        b.className = 'status-badge mono';
+      } else if (snap.status < 400) {
+        b.textContent = `${snap.status} OK`;
+        b.className = 'status-badge mono ok';
+      } else {
+        b.textContent = `HTTP ${snap.status}`;
+        b.className = 'status-badge mono err';
+      }
+    }
+
+    async function refreshTabs() {
+      const data = await api('/v1/tabs');
+      const bar = document.getElementById('tabsBar');
+      bar.innerHTML = '';
+      for (const t of (data.tabs || [])) {
+        const wrap = document.createElement('div');
+        wrap.className = 'tab-chip' + (t.active ? ' active' : '');
+        const go = document.createElement('button');
+        go.type = 'button';
+        go.className = 'tab-go';
+        go.textContent = `${t.id} · ${t.url === 'about:blank' ? 'New Tab' : String(t.title || '').slice(0, 20)}`;
+        go.onclick = async () => { await api('/v1/tabs/switch', 'POST', { tab: t.id }); await refreshAll(); };
+        const x = document.createElement('button');
+        x.type = 'button';
+        x.className = 'tab-close';
+        x.setAttribute('aria-label', 'Close tab');
+        x.innerHTML = '<svg width="10" height="10" viewBox="0 0 12 12"><line x1="2" y1="2" x2="10" y2="10" stroke="currentColor" stroke-width="1.5"/><line x1="10" y1="2" x2="2" y2="10" stroke="currentColor" stroke-width="1.5"/></svg>';
+        x.onclick = async () => { await api('/v1/tabs/close', 'POST', { tab: t.id }); await refreshAll(); };
+        wrap.appendChild(go);
+        wrap.appendChild(x);
+        bar.appendChild(wrap);
+      }
+    }
+
+    async function refreshAll() {
+      await refreshTabs();
+      const [snap, mdRes, mem] = await Promise.all([
+        api('/v1/snapshot', 'POST', { mode: 'compact' }),
+        api('/v1/markdown', 'POST', { main_only: true, max_chars: 32000 }),
+        api('/v1/memory')
+      ]);
+      state.snap = snap;
+      state.md = mdRes.markdown || '';
+      state.mem = mem;
+      if (snap && snap.url && snap.url !== 'about:blank') {
+        document.getElementById('urlInput').value = snap.url;
+      }
+      if (!state.selectedRef && snap && snap.elements && snap.elements.length) {
+        state.selectedRef = snap.elements[0].ref_id;
+      }
+      updateStatusBadge(snap);
+      renderLeft();
+      renderElements();
+      renderRam();
+    }
+
+    async function quickOpen(u) {
+      document.getElementById('urlInput').value = u;
+      await openUrl();
+    }
+
+    async function openUrl() {
+      const url = document.getElementById('urlInput').value;
+      const b = document.getElementById('statusBadge');
+      b.textContent = 'BUSY';
+      await api('/v1/open', 'POST', { url });
+      await refreshAll();
+    }
+
+    async function reloadPage() {
+      if (state.snap && state.snap.url && state.snap.url !== 'about:blank') {
+        await quickOpen(state.snap.url);
+      } else {
+        await openUrl();
+      }
+    }
+
+    async function newTab() { await api('/v1/tabs', 'POST', {}); await refreshAll(); }
+    async function goBack() { await api('/v1/back', 'POST', {}); await refreshAll(); }
+    async function clickRef(target) { await api('/v1/click', 'POST', { target }); await refreshAll(); }
+    async function fillSelected() {
+      if (!state.selectedRef) return;
+      const value = document.getElementById('fillInput').value;
+      await api('/v1/fill', 'POST', { target: state.selectedRef, value });
+      await refreshAll();
+    }
+    async function submitForm() { await api('/v1/submit', 'POST', {}); await refreshAll(); }
+    async function compactMem() { state.mem = await api('/v1/compact', 'POST', {}); renderRam(); }
+    async function runPreset(expr) { document.getElementById('jsInput').value = expr; await runEval(); }
+    async function runEval() {
+      const script = document.getElementById('jsInput').value;
+      const res = await api('/v1/eval', 'POST', { script });
+      document.getElementById('evalOut').textContent = JSON.stringify(res, null, 2);
+      await refreshAll();
+    }
+    async function runExtract() {
+      const selector = document.getElementById('extSel').value;
+      let fields = {};
+      try { fields = JSON.parse(document.getElementById('extFields').value || '{}'); } catch (_) {}
+      const res = await api('/v1/extract', 'POST', { selector, fields, limit: 50 });
+      state.extractOut = JSON.stringify(res, null, 2);
+      document.getElementById('extOut').textContent = state.extractOut;
+    }
+    async function copyMarkdown() {
+      if (navigator.clipboard && state.md) await navigator.clipboard.writeText(state.md);
+    }
+
+    document.getElementById('urlInput').addEventListener('keydown', e => { if (e.key === 'Enter') openUrl(); });
+    document.getElementById('fillInput').addEventListener('keydown', e => { if (e.key === 'Enter') fillSelected(); });
+    document.getElementById('jsInput').addEventListener('keydown', e => { if (e.key === 'Enter') runEval(); });
+
+    refreshAll();
+  </script>
+</body>
+</html>

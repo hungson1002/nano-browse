@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Không thể truy cập trang — NanoBrowse</title>
+  <link rel="stylesheet" href="/assets/fonts.css" />
+  <style>
+    :root {
+      color-scheme: dark;
+      --surface-sunken: #121a1e;
+      --surface: #182329;
+      --surface-raised: #1e2c33;
+      --surface-overlay: #24353d;
+      --ink: #ecf3f5;
+      --ink-sec: #a6b8bf;
+      --ink-muted: #8498a0;
+      --border: rgba(220, 238, 242, 0.11);
+      --border-strong: rgba(220, 238, 242, 0.20);
+      --border-focus: rgba(220, 238, 242, 0.40);
+      --cta-bg: #e4eff2;
+      --cta-hover: #ffffff;
+      --cta-ink: #10181c;
+      --accent: #e4eff2;
+      --accent-soft: #e4eff2;
+      --warn: #e5c07b;
+      --warn-bg: rgba(229, 192, 123, 0.12);
+      --err: #f87171;
+      --err-bg: rgba(248, 113, 113, 0.11);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --surface-sunken: #e5edee;
+      --surface: #f4f8f8;
+      --surface-raised: #edf3f4;
+      --surface-overlay: #dce7e9;
+      --ink: #1b2326;
+      --ink-sec: #445257;
+      --ink-muted: #536267;
+      --border: rgba(27, 35, 38, 0.09);
+      --border-strong: rgba(27, 35, 38, 0.17);
+      --border-focus: rgba(27, 35, 38, 0.36);
+      --cta-bg: #1b2326;
+      --cta-hover: #2a363b;
+      --cta-ink: #ffffff;
+      --accent: #1b2326;
+      --accent-soft: #1b2326;
+      --warn: #8a5a14;
+      --warn-bg: #f6eedf;
+      --err: #b91c1c;
+      --err-bg: rgba(185, 28, 28, 0.09);
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow: hidden;
+      background: var(--surface-sunken);
+      color: var(--ink);
+      font-family: "Be Vietnam Pro", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-size: 14px;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+    :focus-visible { outline: 2px solid var(--accent-soft); outline-offset: 2px; }
+    main {
+      height: 100vh;
+      height: 100dvh;
+      overflow-y: auto;
+      overflow-x: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 28px 20px;
+    }
+    @keyframes cardIn {
+      from { opacity: 0; transform: scale(0.988); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    @keyframes spinOnce {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-once { animation: spinOnce 450ms cubic-bezier(0.22, 1, 0.36, 1); }
+    .panel {
+      width: 100%;
+      max-width: 600px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 32px 30px 26px;
+      box-shadow: 0 24px 64px -20px rgba(0, 0, 0, 0.55);
+      animation: cardIn 180ms cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 22px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      color: var(--ink-sec);
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+    }
+    .err-code {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--err-bg);
+      color: var(--err);
+      border: 1px solid color-mix(in oklab, var(--err) 26%, transparent);
+    }
+    .hero {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+    .hero-icon {
+      width: 46px;
+      height: 46px;
+      border-radius: 13px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border-strong);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-soft);
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0 0 6px;
+      font-family: "Bricolage Grotesque", "Segoe UI Variable Display", "Be Vietnam Pro", sans-serif;
+      font-size: 21px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: var(--ink);
+      text-wrap: balance;
+    }
+    .sub {
+      margin: 0;
+      color: var(--ink-sec);
+      font-size: 13.5px;
+      word-break: break-word;
+    }
+    .host-tag {
+      font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+      color: var(--ink);
+      font-weight: 600;
+    }
+    .tips {
+      margin: 18px 0 22px;
+      padding: 14px 16px 14px 32px;
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--ink-muted);
+      font-size: 13px;
+    }
+    .tips li { margin: 5px 0; }
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      background: var(--surface-raised);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      color: var(--ink);
+      font-size: 13px;
+      font-weight: 500;
+      padding: 9px 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      text-decoration: none;
+      transition: background-color 120ms ease-out, border-color 120ms ease-out, transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .btn:hover { background: var(--surface-overlay); }
+    .btn:active { transform: scale(0.985); }
+    .btn-primary {
+      background: var(--cta-bg);
+      border-color: var(--cta-bg);
+      color: var(--cta-ink);
+      font-weight: 600;
+    }
+    .btn-primary:hover { background: var(--cta-hover); border-color: var(--cta-hover); color: var(--cta-ink); }
+    section.panel {
+      animation: nbViewEnter 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes nbViewEnter {
+      from { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.992); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+      }
+      .btn:active { transform: none; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <section class="panel" aria-labelledby="errTitle">
+      <div class="brand-row">
+        <span class="brand">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <rect x="1.5" y="1.5" width="13" height="13" rx="3.5" fill="var(--surface-raised)" stroke="var(--border-strong)" stroke-width="1.2"/>
+            <circle cx="8" cy="8" r="2.2" fill="var(--ink)"/>
+          </svg>
+          <span>NanoBrowse</span>
+        </span>
+        <span class="err-code" id="errCodeBadge">ERR_CONNECTION_FAILED</span>
+      </div>
+
+      <div class="hero">
+        <span class="hero-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="8" cy="8" r="5.75"/>
+            <line x1="8" y1="5" x2="8" y2="8.5"/>
+            <circle cx="8" cy="10.8" r="0.65" fill="currentColor"/>
+          </svg>
+        </span>
+        <div>
+          <h1 id="errTitle">Không thể truy cập trang web này</h1>
+          <p class="sub" id="errSub">Không tìm thấy địa chỉ máy chủ.</p>
+        </div>
+      </div>
+
+      <ul class="tips" id="errTips">
+        <li>Kiểm tra lại chính tả tên miền trong thanh địa chỉ.</li>
+        <li>Kiểm tra kết nối Internet hoặc nhà cung cấp DNS-over-HTTPS trong Cài đặt.</li>
+      </ul>
+
+      <div class="actions">
+        <button type="button" class="btn btn-primary" id="reloadBtn" onclick="retryLoad()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M13.25 8A5.25 5.25 0 1 1 11.9 4.5L13.5 6"/><path d="M13.5 2.75V6h-3.25"/></svg>
+          <span id="reloadTxt">Thử tải lại</span>
+        </button>
+        <button type="button" class="btn" id="backErrBtn" onclick="goBackFromError()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6.75 4.25L3 8l3.75 3.75"/><line x1="3.25" y1="8" x2="13" y2="8"/></svg>
+          <span id="backErrTxt">Quay lại trang trước</span>
+        </button>
+        <button type="button" class="btn" id="searchBtn" onclick="searchFailed()">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"><circle cx="7.25" cy="7.25" r="4.5"/><line x1="10.6" y1="10.6" x2="13.5" y2="13.5"/></svg>
+          <span id="searchTxt">Tìm kiếm trên web</span>
+        </button>
+        <button type="button" class="btn" id="dnsBtn" onclick="openDnsSettings()">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
+          <span id="dnsTxt">Cài đặt DNS &amp; Mạng</span>
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const failedUrl = params.get('url') || '';
+    const errStatus = parseInt(params.get('err') || '0', 10) || 0;
+    const httpStatus = parseInt(params.get('http') || '0', 10) || 0;
+    const mediaLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)');
+    let lang = 'vi';
+    let searchTpl = 'https://www.google.com/search?q={q}';
+
+    function hostFromUrl(u) {
+      try { return new URL(u).hostname || u; } catch (_) { return u || '--'; }
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+    }
+
+    function applyTheme(mode) {
+      const m = mode || 'system';
+      const isLight = m === 'light' || (m === 'system' && mediaLight && mediaLight.matches);
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    }
+    if (mediaLight && mediaLight.addEventListener) {
+      mediaLight.addEventListener('change', () => applyTheme());
+    }
+    applyTheme('system');
+
+    function describeError(en) {
+      const host = `<span class="host-tag">${esc(hostFromUrl(failedUrl))}</span>`;
+      if (httpStatus >= 400) {
+        if (httpStatus === 403) {
+          return {
+            code: 'HTTP_ERROR_403',
+            title: en ? 'Access to this page was denied' : 'Quyền truy cập vào trang này bị từ chối',
+            sub: en ? `${host} refused to serve this request (HTTP 403).` : `Máy chủ ${host} từ chối yêu cầu truy cập (HTTP 403).`,
+            tips: en
+              ? ['The site firewall or region policy may restrict automated or VPN requests.', 'Try reloading or signing in first.']
+              : ['Trang web hoặc tường lửa có thể đang giới hạn truy cập.', 'Hãy thử tải lại trang hoặc kiểm tra DNS/mạng của bạn.']
+          };
+        }
+        return {
+          code: `HTTP_ERROR_${httpStatus}`,
+          title: en ? `This page returned error ${httpStatus}` : `Trang web trả về mã lỗi ${httpStatus}`,
+          sub: en ? `${host} could not complete this request.` : `${host} không thể xử lý yêu cầu lúc này.`,
+          tips: en
+            ? ['Verify the address path is complete and accurate.', 'Retry in a few moments.']
+            : ['Kiểm tra lại đường dẫn URL.', 'Thử tải lại trang sau ít phút.']
+        };
+      }
+      switch (errStatus) {
+        case 13:
+          return {
+            code: 'ERR_NAME_NOT_RESOLVED',
+            title: en ? "Can't reach this page" : 'Không thể truy cập trang web này',
+            sub: en ? `Server IP address for ${host} could not be found.` : `Không tìm thấy địa chỉ IP máy chủ của ${host}.`,
+            tips: en
+              ? ['Check the spelling of the domain name.', 'Check your internet connection or try another DNS-over-HTTPS resolver in Settings.']
+              : ['Kiểm tra lại chính tả tên miền bạn vừa nhập.', 'Kiểm tra kết nối mạng hoặc thử đổi máy chủ DNS-over-HTTPS trong Cài đặt.']
+          };
+        case 12:
+        case 6:
+          return {
+            code: errStatus === 12 ? 'ERR_CONNECTION_REFUSED' : 'ERR_ADDRESS_UNREACHABLE',
+            title: en ? 'Server refused or unreachable' : 'Không thể kết nối tới máy chủ',
+            sub: en ? `${host} refused the connection or is currently unreachable.` : `${host} đã từ chối kết nối hoặc hiện không thể truy cập.`,
+            tips: en
+              ? ['The server may be offline or blocked by your firewall/ISP.', 'Try enabling DNS-over-HTTPS or check your network proxy.']
+              : ['Máy chủ có thể đang bảo trì hoặc bị nhà mạng/tường lửa chặn.', 'Hãy thử bật DNS-over-HTTPS hoặc kiểm tra proxy.']
+          };
+        case 7:
+          return {
+            code: 'ERR_CONNECTION_TIMED_OUT',
+            title: en ? 'Took too long to respond' : 'Trang web phản hồi quá lâu',
+            sub: en ? `${host} did not respond in time.` : `${host} không kịp phản hồi trước khi hết thời gian chờ.`,
+            tips: en
+              ? ['Check your Wi-Fi / LAN stability and reload.', 'Switch DNS-over-HTTPS provider if lookups hang.']
+              : ['Kiểm tra lại tốc độ Wi-Fi / LAN rồi nhấn Thử tải lại.', 'Thử đổi DNS-over-HTTPS nếu tên miền phân giải chậm.']
+          };
+        case 11:
+          return {
+            code: 'ERR_INTERNET_DISCONNECTED',
+            title: en ? 'No internet connection' : 'Không có kết nối Internet',
+            sub: en ? 'Check your network cable, router, or Wi-Fi connection.' : 'Vui lòng kiểm tra Wi-Fi, dây mạng hoặc bộ định tuyến của bạn.',
+            tips: en
+              ? ['Reconnect to Wi-Fi and press Reload.']
+              : ['Kết nối lại mạng và nhấn Thử tải lại.']
+          };
+        case 1: case 2: case 3: case 4: case 5:
+          return {
+            code: 'ERR_CERT_INVALID',
+            title: en ? 'Your connection is not private' : 'Kết nối tới trang web không an toàn',
+            sub: en ? `The TLS certificate for ${host} is invalid or expired.` : `Chứng chỉ bảo mật HTTPS của ${host} không hợp lệ hoặc đã hết hạn.`,
+            tips: en
+              ? ['Verify your Windows system clock and date are accurate.']
+              : ['Kiểm tra lại ngày giờ hệ thống Windows có đúng thực tế không.']
+          };
+        case 9: case 10:
+          return {
+            code: 'ERR_CONNECTION_RESET',
+            title: en ? 'Connection was reset' : 'Kết nối đã bị đặt lại',
+            sub: en ? `The connection to ${host} was interrupted unexpectedly.` : `Kết nối tới ${host} bị ngắt đột ngột.`,
+            tips: en
+              ? ['Check firewall or ISP DNS filtering.', 'Press Reload to try again.']
+              : ['Kiểm tra phần mềm diệt virus/tường lửa hoặc bật DoH.', 'Nhấn Thử tải lại để kết nối lại.']
+          };
+        default:
+          return {
+            code: errStatus ? `ERR_WEB_${errStatus}` : 'ERR_CONNECTION_FAILED',
+            title: en ? "Can't reach this page" : 'Không thể tải trang web này',
+            sub: en ? `NanoBrowse could not load ${host}.` : `NanoBrowse không thể tải nội dung từ ${host}.`,
+            tips: en
+              ? ['Check your connection and reload the page.']
+              : ['Kiểm tra kết nối mạng và thử tải lại trang.']
+          };
+      }
+    }
+
+    function render() {
+      const en = lang === 'en';
+      const info = describeError(en);
+      document.title = (en ? 'Cannot reach page' : 'Không thể truy cập trang') + ' — NanoBrowse';
+      document.getElementById('errCodeBadge').textContent = info.code;
+      document.getElementById('errTitle').textContent = info.title;
+      document.getElementById('errSub').innerHTML = info.sub;
+      document.getElementById('errTips').innerHTML = info.tips.map(t => `<li>${esc(t)}</li>`).join('');
+      document.getElementById('reloadTxt').textContent = en ? 'Reload page' : 'Thử tải lại';
+      const hasBack = params.get('back') === '1';
+      document.getElementById('backErrTxt').textContent = hasBack
+        ? (en ? 'Go back' : 'Quay lại trang trước')
+        : (en ? 'Back to Home' : 'Về trang chủ');
+      document.getElementById('backErrBtn').hidden = false;
+      document.getElementById('searchTxt').textContent = en ? 'Search on web' : 'Tìm kiếm trên web';
+      document.getElementById('dnsTxt').textContent = en ? 'DNS & Network Settings' : 'Cài đặt DNS & Mạng';
+    }
+
+    function retryLoad() {
+      const btn = document.getElementById('reloadBtn');
+      const ic = btn && btn.querySelector('svg');
+      if (ic) ic.classList.add('spin-once');
+      setTimeout(() => {
+        if (window.ipc && typeof window.ipc.postMessage === 'function') {
+          window.ipc.postMessage(JSON.stringify({ cmd: 'error_retry' }));
+        } else if (failedUrl) {
+          window.location.replace(failedUrl);
+        } else {
+          window.location.reload();
+        }
+      }, 60);
+    }
+
+    function goBackFromError() {
+      if (window.ipc && typeof window.ipc.postMessage === 'function') {
+        window.ipc.postMessage(JSON.stringify({ cmd: 'error_back' }));
+      } else {
+        history.back();
+      }
+    }
+
+    function openDnsSettings() {
+      if (window.ipc && typeof window.ipc.postMessage === 'function') {
+        window.ipc.postMessage(JSON.stringify({ cmd: 'error_open_dns' }));
+      } else {
+        window.location.href = '/settings?focus=sec-system';
+      }
+    }
+
+    function searchFailed() {
+      const q = encodeURIComponent(hostFromUrl(failedUrl) || failedUrl);
+      window.location.href = searchTpl.replace('{q}', q);
+    }
+
+    window.__nbApplyLiveSettings = (s) => {
+      if (!s) return;
+      applyTheme(s.theme_mode || 'system');
+      lang = s.language === 'en' ? 'en' : 'vi';
+      render();
+    };
+    window.__nbPlayTabReveal = () => {
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      const el = document.querySelector('section.panel');
+      if (el && el.animate) {
+        el.animate(
+          [
+            { opacity: 0.72, transform: 'translate3d(0, 5px, 0) scale(0.995)' },
+            { opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' },
+          ],
+          { duration: 150, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' }
+        );
+      }
+    };
+
+    render();
+    fetch('/v1/browser/state').then(r => r.json()).then(d => {
+      const s = d.settings || {};
+      applyTheme(s.theme_mode || 'system');
+      lang = s.language === 'en' ? 'en' : 'vi';
+      const se = s.search_engine || 'google';
+      searchTpl = se === 'duckduckgo' ? 'https://duckduckgo.com/?q={q}'
+                : se === 'brave' ? 'https://search.brave.com/search?q={q}'
+                : se === 'startpage' ? 'https://www.startpage.com/sp/search?q={q}'
+                : se === 'bing' ? 'https://www.bing.com/search?q={q}'
+                : 'https://www.google.com/search?q={q}';
+      render();
+    }).catch(() => {});
+  </script>
+</body>
+</html>

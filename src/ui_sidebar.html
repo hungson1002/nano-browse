@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Agent - NanoBrowse</title>
+  <style>
+    /*__NB_EMBEDDED_FONTS__*/
+    :root {
+      color-scheme: dark;
+      --surface-sunken: #121a1e;
+      --surface: #151f24;
+      --surface-raised: #1b282f;
+      --surface-overlay: #22323a;
+      --surface-active: #283b44;
+      --ink: #ecf3f5;
+      --ink-sec: #a6b8bf;
+      --ink-muted: #8498a0;
+      --border: rgba(220, 238, 242, 0.11);
+      --focus: rgba(220, 238, 242, 0.40);
+      --cta-bg: #e4eff2;
+      --cta-ink: #10181c;
+      --accent: #e4eff2;
+      --ok: #e4eff2;
+      --ok-bg: #22323a;
+      --warn: #e5c07b;
+      --warn-bg: rgba(229, 192, 123, 0.12);
+      --link-bg: rgba(220, 238, 242, 0.09);
+      --link-fg: #ecf3f5;
+      --card-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 8px 20px -10px rgba(0, 0, 0, 0.44);
+    }
+    html[data-theme="light"] {
+      color-scheme: light;
+      --surface-sunken: #e5edee;
+      --surface: #edf3f4;
+      --surface-raised: #f6fafa;
+      --surface-overlay: #ffffff;
+      --surface-active: #dce7e9;
+      --ink: #1b2326;
+      --ink-sec: #445257;
+      --ink-muted: #536267;
+      --border: rgba(27, 35, 38, 0.09);
+      --focus: rgba(27, 35, 38, 0.36);
+      --cta-bg: #1b2326;
+      --cta-ink: #ffffff;
+      --accent: #1b2326;
+      --ok: #1b2326;
+      --ok-bg: #e2ecee;
+      --warn: #8a5a14;
+      --warn-bg: #f6eedf;
+      --link-bg: rgba(27, 35, 38, 0.07);
+      --link-fg: #1b2326;
+      --card-shadow: 0 4px 14px -6px rgba(24, 38, 42, 0.09), inset 0 1px 0 #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100vh;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--surface-sunken);
+      color: var(--ink);
+      font-family: "Be Vietnam Pro", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+      font-size: 12px;
+      display: flex;
+      flex-direction: column;
+      border-left: 1px solid var(--border);
+    }
+    .mono { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
+    button:focus-visible, input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+
+    main { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+    .hd {
+      padding: 10px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .hd-top { display: flex; align-items: center; justify-content: space-between; }
+    .title { margin: 0; font-family: "Bricolage Grotesque", "Segoe UI Variable Display", "Be Vietnam Pro", sans-serif; font-weight: 600; font-size: 14px; color: var(--ink); }
+    .seg {
+      display: flex;
+      background: var(--surface-sunken);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 3px;
+      gap: 2px;
+    }
+    .seg button {
+      flex: 1;
+      background: transparent;
+      border: none;
+      border-radius: 7px;
+      color: var(--ink-sec);
+      padding: 6px 6px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color 120ms ease-out, color 120ms ease-out, box-shadow 120ms ease-out;
+    }
+    .seg button.active {
+      background: var(--surface-raised);
+      color: var(--ink);
+      font-weight: 600;
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.22);
+    }
+
+    .body { flex: 1; overflow-y: auto; padding: 10px 12px; }
+    .foot {
+      padding: 8px 10px;
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 6px;
+    }
+    input.inp {
+      flex: 1;
+      min-width: 0;
+      background: var(--surface-sunken);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    input.inp:focus { border-color: var(--focus); outline: none; }
+    button.btn {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      color: var(--ink);
+      min-height: 28px;
+      padding: 5px 10px;
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 500;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 110ms ease-out, border-color 110ms ease-out, transform 100ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    button.btn:hover { background: var(--surface-overlay); border-color: color-mix(in oklab, var(--ink) 20%, transparent); }
+    button.btn:active { transform: scale(0.98); }
+    button.primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-ink); font-weight: 600; }
+
+    .el-list { display: flex; flex-direction: column; gap: 6px; }
+    .el-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: var(--card-shadow);
+      transition: background-color 115ms ease-out, border-color 115ms ease-out;
+    }
+    .el-card:hover { background: var(--surface-overlay); border-color: color-mix(in oklab, var(--ink) 18%, transparent); }
+    .el-card.sel { background: var(--surface-active); border-color: color-mix(in oklab, var(--accent) 55%, transparent); }
+    .el-sel-btn {
+      flex: 1;
+      min-width: 0;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-family: inherit;
+      text-align: left;
+      padding: 0;
+      cursor: pointer;
+    }
+    .el-top { display: flex; align-items: center; gap: 5px; margin-bottom: 3px; flex-wrap: wrap; }
+    .tag-ref { background: var(--surface-sunken); color: var(--warn); padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; }
+    .tag-role { background: var(--link-bg); color: var(--link-fg); padding: 1px 6px; border-radius: 4px; font-size: 12px; font-weight: 600; text-transform: uppercase; }
+    .role-button { background: var(--ok-bg); color: var(--ok); }
+    .role-input, .role-textarea, .role-select { background: var(--warn-bg); color: var(--warn); }
+    .el-lbl { font-weight: 500; overflow-wrap: anywhere; }
+    .el-sub { font-size: 12px; color: var(--ink-muted); overflow-wrap: anywhere; }
+
+    pre.box {
+      margin: 0;
+      min-width: 0;
+      overflow-x: auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 10px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      line-height: 1.5;
+      color: var(--ink-sec);
+      font-size: 12px;
+      min-height: 220px;
+    }
+    .stat-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+    }
+    .log-row {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--surface-raised);
+      margin-bottom: 5px;
+      font-size: 12px;
+      word-break: break-word;
+    }
+    .log-err { border-color: color-mix(in oklab, var(--warn) 45%, transparent); }
+    .note-card {
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin-bottom: 6px;
+    }
+    .note-hd { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-bottom: 4px; }
+    .note-title { font-weight: 600; color: var(--ink); font-size: 12.5px; }
+    .note-body { font-size: 12px; color: var(--ink-sec); white-space: pre-wrap; word-break: break-word; }
+    .note-url { font-size: 12px; color: var(--ink-muted); margin-top: 4px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    textarea.inp {
+      width: 100%;
+      min-height: 70px;
+      resize: vertical;
+      background: var(--surface-sunken);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 12px;
+    }
+    textarea.inp:focus { border-color: var(--focus); outline: none; }
+    .hidden { display: none !important; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition-duration: 0.01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="hd">
+      <div class="hd-top">
+        <h1 class="title">AI Agent</h1>
+        <div style="display:flex;gap:6px;">
+          <button type="button" class="btn" id="overlayToggleBtn" onclick="send('toggle_overlay')">Nhãn @eN</button>
+          <button type="button" class="btn" onclick="send('scan_dom')">Quét DOM</button>
+        </div>
+      </div>
+      <div class="seg">
+        <button type="button" id="tEl" class="active" onclick="setTab('elements')">Elements (<span id="elCnt">0</span>)</button>
+        <button type="button" id="tDev" onclick="setTab('dev')">Console &amp; Net</button>
+        <button type="button" id="tNotes" onclick="setTab('notes')">Ghi chú</button>
+        <button type="button" id="tJs" onclick="setTab('js')">CDP &amp; MCP</button>
+      </div>
+    </div>
+
+    <div class="body" id="paneElements">
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <input id="filterInp" class="inp" aria-label="Lọc phần tử @eN theo chữ hoặc link" placeholder="Lọc @eN..." oninput="renderElements()" />
+        <button type="button" class="btn" onclick="send('extract_md')">Chép MD</button>
+      </div>
+      <div class="el-list" id="elList"></div>
+      <pre class="box mono hidden" id="mdOut" style="margin-top:8px;"></pre>
+    </div>
+
+    <div class="body hidden" id="paneDev">
+      <div style="display:flex;gap:6px;margin-bottom:8px;">
+        <button type="button" class="btn primary" onclick="refreshDevLogs()">Làm mới</button>
+        <button type="button" class="btn" onclick="clearDevLogs()">Xoá log</button>
+      </div>
+      <div style="font-weight:700;margin:4px 0 6px;color:var(--ink-sec);">Console Logs</div>
+      <div id="consoleList"></div>
+      <div style="font-weight:700;margin:10px 0 6px;color:var(--ink-sec);">Network (Fetch / XHR)</div>
+      <div id="netList"></div>
+    </div>
+
+    <div class="body hidden" id="paneNotes">
+      <div class="stat-card">
+        <input id="noteTitleInp" class="inp" style="width:100%;margin-bottom:6px;" aria-label="Tiêu đề ghi chú" placeholder="Tiêu đề ghi chú..." />
+        <textarea id="noteContentInp" class="inp" aria-label="Nội dung ghi chú" placeholder="Ghi nhanh ý tưởng hoặc dữ liệu trang hiện tại..."></textarea>
+        <div style="display:flex;gap:6px;margin-top:6px;">
+          <button type="button" class="btn primary" onclick="saveQuickNote()">Lưu ghi chú</button>
+          <button type="button" class="btn" onclick="refreshNotes()">Tải lại</button>
+        </div>
+      </div>
+      <div id="notesList"></div>
+    </div>
+
+    <div class="body hidden" id="paneJs">
+      <div class="stat-card">
+        <div style="font-weight:600;margin-bottom:4px;color:var(--ok);" class="mono" id="ramSummary">Host RAM: -- MB</div>
+        <div style="color:var(--ink-sec);font-size:12px;margin-bottom:4px;" class="mono" id="cdpSummary">CDP: http://127.0.0.1:9222</div>
+        <div style="color:var(--ink-muted);font-size:12px;margin-bottom:8px;" class="mono" id="apiSummary">HTTP Spec: http://127.0.0.1:9333/v1/agent/spec</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+          <button type="button" class="btn primary" onclick="copyPlaywright()">Playwright</button>
+          <button type="button" class="btn" onclick="copyMcp()">MCP JSON</button>
+          <button type="button" class="btn" onclick="copyCdpUrl()">Chép CDP</button>
+        </div>
+      </div>
+      <pre class="box mono" id="jsOut">// Chạy JavaScript trên trang đang mở hoặc chép snippet CDP</pre>
+    </div>
+
+    <div class="foot" id="footElements">
+      <input id="fillInp" class="inp" aria-label="Giá trị cần điền vào phần tử @eN" placeholder="Giá trị điền vào @eN..." />
+      <button type="button" class="btn primary" onclick="doFill()">Fill</button>
+    </div>
+
+    <div class="foot hidden" id="footJs">
+      <input id="jsInp" class="inp mono" aria-label="Biểu thức JavaScript cần chạy" value="document.title" />
+      <button type="button" class="btn primary" onclick="doEval()">Run</button>
+    </div>
+  </main>
+
+  <script>
+    let elements = [];
+    let selectedRef = null;
+    let mcpExe = 'nano-browse.exe';
+    let curPort = 9333;
+    let curCdpPort = 9222;
+    let curPageUrl = '';
+    let curPageTitle = '';
+
+    function apiBase() {
+      return `http://127.0.0.1:${curPort || 9333}`;
+    }
+
+    function send(cmd, extra) {
+      window.ipc.postMessage(JSON.stringify(Object.assign({ cmd }, extra || {})));
+    }
+
+    document.addEventListener('contextmenu', (e) => {
+      if (e.target && e.target.tagName !== 'INPUT' && e.target.tagName !== 'TEXTAREA') e.preventDefault();
+    });
+
+    function setTab(t) {
+      document.getElementById('tEl').classList.toggle('active', t === 'elements');
+      document.getElementById('tDev').classList.toggle('active', t === 'dev');
+      document.getElementById('tNotes').classList.toggle('active', t === 'notes');
+      document.getElementById('tJs').classList.toggle('active', t === 'js');
+      document.getElementById('paneElements').classList.toggle('hidden', t !== 'elements');
+      document.getElementById('paneDev').classList.toggle('hidden', t !== 'dev');
+      document.getElementById('paneNotes').classList.toggle('hidden', t !== 'notes');
+      document.getElementById('paneJs').classList.toggle('hidden', t !== 'js');
+      document.getElementById('footElements').classList.toggle('hidden', t !== 'elements');
+      document.getElementById('footJs').classList.toggle('hidden', t !== 'js');
+      if (t === 'dev') refreshDevLogs();
+      if (t === 'notes') refreshNotes();
+    }
+
+    function esc(s) {
+      return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+    }
+
+    function renderElements() {
+      const q = (document.getElementById('filterInp').value || '').toLowerCase();
+      const box = document.getElementById('elList');
+      document.getElementById('elCnt').textContent = elements.length;
+      box.innerHTML = '';
+      for (const el of elements) {
+        const hay = `${el.ref} ${el.role} ${el.label} ${el.href || ''}`.toLowerCase();
+        if (q && !hay.includes(q)) continue;
+        const card = document.createElement('div');
+        card.className = 'el-card' + (selectedRef === el.ref ? ' sel' : '');
+        const rCls = 'role-' + (el.role || '').toLowerCase();
+        const selBtn = document.createElement('button');
+        selBtn.type = 'button';
+        selBtn.className = 'el-sel-btn';
+        selBtn.innerHTML = `
+          <div class="el-top">
+            <span class="tag-ref mono">${esc(el.ref)}</span>
+            <span class="tag-role ${rCls}">${esc(el.role)}</span>
+            <span class="el-lbl">${esc(String(el.label || el.tag || '').slice(0, 48))}</span>
+          </div>
+          <div class="el-sub mono">${esc(String(el.href || el.placeholder || el.tag || '').slice(0, 64))}</div>
+        `;
+        selBtn.onclick = () => { selectedRef = el.ref; renderElements(); };
+        selBtn.ondblclick = () => send('click_ref', { ref_id: el.ref });
+        const clkBtn = document.createElement('button');
+        clkBtn.type = 'button';
+        clkBtn.className = 'btn';
+        clkBtn.textContent = 'Click';
+        clkBtn.onclick = () => send('click_ref', { ref_id: el.ref });
+        card.appendChild(selBtn);
+        card.appendChild(clkBtn);
+        box.appendChild(card);
+      }
+    }
+
+    function doFill() {
+      if (!selectedRef) return;
+      send('fill_ref', { ref_id: selectedRef, value: document.getElementById('fillInp').value });
+    }
+    function doEval() {
+      const code = document.getElementById('jsInp').value;
+      if (code.trim()) send('eval_js', { code });
+    }
+    async function refreshDevLogs() {
+      try {
+        const [cRes, nRes] = await Promise.all([
+          fetch(`${apiBase()}/v1/console?limit=40`).then(r => r.json()),
+          fetch(`${apiBase()}/v1/network?limit=40`).then(r => r.json())
+        ]);
+        const cList = document.getElementById('consoleList');
+        const logs = cRes.logs || [];
+        cList.innerHTML = logs.length
+          ? logs.slice().reverse().map(l => `<div class="log-row mono ${(l.level === 'error' || l.level === 'pageerror') ? 'log-err' : ''}">[${esc(l.level)}] ${esc(l.text)}</div>`).join('')
+          : '<div class="el-sub">Chưa có console log trên tab này.</div>';
+        const nList = document.getElementById('netList');
+        const nets = nRes.entries || [];
+        nList.innerHTML = nets.length
+          ? nets.slice().reverse().map(n => `<div class="log-row mono">${esc(n.method)} ${esc(String(n.status || 'ERR'))} (${n.ms || 0}ms) · ${esc(n.url)}</div>`).join('')
+          : '<div class="el-sub">Chưa có fetch/XHR nào được ghi nhận.</div>';
+      } catch (e) {
+        document.getElementById('consoleList').textContent = 'Lỗi đọc log: ' + e;
+      }
+    }
+    async function clearDevLogs() {
+      try {
+        await fetch(`${apiBase()}/v1/console`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"clear":true,"limit":0}' });
+        await fetch(`${apiBase()}/v1/network`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"clear":true,"limit":0}' });
+        refreshDevLogs();
+      } catch (_) {}
+    }
+
+    async function refreshNotes() {
+      try {
+        const d = await fetch(`${apiBase()}/v1/browser/notes`).then(r => r.json());
+        const notes = d.notes || [];
+        const box = document.getElementById('notesList');
+        box.innerHTML = notes.length ? notes.map(n => `
+          <div class="note-card">
+            <div class="note-hd">
+              <span class="note-title">${esc(n.title)}</span>
+              <button type="button" class="btn" onclick="deleteNote('${esc(n.id)}')">Xoá</button>
+            </div>
+            <div class="note-body">${esc(n.content)}</div>
+            ${n.url ? `<div class="note-url mono">${esc(n.url)}</div>` : ''}
+          </div>
+        `).join('') : '<div class="el-sub">Chưa có ghi chú nào.</div>';
+      } catch (_) {}
+    }
+    async function saveQuickNote() {
+      const title = (document.getElementById('noteTitleInp').value || '').trim() || curPageTitle || 'Ghi chú nhanh';
+      const content = (document.getElementById('noteContentInp').value || '').trim();
+      if (!content) return;
+      await fetch(`${apiBase()}/v1/browser/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ title, content, url: curPageUrl })
+      });
+      document.getElementById('noteTitleInp').value = '';
+      document.getElementById('noteContentInp').value = '';
+      refreshNotes();
+    }
+    async function deleteNote(id) {
+      await fetch(`${apiBase()}/v1/browser/notes?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      refreshNotes();
+    }
+
+    function copyMcp() {
+      const cfg = JSON.stringify({
+        mcpServers: { "nano-browse": { command: mcpExe, args: ["mcp"] } }
+      }, null, 2);
+      navigator.clipboard && navigator.clipboard.writeText(cfg).catch(() => {});
+      document.getElementById('jsOut').textContent = "Copied MCP config:\n\n" + cfg;
+    }
+    function copyPlaywright() {
+      const cdp = `http://127.0.0.1:${curCdpPort || 9222}`;
+      const code = `const { chromium } = require('playwright');\nconst browser = await chromium.connectOverCDP('${cdp}');`;
+      navigator.clipboard && navigator.clipboard.writeText(code).catch(() => {});
+      document.getElementById('jsOut').textContent = "Copied Playwright snippet:\n\n" + code;
+    }
+    function copyCdpUrl() {
+      const cdp = `http://127.0.0.1:${curCdpPort || 9222}`;
+      navigator.clipboard && navigator.clipboard.writeText(cdp).catch(() => {});
+      document.getElementById('jsOut').textContent = "CDP Endpoint: " + cdp;
+    }
+
+    document.getElementById('fillInp').addEventListener('keydown', e => { if (e.key === 'Enter') doFill(); });
+    document.getElementById('jsInp').addEventListener('keydown', e => { if (e.key === 'Enter') doEval(); });
+
+    window.__setElements = (list) => {
+      elements = list || [];
+      if (!selectedRef && elements.length) selectedRef = elements[0].ref;
+      renderElements();
+    };
+    window.__setMarkdown = (md) => {
+      const box = document.getElementById('mdOut');
+      if (box) {
+        box.textContent = md || '(trống)';
+        navigator.clipboard && navigator.clipboard.writeText(md || '').catch(() => {});
+      }
+    };
+    window.__setEvalResult = (res) => { document.getElementById('jsOut').textContent = res || ''; };
+    window.__setMeta = (meta) => {
+      if (meta.exe) mcpExe = meta.exe;
+      if (meta.port) curPort = meta.port;
+      if (meta.cdp_port) curCdpPort = meta.cdp_port;
+      if (meta.active_url) curPageUrl = meta.active_url;
+      if (meta.active_title) curPageTitle = meta.active_title;
+      if (meta.accent_color) {
+        document.documentElement.style.setProperty('--accent', meta.accent_color);
+        document.documentElement.style.setProperty('--focus', meta.accent_color);
+      }
+      const isLight = meta.theme_mode === 'light' || ((!meta.theme_mode || meta.theme_mode === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+      document.getElementById('ramSummary').textContent =
+        `Host RAM: ${meta.host_rss_mb.toFixed(1)} MB RSS (${meta.host_priv_mb.toFixed(1)} MB Private)`;
+      document.getElementById('cdpSummary').textContent = curCdpPort > 0
+        ? `CDP: http://127.0.0.1:${curCdpPort} · /json/list`
+        : 'CDP: Disabled';
+      document.getElementById('apiSummary').textContent =
+        `Spec: http://127.0.0.1:${curPort}/v1/agent/spec · Blocked: ${meta.blocked}`;
+    };
+    window.__nbApplyLiveSettings = (s) => {
+      if (!s) return;
+      if (s.accent_color) {
+        document.documentElement.style.setProperty('--accent', s.accent_color);
+        document.documentElement.style.setProperty('--focus', s.accent_color);
+      }
+      const isLight = s.theme_mode === 'light' || ((!s.theme_mode || s.theme_mode === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    };
+  </script>
+</body>
+</html>
