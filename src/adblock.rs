@@ -12,10 +12,10 @@ use webview2_com::{
     BrowserExtensionRemoveCompletedHandler, BytesReceivedChangedEventHandler,
     CallDevToolsProtocolMethodCompletedHandler, ClearBrowsingDataCompletedHandler,
     ContainsFullScreenElementChangedEventHandler, DownloadStartingEventHandler,
-    HistoryChangedEventHandler, IsDocumentPlayingAudioChangedEventHandler,
-    NavigationCompletedEventHandler, ProfileAddBrowserExtensionCompletedHandler,
-    ProfileGetBrowserExtensionsCompletedHandler, StateChangedEventHandler,
-    TrySuspendCompletedHandler, WebResourceRequestedEventHandler,
+    FocusChangedEventHandler, HistoryChangedEventHandler,
+    IsDocumentPlayingAudioChangedEventHandler, NavigationCompletedEventHandler,
+    ProfileAddBrowserExtensionCompletedHandler, ProfileGetBrowserExtensionsCompletedHandler,
+    StateChangedEventHandler, TrySuspendCompletedHandler, WebResourceRequestedEventHandler,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, w};
 use wry::{WebView, WebViewExtWindows};
@@ -903,6 +903,23 @@ pub fn install_network_shield<F>(
 
 fn is_key_down(vk: i32) -> bool {
     unsafe { (GetKeyState(vk) as u16 & 0x8000) != 0 }
+}
+
+/// Listens for native Win32/WebView2 focus acquisition (`ICoreWebView2Controller::add_GotFocus`).
+/// Fires reliably even when clicking inside cross-origin iframes, `<video>` controls, PDFs, or internal pages.
+pub fn install_focus_handler<F>(wv: &WebView, on_focus: F)
+where
+    F: Fn() + 'static,
+{
+    let ctrl_wv = wv.controller();
+    unsafe {
+        let mut token: i64 = 0;
+        let handler = FocusChangedEventHandler::create(Box::new(move |_, _| {
+            on_focus();
+            Ok(())
+        }));
+        let _ = ctrl_wv.add_GotFocus(&handler, &mut token);
+    }
 }
 
 /// Intercepts standard browser keyboard shortcuts natively via `ICoreWebView2Controller`.

@@ -134,7 +134,7 @@ pub struct BrowserSettings {
     pub nt_greeting: String,
     #[serde(default = "default_true")]
     pub nt_show_shortcuts: bool,
-    #[serde(default = "default_true")]
+    #[serde(default)]
     pub nt_show_recent: bool,
     #[serde(default = "default_true")]
     pub nt_show_status: bool,
@@ -418,7 +418,7 @@ impl Default for BrowserSettings {
             nt_clock_24h: true,
             nt_greeting: String::new(),
             nt_show_shortcuts: true,
-            nt_show_recent: true,
+            nt_show_recent: false,
             nt_show_status: true,
             cdp_enabled: false,
             cdp_port: default_cdp_port(),

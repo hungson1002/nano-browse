@@ -324,6 +324,23 @@
       color: var(--ink);
       box-shadow: var(--tab-active-shadow);
     }
+    .rtab.in-split {
+      box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.42);
+    }
+    .rtab.in-split.active {
+      box-shadow: inset 0 0 0 1.25px rgba(52, 211, 153, 0.65), var(--tab-active-shadow);
+    }
+    .rtab.in-split:not(.is-audio)::after {
+      content: "";
+      position: absolute;
+      right: 4px;
+      top: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px rgba(16, 185, 129, 0.72);
+    }
     .rtab.hibernated { opacity: 0.56; }
     .rtab.dragging {
       opacity: 0.94;
@@ -1241,7 +1258,7 @@
       _lastViewKey = viewKey;
 
       const structSig = `${darkBg ? 'd' : 'l'}|${en ? 'e' : 'v'}|${expanded ? '1' : '0'}|${viewKey}|`
-        + filtered.map((t) => `${t.id}:${t.url}:${t.title}:${t.incognito ? 1 : 0}:${t.loading ? 1 : 0}:${t.hibernated ? 1 : 0}:${t.pinned ? 1 : 0}:${t.muted ? 1 : 0}:${t.playing_audio ? 1 : 0}:${t.group || ''}:${t.group_color || ''}`).join('|');
+        + filtered.map((t) => `${t.id}:${t.url}:${t.title}:${t.incognito ? 1 : 0}:${t.loading ? 1 : 0}:${t.hibernated ? 1 : 0}:${t.pinned ? 1 : 0}:${t.muted ? 1 : 0}:${t.playing_audio ? 1 : 0}:${t.in_split ? 1 : 0}:${t.group || ''}:${t.group_color || ''}`).join('|');
       const activeIdNow = (filtered.find((t) => t.active) || {}).id || '';
       const fullSig = `${structSig}::${activeIdNow}`;
 
@@ -1351,6 +1368,14 @@
             row.onmousedown = (ev) => {
               if (ev.button !== 0 || ev.target.closest('.rtab-mini') || row.classList.contains('is-closing')) return;
               const tabId = row.dataset.tabId;
+              if (ev.altKey) {
+                ev.preventDefault();
+                ev.stopPropagation();
+                disarmHold();
+                clearTip();
+                send('split_with_tab', { id: tabId });
+                return;
+              }
               const closable = row.dataset.canClose === '1';
               if (closable && (row.classList.contains('close-armed') || ev.target.closest('.rtab-hold-x'))) {
                 ev.stopPropagation();
@@ -1442,6 +1467,7 @@
           }
 
           row.classList.toggle('active', !!t.active);
+          row.classList.toggle('in-split', !!t.in_split);
           row.classList.toggle('hibernated', !!t.hibernated);
           row.classList.toggle('is-audio', !!(t.playing_audio || t.muted));
           row.classList.toggle('is-incog', !!t.incognito);

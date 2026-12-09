@@ -1814,6 +1814,11 @@
               this.toggleReaderMode({});
               return;
             }
+            if (it.id === 'translate_page') {
+              this.closeMenu();
+              this.togglePageTranslate({ lang: window.__nb_lang || 'vi', theme: window.__nb_theme || 'system' });
+              return;
+            }
             if (it.id === 'capture') {
               this.closeMenu();
               this.openCaptureOverlay({ theme: window.__nb_theme || 'system', lang: window.__nb_lang || 'vi' });
@@ -3453,13 +3458,18 @@
       wrap.querySelector('#rLg').onclick = () => { fsz = Math.min(26, fsz + 2); art.style.fontSize = fsz + 'px'; };
       wrap.querySelector('#rFont').onclick = (e) => { art.classList.toggle('serif'); e.target.classList.toggle('on'); };
       const onKey = (e) => { if (e.key === 'Escape') { e.preventDefault(); cleanup(); } };
-      const cleanup = () => { document.removeEventListener('keydown', onKey, true); if (host.isConnected) host.remove(); };
+      const cleanup = () => {
+        document.removeEventListener('keydown', onKey, true);
+        if (host.isConnected) host.remove();
+        post({ cmd: 'tab_tool_state', kind: 'reader', active: false });
+      };
       host.__nbCleanup = cleanup;
       wrap.querySelector('#rCls').onclick = cleanup;
       document.addEventListener('keydown', onKey, true);
       shadow.appendChild(style);
       shadow.appendChild(wrap);
       rootHost.appendChild(host);
+      post({ cmd: 'tab_tool_state', kind: 'reader', active: true });
     },
 
     closeBookmarkEditor() {
@@ -3934,6 +3944,205 @@
       }
     },
 
+    togglePageTranslate(cfg) {
+      const state = window.__nbPageTrState || (window.__nbPageTrState = {
+        active: false,
+        saved: [],
+        batches: Object.create(null),
+        seq: 0,
+        doneCnt: 0,
+        totalCnt: 0,
+        en: false,
+        theme: 'system'
+      });
+
+      const removePill = () => {
+        const old = document.getElementById('__nb_page_tr_pill');
+        if (old) old.remove();
+      };
+
+      const restoreAll = () => {
+        for (const entry of state.saved) {
+          try {
+            if (entry.node && entry.node.isConnected) entry.node.nodeValue = entry.orig;
+          } catch (_) {}
+        }
+        state.saved = [];
+        state.batches = Object.create(null);
+        state.active = false;
+        state.doneCnt = 0;
+        state.totalCnt = 0;
+        removePill();
+        post({ cmd: 'tab_tool_state', kind: 'translate', active: false });
+      };
+
+      if (state.active) {
+        restoreAll();
+        return false;
+      }
+
+      const root = document.body;
+      if (!root) return false;
+      const en = (cfg && cfg.lang ? cfg.lang : window.__nb_lang) === 'en';
+      const theme = (cfg && cfg.theme) || window.__nb_theme || 'system';
+      state.en = en;
+      state.theme = theme;
+
+      const skipTags = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'CODE', 'PRE', 'KBD', 'SAMP', 'SVG', 'MATH', 'TEXTAREA', 'INPUT', 'SELECT', 'OPTION', 'IFRAME']);
+      const collected = [];
+      const vwH = window.innerHeight || 800;
+      const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+        acceptNode(node) {
+          const p = node.parentElement;
+          if (!p) return NodeFilter.FILTER_REJECT;
+          let cur = p;
+          while (cur && cur !== root) {
+            if (skipTags.has(cur.tagName)) return NodeFilter.FILTER_REJECT;
+            if (cur.id && cur.id.startsWith('__nb_')) return NodeFilter.FILTER_REJECT;
+            if (cur.isContentEditable || cur.getAttribute('translate') === 'no' || cur.classList.contains('notranslate')) {
+              return NodeFilter.FILTER_REJECT;
+            }
+            cur = cur.parentElement;
+          }
+          const raw = node.nodeValue || '';
+          const trimmed = raw.trim();
+          if (trimmed.length < 2 || trimmed.length > 900) return NodeFilter.FILTER_REJECT;
+          if (!/\p{L}/u.test(trimmed)) return NodeFilter.FILTER_REJECT;
+          try {
+            const cs = getComputedStyle(p);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || cs.opacity === '0') return NodeFilter.FILTER_REJECT;
+          } catch (_) {}
+          return NodeFilter.FILTER_ACCEPT;
+        }
+      });
+
+      let n = walker.nextNode();
+      while (n && collected.length < 220) {
+        let top = 99999;
+        try {
+          const r = n.parentElement.getBoundingClientRect();
+          if (r.width > 0 || r.height > 0) top = r.top;
+        } catch (_) {}
+        const raw = n.nodeValue || '';
+        const lead = (raw.match(/^\s*/) || [''])[0];
+        const trail = (raw.match(/\s*$/) || [''])[0];
+        const core = raw.trim();
+        collected.push({ node: n, orig: raw, lead, trail, core, inView: top >= -100 && top <= vwH * 1.4, top });
+        n = walker.nextNode();
+      }
+
+      if (!collected.length) {
+        if (this.showToast) {
+          this.showToast(en ? 'No translatable text found on this page' : 'Không tìm thấy văn bản để dịch trên trang này');
+        }
+        return false;
+      }
+
+      // Prioritize visible viewport text first so the user sees instant results
+      collected.sort((a, b) => (a.inView === b.inView ? a.top - b.top : (a.inView ? -1 : 1)));
+      const targets = collected.slice(0, 140);
+      state.saved = targets;
+      state.batches = Object.create(null);
+      state.active = true;
+      state.doneCnt = 0;
+
+      // Render floating frosted status pill with 1-click Restore Original
+      removePill();
+      const host = document.createElement('div');
+      host.id = '__nb_page_tr_pill';
+      host.style.cssText = 'position:fixed;top:12px;right:16px;z-index:2147483645;pointer-events:auto;';
+      const sh = host.attachShadow({ mode: 'closed' });
+      const stEl = document.createElement('style');
+      stEl.textContent = `
+        :host { ${_glassPalette(theme)} font-family:"Be Vietnam Pro","Segoe UI Variable","Segoe UI",system-ui,sans-serif; }
+        .pill {
+          display:inline-flex; align-items:center; gap:8px; height:34px; padding:0 8px 0 12px;
+          border-radius:999px; background:var(--bg); border:1px solid var(--bd);
+          backdrop-filter:blur(22px) saturate(1.4); box-shadow:var(--sh); color:var(--ink);
+          font-size:12.5px; font-weight:500; animation:trIn 150ms cubic-bezier(0.22,1,0.36,1);
+        }
+        @keyframes trIn { from { opacity:0; transform:translateY(-6px) scale(0.96); } to { opacity:1; transform:none; } }
+        .dot { width:7px; height:7px; border-radius:50%; background:#10b981; box-shadow:0 0 8px rgba(16,185,129,0.75); flex-shrink:0; }
+        .btn {
+          height:24px; padding:0 9px; border-radius:999px; border:1px solid var(--bd);
+          background:rgba(128,160,170,0.14); color:var(--ink); font-family:inherit;
+          font-size:12px; font-weight:600; cursor:pointer;
+        }
+        .btn:hover { background:rgba(128,160,170,0.26); }
+        .x {
+          width:24px; height:24px; border-radius:999px; border:none; background:transparent;
+          color:var(--muted); cursor:pointer; display:inline-flex; align-items:center; justify-content:center;
+        }
+        .x:hover { background:rgba(128,160,170,0.2); color:var(--ink); }
+      `;
+      const pill = document.createElement('div');
+      pill.className = 'pill';
+      _setHtml(pill, `<span class="dot"></span><span id="trLbl">${en ? 'Translating page...' : 'Đang dịch trang...'}</span><button type="button" class="btn" id="trOrigBtn">${en ? 'Original' : 'Bản gốc'}</button><button type="button" class="x" id="trCloseBtn" aria-label="${en ? 'Close' : 'Đóng'}">✕</button>`);
+      pill.querySelector('#trOrigBtn').onclick = restoreAll;
+      pill.querySelector('#trCloseBtn').onclick = () => removePill();
+      sh.appendChild(stEl);
+      sh.appendChild(pill);
+      (document.documentElement || root).appendChild(host);
+      state.pillLbl = pill.querySelector('#trLbl');
+
+      // Chunk into ~2000 char batches for snappy streaming translation
+      const batches = [];
+      let cur = [];
+      let curLen = 0;
+      for (const item of targets) {
+        if (cur.length >= 22 || (cur.length > 0 && curLen + item.core.length > 2000)) {
+          batches.push(cur);
+          cur = [];
+          curLen = 0;
+        }
+        cur.push(item);
+        curLen += item.core.length;
+      }
+      if (cur.length) batches.push(cur);
+
+      state.totalCnt = batches.length;
+      const targetLang = en ? 'en' : 'vi';
+      post({ cmd: 'tab_tool_state', kind: 'translate', active: true });
+      for (const bItems of batches) {
+        const bid = 'trb_' + (++state.seq) + '_' + Date.now();
+        state.batches[bid] = bItems;
+        post({
+          cmd: 'translate_dom_batch',
+          batch_id: bid,
+          target_lang: targetLang,
+          segments: bItems.map((x) => x.core)
+        });
+      }
+      return true;
+    },
+
+    onPageTranslateBatch(batchId, ok, translatedSegments, langPair) {
+      const state = window.__nbPageTrState;
+      if (!state || !state.active) return;
+      const items = state.batches[batchId];
+      delete state.batches[batchId];
+      if (ok && Array.isArray(items) && Array.isArray(translatedSegments)) {
+        const n = Math.min(items.length, translatedSegments.length);
+        for (let i = 0; i < n; i++) {
+          const t = String(translatedSegments[i] || '').trim();
+          if (t && items[i].node && items[i].node.isConnected) {
+            items[i].node.nodeValue = items[i].lead + t + items[i].trail;
+          }
+        }
+      }
+      state.doneCnt++;
+      if (state.pillLbl) {
+        if (state.doneCnt >= state.totalCnt) {
+          state.pillLbl.textContent = state.en
+            ? (langPair ? `Translated (${langPair})` : 'Translated to English')
+            : (langPair ? `Đã dịch (${langPair})` : 'Đã dịch sang Tiếng Việt');
+        } else {
+          const pct = Math.min(99, Math.round((state.doneCnt / Math.max(1, state.totalCnt)) * 100));
+          state.pillLbl.textContent = state.en ? `Translating... ${pct}%` : `Đang dịch... ${pct}%`;
+        }
+      }
+    },
+
     onCwsInstallResult(id, ok, errMsg) {
       const key = String(id || '').trim().toLowerCase();
       if (ok && /^[a-p]{32}$/.test(key)) {
@@ -3974,10 +4183,24 @@
       post({ cmd: 'scroll_pos', y: Math.round(window.scrollY || 0) });
     }, 650);
   }, { passive: true, capture: true });
+  document.addEventListener('enterpictureinpicture', () => {
+    post({ cmd: 'tab_tool_state', kind: 'pip', active: true });
+  }, true);
+  document.addEventListener('leavepictureinpicture', () => {
+    post({ cmd: 'tab_tool_state', kind: 'pip', active: false });
+  }, true);
+
   document.addEventListener('click', (e) => {
-    if (e.button !== 0 || e.altKey) return;
+    if (e.button !== 0) return;
     const a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
     if (!a || !a.href || !/^(https?|file):/i.test(a.href)) return;
+    if (e.altKey && !e.ctrlKey && !e.shiftKey && !e.metaKey) {
+      e.preventDefault();
+      e.stopPropagation();
+      post({ cmd: 'open_link_split', url: a.href });
+      return;
+    }
+    if (e.altKey) return;
     if (e.shiftKey && !e.ctrlKey && !e.metaKey) {
       e.preventDefault();
       e.stopPropagation();
@@ -4039,6 +4262,7 @@
     }
     if (linkEl && linkEl.href) {
       items.push({ id: 'open_tab', label: en ? 'Open link in new tab' : 'Mở liên kết trong tab mới', icon: 'tab' });
+      items.push({ id: 'open_split', label: en ? 'Open link in Split View' : 'Mở trong Chia đôi màn hình', shortcut: 'Alt+Click', icon: 'window' });
       items.push({ id: 'link_peek', label: en ? 'Quick Peek link' : 'Xem nhanh liên kết', shortcut: 'Shift+Click', icon: 'reader' });
       items.push({ id: 'open_incog', label: en ? 'Open link in incognito' : 'Mở liên kết trong tab ẩn danh', icon: 'shield' });
       items.push({ id: 'copy_link', label: en ? 'Copy link address' : 'Sao chép địa chỉ liên kết', icon: 'link' });
@@ -4055,6 +4279,7 @@
     items.push({ id: 'reload', label: en ? 'Reload' : 'Tải lại trang', shortcut: 'Ctrl+R', icon: 'reload' });
     items.push({ sep: true });
     items.push({ id: 'reader', label: en ? 'Reader mode' : 'Chế độ đọc sạch', shortcut: 'Alt+R', icon: 'reader' });
+    items.push({ id: 'translate_page', label: en ? 'Translate full page' : 'Dịch nhanh toàn trang', icon: 'globe' });
     items.push({ id: 'capture', label: en ? 'Screenshot / Crop page' : 'Chụp / Cắt ảnh trang', shortcut: 'Ctrl+Shift+S', icon: 'camera' });
     items.push({ id: 'pdf', label: en ? 'Save page as PDF' : 'Lưu trang dạng PDF', icon: 'scroll' });
     items.push({ sep: true });

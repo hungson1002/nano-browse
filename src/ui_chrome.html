@@ -222,6 +222,13 @@
       font-weight: 550;
       box-shadow: var(--tab-shadow);
     }
+    .ctab.in-split {
+      border-color: rgba(16, 185, 129, 0.45);
+    }
+    .ctab.in-split.active {
+      border-color: rgba(52, 211, 153, 0.68);
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.25), var(--tab-shadow);
+    }
     .ctab-grp-dot {
       width: 6px;
       height: 6px;
@@ -509,6 +516,22 @@
     .omni-btn:hover { background: var(--hover); color: var(--ink); }
     .omni-btn.saved { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
     body.theme-light .omni-btn.saved { color: #b45309; background: rgba(245, 158, 11, 0.15); }
+    .omni-btn.active {
+      color: #34d399;
+      background: rgba(16, 185, 129, 0.18);
+    }
+    .omni-btn.active:hover {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.26);
+    }
+    body.theme-light .omni-btn.active {
+      color: #065f46;
+      background: rgba(16, 185, 129, 0.15);
+    }
+    body.theme-light .omni-btn.active:hover {
+      color: #064e3b;
+      background: rgba(16, 185, 129, 0.24);
+    }
     .omni-zoom-pill {
       height: 26px;
       min-height: 26px;
@@ -688,6 +711,8 @@
       transform: translate3d(0, 0, 0) scale(1);
       transition-delay: 0s;
     }
+    body.top-classic .find-bar { top: 5px; right: 16px; }
+    body.top-classic.compact .find-bar { top: 3px; }
     .find-bar input {
       width: 170px;
       border: none;
@@ -1301,8 +1326,15 @@
         : (en ? 'AdBlock Shield: Off' : 'Khiên chặn quảng cáo: Tắt');
 
       document.getElementById('dlDot').classList.toggle('show', (st.downloading_count || 0) > 0);
-      document.getElementById('splitBtn').classList.toggle('active', !!st.split_active);
+      const splitBtnEl = document.getElementById('splitBtn');
+      splitBtnEl.classList.toggle('active', !!st.split_active);
+      splitBtnEl.dataset.tip = st.split_active
+        ? (en ? 'Split view active · Click to exit (Alt+S)' : 'Đang chia đôi màn hình · Bấm để tắt (Alt+S)')
+        : (en ? 'Split view (Alt+S)' : 'Chia đôi màn hình (Alt+S)');
       document.getElementById('agentBtn').classList.toggle('active', !!st.sidebar_open);
+      document.getElementById('translateBtn').classList.toggle('active', !!st.translate_active);
+      document.getElementById('readerBtn').classList.toggle('active', !!st.reader_active);
+      document.getElementById('pipBtn').classList.toggle('active', !!st.pip_active);
 
       const extPort = st.daemon_port || 9333;
       const extAll = Array.isArray(st.extensions) ? st.extensions : [];
@@ -1371,7 +1403,7 @@
           setTimeout(() => { if (el.isConnected) el.remove(); }, 130);
         };
         const activeIdNow = (allTabs.find((t) => t.active) || {}).id || '';
-        const tStructSig = allTabs.map((t) => `${t.id}:${t.url}:${t.title}:${t.incognito ? 1 : 0}:${t.group || ''}:${t.group_color || ''}`).join('|');
+        const tStructSig = allTabs.map((t) => `${t.id}:${t.url}:${t.title}:${t.incognito ? 1 : 0}:${t.in_split ? 1 : 0}:${t.group || ''}:${t.group_color || ''}`).join('|');
         const tFullSig = `${tStructSig}::${activeIdNow}`;
         if (tabsEl.dataset.sig === tFullSig) {
           // Unchanged — preserve DOM nodes mid-click
@@ -1434,6 +1466,13 @@
               el.appendChild(x);
               el.onmousedown = (ev) => {
                 if (ev.button !== 0 || ev.target.closest('.ctab-x') || el.classList.contains('is-closing')) return;
+                if (ev.altKey) {
+                  ev.preventDefault();
+                  ev.stopPropagation();
+                  clearTip();
+                  send('split_with_tab', { id: el.dataset.tabId });
+                  return;
+                }
                 clearTip();
                 tabsEl.querySelectorAll('.ctab').forEach((n) => n.classList.toggle('active', n === el));
                 tabsEl.dataset.sig = `${tabsEl.dataset.structSig || ''}::${el.dataset.tabId}`;
@@ -1500,6 +1539,7 @@
               }
             }
             el.classList.toggle('active', !!t.active);
+            el.classList.toggle('in-split', !!t.in_split);
             el.dataset.realIdx = String(tabIdx);
             el.dataset.tip = t.title || 'Tab';
             const gd = el.querySelector('.ctab-grp-dot');

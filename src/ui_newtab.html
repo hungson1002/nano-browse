@@ -175,7 +175,6 @@
     html.theme-anim, html.theme-anim body,
     html.theme-anim .air-search, html.theme-anim .air-greet,
     html.theme-anim .orb, html.theme-anim .orb-lbl,
-    html.theme-anim .recent-chip, html.theme-anim .recent-hd,
     html.theme-anim .nt-cust-btn, html.theme-anim .cust-drawer {
       transition: background-color 230ms cubic-bezier(0.22, 1, 0.36, 1),
                   color 200ms ease-out,
@@ -603,73 +602,6 @@
       cursor: pointer;
     }
     .qa-btn.primary { background: var(--cta-bg); border-color: var(--cta-bg); color: var(--cta-ink); font-weight: 600; }
-
-    /* Recent Sites Strip (optional, controlled by nt_show_recent) */
-    .recent-area {
-      width: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 10px;
-    }
-    .recent-hd {
-      font-size: 12px;
-      font-weight: 600;
-      letter-spacing: 0.03em;
-      color: var(--ink-muted);
-    }
-    body.has-custom-wp .recent-hd,
-    body.has-scenic-wp .recent-hd {
-      padding: 2px 10px;
-      border-radius: 999px;
-      background: var(--glass-bg-strong);
-      border: 1px solid var(--glass-border);
-      color: var(--ink);
-    }
-    .recent-row {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-    }
-    .recent-chip {
-      height: 32px;
-      min-height: 32px;
-      max-width: 240px;
-      padding: 0 11px 0 9px;
-      border-radius: 999px;
-      background: var(--glass-bg);
-      backdrop-filter: blur(var(--glass-frost));
-      -webkit-backdrop-filter: blur(var(--glass-frost));
-      border: 1px solid var(--glass-border);
-      color: var(--ink-sec);
-      text-decoration: none;
-      font-size: 12.5px;
-      font-weight: 500;
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      transition: background-color 120ms ease-out, border-color 120ms ease-out, color 120ms ease-out, transform 120ms ease-out;
-    }
-    .recent-chip:hover {
-      background: var(--glass-bg-hover);
-      border-color: color-mix(in srgb, var(--user-accent) 55%, var(--glass-border-strong));
-      color: var(--ink);
-      transform: translateY(-1px);
-    }
-    .recent-chip img {
-      width: 14px;
-      height: 14px;
-      border-radius: 3px;
-      flex-shrink: 0;
-      object-fit: contain;
-    }
-    .recent-chip-lbl {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
 
     /* Floating Bottom-Right Home Customizer Pill */
     .nt-cust-btn {
@@ -1187,11 +1119,6 @@
           <button type="button" class="qa-btn" id="qaCancelBtn" onclick="toggleQuickAdd(false)">Huỷ</button>
         </form>
       </section>
-
-      <section class="recent-area" id="recentArea" aria-label="Trang truy cập gần đây" hidden>
-        <div class="recent-hd" id="recentHd">Gần đây</div>
-        <div class="recent-row" id="recentRow"></div>
-      </section>
     </div>
   </main>
 
@@ -1309,10 +1236,6 @@
         <label class="cust-toggle-row">
           <span id="custShortcutsLbl">Hiện lối tắt nhanh</span>
           <span class="cust-switch"><input type="checkbox" id="custShowShortcuts" checked /><span class="cust-track"></span></span>
-        </label>
-        <label class="cust-toggle-row">
-          <span id="custRecentLbl">Hiện trang gần đây</span>
-          <span class="cust-switch"><input type="checkbox" id="custShowRecent" /><span class="cust-track"></span></span>
         </label>
         <input type="text" class="cust-inp" id="custGreetingInp" aria-label="Lời chào tuỳ chỉnh" placeholder="Lời chào cá nhân (vd: Chào buổi tối)" />
       </div>
@@ -1523,7 +1446,6 @@
       if (curSettings.accent_color && /^#[0-9a-f]{6}$/i.test(curSettings.accent_color)) {
         document.documentElement.style.setProperty('--user-accent', curSettings.accent_color);
       }
-      renderRecentArea();
       syncCustomizerUi();
       updateClock();
     }
@@ -1990,50 +1912,6 @@
     if (mediaLight && mediaLight.addEventListener) mediaLight.addEventListener('change', () => applyTheme(curThemeMode));
     applyTheme('system');
 
-    function renderRecentArea() {
-      const area = document.getElementById('recentArea');
-      const row = document.getElementById('recentRow');
-      if (!area || !row) return;
-      if (curSettings.nt_show_recent !== true) {
-        area.hidden = true;
-        return;
-      }
-      const seen = new Set();
-      const items = [];
-      for (const h of cachedHistory) {
-        const u = String(h && h.url || '');
-        const dom = hostOf(u);
-        if (!dom || dom === '127.0.0.1' || dom === 'localhost' || seen.has(dom)) continue;
-        seen.add(dom);
-        items.push({ url: u, dom, title: (h.title || dom).trim() });
-        if (items.length >= 5) break;
-      }
-      if (!items.length) {
-        area.hidden = true;
-        return;
-      }
-      area.hidden = false;
-      row.innerHTML = '';
-      for (const it of items) {
-        const a = document.createElement('a');
-        a.className = 'recent-chip';
-        a.href = it.url;
-        a.dataset.tip = it.title;
-        const img = document.createElement('img');
-        img.width = 14;
-        img.height = 14;
-        img.alt = '';
-        img.src = 'https://www.google.com/s2/favicons?domain=' + encodeURIComponent(it.dom) + '&sz=32';
-        img.onerror = () => { img.hidden = true; };
-        const lbl = document.createElement('span');
-        lbl.className = 'recent-chip-lbl';
-        lbl.textContent = trimStr(it.title, 18);
-        a.appendChild(img);
-        a.appendChild(lbl);
-        row.appendChild(a);
-      }
-    }
-
     let _drawerCloseTimer = 0;
     function setCustomizerOpen(open) {
       const dr = document.getElementById('ntCustomizeDrawer');
@@ -2098,8 +1976,6 @@
       if (sc24) sc24.checked = curSettings.nt_clock_24h !== false;
       const scShort = document.getElementById('custShowShortcuts');
       if (scShort) scShort.checked = curSettings.nt_show_shortcuts !== false;
-      const scRec = document.getElementById('custShowRecent');
-      if (scRec) scRec.checked = curSettings.nt_show_recent === true;
       const grInp = document.getElementById('custGreetingInp');
       if (grInp && document.activeElement !== grInp) grInp.value = curSettings.nt_greeting || '';
     }
@@ -2238,7 +2114,6 @@
       bindToggle('custShowClock', 'nt_show_clock');
       bindToggle('custClock24', 'nt_clock_24h');
       bindToggle('custShowShortcuts', 'nt_show_shortcuts');
-      bindToggle('custShowRecent', 'nt_show_recent');
 
       let greetTimer = 0;
       const grInp = document.getElementById('custGreetingInp');
@@ -2292,8 +2167,6 @@
       setTxt('custClockLbl', 'Hiện ngày giờ', 'Show Date & Time');
       setTxt('cust24hLbl', 'Đồng hồ 24 giờ', '24-Hour Clock');
       setTxt('custShortcutsLbl', 'Hiện lối tắt nhanh', 'Show Shortcuts');
-      setTxt('custRecentLbl', 'Hiện trang gần đây', 'Show Recent Sites');
-      setTxt('recentHd', 'Gần đây', 'Recent');
       const cBtn = document.getElementById('ntCustomizeBtn');
       if (cBtn) cBtn.dataset.tip = en ? 'Customize Home' : 'Tuỳ chỉnh Trang chủ';
       const wpInp = document.getElementById('custWpUrlInp');
@@ -2303,7 +2176,6 @@
       updateClock();
       updateEngineLabel();
       renderGrid(cachedBookmarks);
-      renderRecentArea();
       syncCustomizerUi();
     }
     window.__nbApplyLiveSettings = applyLiveSettings;

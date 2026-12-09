@@ -37,6 +37,7 @@ const RAIL_HTML: &str = include_str!("ui_rail.html");
 const POPOVER_HTML: &str = include_str!("ui_popover.html");
 const SIDEBAR_HTML: &str = include_str!("ui_sidebar.html");
 const PEEK_HTML: &str = include_str!("ui_peek.html");
+const SPLIT_HTML: &str = include_str!("ui_split.html");
 const CONTENT_BRIDGE_JS: &str = include_str!("content_bridge.js");
 pub(crate) const EMBEDDED_FONTS_CSS: &str =
     include_str!(concat!(env!("OUT_DIR"), "/embedded_fonts.css"));
@@ -126,6 +127,10 @@ const PANEL_PAD_LEFT: f64 = 3.0;
 const PANEL_PAD_BOTTOM: f64 = 4.0;
 const PANEL_RESIZE_RAIL_W: f64 = 9.0;
 const PEEK_BAR_H: f64 = 42.0;
+const SPLIT_HEADER_H: f64 = 34.0;
+const SPLIT_GUTTER_W: f64 = 10.0;
+const SPLIT_EDGE_PAD: f64 = 3.0;
+const SPLIT_PANE_INSET: f64 = 2.0;
 const SPATIAL_FRAME_PAD: f64 = 0.0;
 const CHROME_HEIGHT_BASE: f64 = 88.0;
 const CHROME_HEIGHT_BM: f64 = 118.0;
@@ -140,6 +145,15 @@ enum AppEvent {
     SidebarIpc(String),
     PeekIpc(String),
     PanelBarIpc(String),
+    SplitBarIpc(String),
+    TabFocused(String),
+    PageTranslateBatchReady {
+        tab_id: String,
+        batch_id: String,
+        ok: bool,
+        segments: Vec<String>,
+        lang_pair: String,
+    },
     TranslateReady {
         tab_id: String,
         req_id: String,
@@ -280,6 +294,9 @@ struct BrowserTab {
     group_color: String,
     workspace: String,
     is_home_pin: bool,
+    reader_active: bool,
+    pip_active: bool,
+    translate_active: bool,
 }
 
 impl BrowserTab {
@@ -313,6 +330,9 @@ impl BrowserTab {
             group_color: String::new(),
             workspace: "personal".to_string(),
             is_home_pin: false,
+            reader_active: false,
+            pip_active: false,
+            translate_active: false,
         }
     }
 }
@@ -1711,6 +1731,12 @@ fn build_content_webview(
         });
     });
 
+    let proxy_foc = proxy.clone();
+    let tid_foc = tab_id.clone();
+    adblock::install_focus_handler(&wv, move || {
+        let _ = proxy_foc.send_event(AppEvent::TabFocused(tid_foc.clone()));
+    });
+
     let proxy_fs = proxy.clone();
     let tid_fs = tab_id;
     adblock::install_fullscreen_handler(&wv, move |fullscreen| {
@@ -2332,6 +2358,8 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         cursor_pos: (f64, f64),
         last_valid_win_size: (f64, f64),
         split_pair: Option<(String, String)>,
+        split_bar_wv: Option<WebView>,
+        split_ratio: f64,
         collapsed_groups: HashSet<String>,
         omni_items: Vec<String>,
         omni_cached_rows: Vec<Value>,
@@ -2686,6 +2714,175 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 .is_some_and(|(l, r)| l == tid || r == tid)
         }
 
+        fn active_split_pair(&self) -> Option<(String, String)> {
+            let (l, r) = self.split_pair.as_ref()?;
+            if l == r {
+                return None;
+            }
+            let act_id = &self.tabs.get(self.active_idx)?.id;
+            if act_id != l && act_id != r {
+                return None;
+            }
+            if self.tabs.iter().any(|t| &t.id == l) && self.tabs.iter().any(|t| &t.id == r) {
+                Some((l.clone(), r.clone()))
+            } else {
+                None
+            }
+        }
+
+        fn split_partner_candidates(&self, primary_id: &str) -> Vec<usize> {
+            let primary_incog = self
+                .tabs
+                .iter()
+                .find(|t| t.id == primary_id)
+                .is_some_and(|t| t.incognito);
+            let mut cands: Vec<usize> = self
+                .visible_web_tab_indices()
+                .into_iter()
+                .filter(|&i| {
+                    let t = &self.tabs[i];
+                    t.id != primary_id && t.incognito == primary_incog
+                })
+                .collect();
+            cands.sort_by(|&a, &b| self.tabs[b].last_active_ms.cmp(&self.tabs[a].last_active_ms));
+            cands
+        }
+
+        fn ensure_split_bar_webview(&mut self) {
+            if self.split_bar_wv.is_some() {
+                return;
+            }
+            let s = self.store.settings();
+            let eff_light = self.effective_is_light(&s.theme_mode);
+            let bg_color = if eff_light {
+                (229, 237, 238, 255)
+            } else {
+                (18, 26, 30, 255)
+            };
+            let dummy_rect = Rect {
+                position: LogicalPosition::new(80.0, 56.0).into(),
+                size: LogicalSize::new(960.0, 620.0).into(),
+            };
+            let px_bar = self.proxy.clone();
+            let px_ak = self.proxy.clone();
+            if let Ok(swv) = WebViewBuilder::new_with_web_context(&mut self._web_context)
+                .with_bounds(dummy_rect)
+                .with_visible(false)
+                .with_html(inject_embedded_fonts(SPLIT_HTML))
+                .with_theme(wry_theme_opt(&s.theme_mode))
+                .with_background_color(bg_color)
+                .with_browser_extensions_enabled(true)
+                .with_browser_accelerator_keys(false)
+                .with_additional_browser_args(&self.browser_args)
+                .with_ipc_handler(move |req| {
+                    let _ = px_bar.send_event(AppEvent::SplitBarIpc(req.body().to_string()));
+                })
+                .build_as_child(&self.window)
+            {
+                adblock::install_accelerator_keys(&swv, move |act| {
+                    let _ = px_ak.send_event(AppEvent::Shortcut(act));
+                });
+                let _ = swv.set_memory_usage_level(MemoryUsageLevel::Low);
+                self.split_bar_wv = Some(swv);
+            }
+        }
+
+        fn push_split_bar_state(&self, left_w_opt: Option<f64>) {
+            let Some(ref sb) = self.split_bar_wv else { return; };
+            let Some((left_id, right_id)) = self.active_split_pair() else { return; };
+            let Some(lt) = self.tabs.iter().find(|t| t.id == left_id) else { return; };
+            let Some(rt) = self.tabs.iter().find(|t| t.id == right_id) else { return; };
+            let s = self.store.settings();
+            let act_id = &self.tabs[self.active_idx].id;
+            let active_side = if act_id == &right_id { "right" } else { "left" };
+            let l_url = self
+                .tab_wvs
+                .get(&left_id)
+                .and_then(|w| w.url().ok())
+                .filter(|u| !u.is_empty() && u != "about:blank")
+                .unwrap_or_else(|| lt.url.clone());
+            let r_url = self
+                .tab_wvs
+                .get(&right_id)
+                .and_then(|w| w.url().ok())
+                .filter(|u| !u.is_empty() && u != "about:blank")
+                .unwrap_or_else(|| rt.url.clone());
+            let cfg = json!({
+                "theme": self.effective_overlay_theme(&s.theme_mode),
+                "accent": s.accent_color,
+                "lang": s.language,
+                "ratio": self.split_ratio,
+                "left_w": left_w_opt,
+                "active_side": active_side,
+                "left": {
+                    "id": lt.id,
+                    "title": lt.title,
+                    "url": l_url,
+                    "incognito": lt.incognito,
+                },
+                "right": {
+                    "id": rt.id,
+                    "title": rt.title,
+                    "url": r_url,
+                    "incognito": rt.incognito,
+                },
+            });
+            let _ = sb.evaluate_script(&format!(
+                "window.__setSplitBar && window.__setSplitBar({cfg});"
+            ));
+        }
+
+        fn show_split_picker_popover(&mut self, side: &str, anchor_x: f64) {
+            let Some((left_id, right_id)) = self.active_split_pair() else { return; };
+            let current_side_id = if side == "right" { right_id.as_str() } else { left_id.as_str() };
+            let other_side_id = if side == "right" { left_id.as_str() } else { right_id.as_str() };
+            let cur_incog = self
+                .tabs
+                .iter()
+                .find(|t| t.id == current_side_id)
+                .is_some_and(|t| t.incognito);
+            let vis = self.visible_web_tab_indices();
+            let items: Vec<Value> = vis
+                .into_iter()
+                .filter_map(|i| {
+                    let t = &self.tabs[i];
+                    if t.incognito != cur_incog || t.id == other_side_id {
+                        return None;
+                    }
+                    Some(json!({
+                        "id": t.id,
+                        "title": t.title,
+                        "host": short_domain_badge(&t.url, self.daemon_port),
+                        "favicon": favicon_host_for(&t.url),
+                        "current": t.id == current_side_id,
+                    }))
+                })
+                .collect();
+            let (win_w, win_h) = self.last_valid_win_size;
+            let inset = self.current_inset();
+            let chrome_h = self.chrome_height();
+            let rail_w = self.rail_width_for(win_w);
+            let pop_w = 300.0f64.min((win_w - 24.0).max(240.0));
+            let pop_h = ((items.len() as f64) * 38.0 + 132.0).clamp(170.0, (win_h - chrome_h - 60.0).clamp(170.0, 380.0));
+            let raw_x = inset + rail_w + anchor_x - pop_w + 28.0;
+            let pop_x = raw_x.clamp(inset + rail_w + 6.0, (win_w - inset - pop_w - 8.0).max(inset + rail_w + 6.0));
+            let pop_y = inset + chrome_h + SPLIT_HEADER_H + 2.0;
+            let s = self.store.settings();
+            let cfg = json!({
+                "mode": "split_picker",
+                "side": side,
+                "theme": self.effective_overlay_theme(&s.theme_mode),
+                "accent": s.accent_color,
+                "lang": s.language,
+                "items": items,
+            });
+            self.popover_kind = Some("split_picker".to_string());
+            let _ = self.popover_wv.evaluate_script(&format!(
+                "window.__showPopover && window.__showPopover({cfg});"
+            ));
+            self.show_popover_at(pop_x, pop_y, pop_w, pop_h);
+        }
+
         fn sync_visibility_and_bounds(&mut self) {
             self.refresh_valid_win_size();
             self.ensure_tab_webview(self.active_idx);
@@ -2711,6 +2908,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let _ = self.chrome_wv.set_visible(false);
                 let _ = self.rail_wv.set_visible(false);
                 let _ = self.sidebar_wv.set_visible(false);
+                if let Some(ref sb) = self.split_bar_wv {
+                    let _ = sb.set_visible(false);
+                }
                 if let Some(ref pb) = self.panel_bar_wv {
                     let _ = pb.set_visible(false);
                 }
@@ -2736,6 +2936,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                     let _ = wv.set_bounds(full_rect);
                     let _ = wv.set_visible(true);
+                    adblock::apply_webview_rounded_rgn(wv, 0);
                     let _ = wv.set_memory_usage_level(MemoryUsageLevel::Normal);
                 }
                 return;
@@ -2763,27 +2964,47 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             let _ = self.rail_wv.set_visible(rail_w > 0.0);
 
             let split_active = self
-                .split_pair
-                .clone()
+                .active_split_pair()
                 .filter(|_| content_w >= 520.0);
 
             if let Some((left_id, right_id)) = split_active {
-                let gap = 6.0;
-                let left_w = ((content_w - gap) / 2.0).floor().max(240.0);
-                let right_w = (content_w - gap - left_w).max(240.0);
+                self.ensure_split_bar_webview();
+                let usable_w = (content_w - SPLIT_GUTTER_W - SPLIT_EDGE_PAD * 2.0).max(400.0);
+                let ratio = self.split_ratio.clamp(0.24, 0.76);
+                let min_pane = 200.0f64.min((usable_w * 0.45).max(160.0));
+                let left_w = (usable_w * ratio).round().clamp(min_pane, (usable_w - min_pane).max(min_pane));
+                let right_w = (usable_w - left_w).max(min_pane);
+                let base_x = inset + rail_w;
+                let base_y = inset + chrome_h;
+                let pane_y = base_y + SPLIT_HEADER_H + SPLIT_PANE_INSET;
+                let pane_h = (content_h - SPLIT_HEADER_H - SPLIT_EDGE_PAD - SPLIT_PANE_INSET * 2.0).max(60.0);
+                let split_shell_rect = Rect {
+                    position: LogicalPosition::new(base_x, base_y).into(),
+                    size: LogicalSize::new(content_w, content_h).into(),
+                };
                 let left_rect = Rect {
-                    position: LogicalPosition::new(inset + rail_w, inset + chrome_h).into(),
-                    size: LogicalSize::new(left_w, content_h).into(),
+                    position: LogicalPosition::new(base_x + SPLIT_EDGE_PAD + SPLIT_PANE_INSET, pane_y).into(),
+                    size: LogicalSize::new((left_w - SPLIT_PANE_INSET * 2.0).max(160.0), pane_h).into(),
                 };
                 let right_rect = Rect {
-                    position: LogicalPosition::new(inset + rail_w + left_w + gap, inset + chrome_h).into(),
-                    size: LogicalSize::new(right_w, content_h).into(),
+                    position: LogicalPosition::new(
+                        base_x + SPLIT_EDGE_PAD + left_w + SPLIT_GUTTER_W + SPLIT_PANE_INSET,
+                        pane_y,
+                    ).into(),
+                    size: LogicalSize::new((right_w - SPLIT_PANE_INSET * 2.0).max(160.0), pane_h).into(),
                 };
+                let scale = self.window.scale_factor();
+                let pane_r = (8.0 * scale).round() as i32;
+
                 for (id, wv) in &self.tab_wvs {
                     if id != &left_id && id != &right_id {
                         let _ = wv.set_visible(false);
                         let _ = wv.set_memory_usage_level(MemoryUsageLevel::Low);
                     }
+                }
+                if let Some(ref sb_wv) = self.split_bar_wv {
+                    let _ = sb_wv.set_bounds(split_shell_rect);
+                    let _ = sb_wv.set_visible(true);
                 }
                 if let Some(wv) = self.tab_wvs.get(&left_id) {
                     if self.suspended_tabs.remove(&left_id) {
@@ -2791,6 +3012,8 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                     let _ = wv.set_bounds(left_rect);
                     let _ = wv.set_visible(true);
+                    adblock::apply_webview_rounded_rgn(wv, pane_r);
+                    adblock::bring_webview_to_top(wv);
                     let _ = wv.set_memory_usage_level(MemoryUsageLevel::Normal);
                 }
                 if let Some(wv) = self.tab_wvs.get(&right_id) {
@@ -2799,9 +3022,15 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                     let _ = wv.set_bounds(right_rect);
                     let _ = wv.set_visible(true);
+                    adblock::apply_webview_rounded_rgn(wv, pane_r);
+                    adblock::bring_webview_to_top(wv);
                     let _ = wv.set_memory_usage_level(MemoryUsageLevel::Normal);
                 }
+                self.push_split_bar_state(Some(left_w));
             } else {
+                if let Some(ref sb_wv) = self.split_bar_wv {
+                    let _ = sb_wv.set_visible(false);
+                }
                 for (id, wv) in &self.tab_wvs {
                     if id != &active_id {
                         let _ = wv.set_visible(false);
@@ -2814,6 +3043,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                     let _ = wv.set_bounds(ct);
                     let _ = wv.set_visible(true);
+                    adblock::apply_webview_rounded_rgn(wv, 0);
                     let _ = wv.set_memory_usage_level(MemoryUsageLevel::Normal);
                 }
             }
@@ -2842,6 +3072,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let _ = peek.content_wv.set_visible(true);
                 adblock::bring_webview_to_top(&peek.bar_wv);
                 adblock::bring_webview_to_top(&peek.content_wv);
+            }
+            if let Some((_, ref ext_wv)) = self.ext_popup {
+                adblock::bring_webview_to_top(ext_wv);
             }
         }
 
@@ -2966,8 +3199,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 "host_priv_mb": mem.private_mb,
                 "sidebar_open": self.sidebar_open,
                 "overlay_on": self.overlay_on,
-                "split_active": self.split_pair.is_some(),
+                "split_active": self.active_split_pair().is_some(),
                 "split_pair": self.split_pair.as_ref().map(|(l, r)| json!([l, r])),
+                "reader_active": active.reader_active,
+                "pip_active": active.pip_active,
+                "translate_active": active.translate_active,
                 "collapsed_groups": collapsed_vec,
                 "cdp_port": cdp_port,
                 "daemon_port": self.daemon_port,
@@ -2988,6 +3224,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let _ = self.rail_wv.evaluate_script(&format!(
                     "window.__updateRail && window.__updateRail({state});"
                 ));
+            }
+            if self.active_split_pair().is_some() {
+                self.push_split_bar_state(None);
             }
 
             if self.sidebar_open {
@@ -3484,6 +3723,12 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             adblock::apply_webview_theme(&self.rail_wv, &s.theme_mode, eff_light, false, false, false);
             adblock::apply_webview_theme(&self.popover_wv, &s.theme_mode, eff_light, false, false, false);
             adblock::apply_webview_theme(&self.sidebar_wv, &s.theme_mode, eff_light, false, false, false);
+            if let Some(ref sb) = self.split_bar_wv {
+                adblock::apply_webview_theme(sb, &s.theme_mode, eff_light, false, false, false);
+                if self.active_split_pair().is_some() {
+                    self.push_split_bar_state(None);
+                }
+            }
             if let Some(ref pb) = self.panel_bar_wv {
                 adblock::apply_webview_theme(pb, &s.theme_mode, eff_light, false, false, false);
                 if let Some(ref pid) = self.active_panel_id {
@@ -3739,7 +3984,18 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             items: Value,
             extra: Value,
         ) {
-            let Some(wv) = self.active_wv() else { return; };
+            let wv_opt = if let Some((ref left_id, ref right_id)) = self.active_split_pair() {
+                if x.is_some() && right.is_none() {
+                    self.tab_wvs.get(left_id).or_else(|| self.active_wv())
+                } else if right.is_some() {
+                    self.tab_wvs.get(right_id).or_else(|| self.active_wv())
+                } else {
+                    self.active_wv()
+                }
+            } else {
+                self.active_wv()
+            };
+            let Some(wv) = wv_opt else { return; };
             let s = self.store.settings();
             let mut cfg = serde_json::Map::new();
             cfg.insert("menu_id".to_string(), json!(menu_id));
@@ -3812,7 +4068,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         fn show_tab_tip_popover(&mut self, msg: &Value) {
             if matches!(
                 self.popover_kind.as_deref(),
-                Some("omnibox" | "downloads" | "extensions" | "workspaces" | "recently_closed")
+                Some("omnibox" | "downloads" | "extensions" | "workspaces" | "recently_closed" | "split_picker")
             ) || self.ext_popup.is_some()
             {
                 return;
@@ -3901,7 +4157,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         ) {
             if matches!(
                 self.popover_kind.as_deref(),
-                Some("omnibox" | "downloads" | "extensions" | "workspaces" | "recently_closed")
+                Some("omnibox" | "downloads" | "extensions" | "workspaces" | "recently_closed" | "split_picker")
             ) || self.ext_popup.is_some()
             {
                 return;
@@ -3967,6 +4223,13 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let x = (inset + rail_w + 4.0 + rx + rw * 0.5 - tip_w * 0.5)
                     .clamp(inset + 8.0, (win_w - inset - tip_w - 8.0).max(inset + 8.0));
                 let y = (inset + chrome_h + 6.0 + ry + rh + 6.0)
+                    .clamp(inset + chrome_h + 4.0, (win_h - inset - tip_h - 6.0).max(inset + chrome_h + 4.0));
+                (x, y)
+            } else if source == "split_bar" {
+                let rail_w = self.rail_width_for(win_w);
+                let x = (inset + rail_w + rx + rw * 0.5 - tip_w * 0.5)
+                    .clamp(inset + 8.0, (win_w - inset - tip_w - 8.0).max(inset + 8.0));
+                let y = (inset + chrome_h + ry + rh + 6.0)
                     .clamp(inset + chrome_h + 4.0, (win_h - inset - tip_h - 6.0).max(inset + chrome_h + 4.0));
                 (x, y)
             } else if source == "peek" {
@@ -5745,44 +6008,152 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         }
 
         fn toggle_split_view(&mut self) {
-            if self.split_pair.is_some() {
+            self.close_link_peek();
+            self.dismiss_active_popovers();
+            if self.active_split_pair().is_some() {
                 self.split_pair = None;
                 self.sync_visibility_and_bounds();
                 self.push_chrome_state();
                 return;
             }
-            if self.tabs.len() < 2 {
-                let nt = self.newtab_url.clone();
-                let first_id = self.active_tab().id.clone();
-                let cur_incog = self.active_tab().incognito;
-                self.open_tab_with_options(nt, cur_incog, true, true);
-                let second_id = self.active_tab().id.clone();
-                if first_id != second_id {
-                    self.split_pair = Some((first_id, second_id));
+            let cur_tab = self.active_tab().clone();
+            let cur_is_web = !cur_tab.is_home_pin && !is_hub_route_url(&cur_tab.url, self.daemon_port);
+            if cur_is_web {
+                let cands = self.split_partner_candidates(&cur_tab.id);
+                if let Some(&partner_idx) = cands.first() {
+                    let partner_id = self.tabs[partner_idx].id.clone();
+                    self.split_pair = Some((cur_tab.id, partner_id));
+                } else {
+                    let nt = if cur_tab.incognito {
+                        self.incognito_url.clone()
+                    } else {
+                        self.newtab_url.clone()
+                    };
+                    self.open_tab_with_options(nt, cur_tab.incognito, true, true);
+                    let right_id = self.active_tab().id.clone();
+                    if cur_tab.id != right_id {
+                        self.split_pair = Some((cur_tab.id, right_id));
+                    }
                 }
             } else {
-                let active_id = self.active_tab().id.clone();
-                let other_idx = if self.active_idx + 1 < self.tabs.len() {
-                    self.active_idx + 1
+                let mut vis: Vec<usize> = self
+                    .visible_web_tab_indices()
+                    .into_iter()
+                    .filter(|&i| !self.tabs[i].incognito)
+                    .collect();
+                vis.sort_by(|&a, &b| self.tabs[b].last_active_ms.cmp(&self.tabs[a].last_active_ms));
+                if vis.len() >= 2 {
+                    let l_id = self.tabs[vis[0]].id.clone();
+                    let r_id = self.tabs[vis[1]].id.clone();
+                    self.active_idx = vis[0];
+                    self.split_pair = Some((l_id, r_id));
+                } else if vis.len() == 1 {
+                    let l_id = self.tabs[vis[0]].id.clone();
+                    self.active_idx = vis[0];
+                    self.open_tab_with_options(self.newtab_url.clone(), false, true, true);
+                    let r_id = self.active_tab().id.clone();
+                    if l_id != r_id {
+                        self.split_pair = Some((l_id, r_id));
+                    }
                 } else {
-                    self.active_idx - 1
-                };
-                let other_id = self.tabs[other_idx].id.clone();
-                self.split_pair = Some((active_id, other_id));
+                    self.open_tab_with_options(self.newtab_url.clone(), false, false, true);
+                    let l_id = self.active_tab().id.clone();
+                    self.open_tab_with_options(self.newtab_url.clone(), false, true, true);
+                    let r_id = self.active_tab().id.clone();
+                    if l_id != r_id {
+                        self.split_pair = Some((l_id, r_id));
+                    }
+                }
             }
+            self.split_ratio = 0.5;
+            self.ensure_split_bar_webview();
             self.sync_visibility_and_bounds();
             self.push_chrome_state();
         }
 
         fn split_with_tab(&mut self, target_id: &str) {
-            let active_id = self.active_tab().id.clone();
-            if active_id != target_id && self.tabs.iter().any(|t| t.id == target_id) {
-                self.split_pair = Some((target_id.to_string(), active_id));
+            let Some(target_pos) = self.tabs.iter().position(|t| t.id == target_id) else {
+                return;
+            };
+            let target_tab = self.tabs[target_pos].clone();
+            if target_tab.is_home_pin || is_hub_route_url(&target_tab.url, self.daemon_port) {
+                return;
+            }
+            let cur_tab = self.active_tab().clone();
+            let cur_is_web = !cur_tab.is_home_pin && !is_hub_route_url(&cur_tab.url, self.daemon_port);
+            if let Some((l, r)) = self.active_split_pair() {
+                if target_id == l || target_id == r {
+                    self.switch_tab(target_id);
+                    return;
+                }
+                let keep_id = cur_tab.id.clone();
+                if keep_id == l {
+                    self.split_pair = Some((l, target_id.to_string()));
+                } else {
+                    self.split_pair = Some((target_id.to_string(), r));
+                }
+                if let Some(p) = self.tabs.iter().position(|t| t.id == target_id) {
+                    self.active_idx = p;
+                }
+                self.ensure_split_bar_webview();
+                self.sync_visibility_and_bounds();
+                self.push_chrome_state();
+                return;
+            }
+            if cur_is_web && cur_tab.id != target_id && cur_tab.incognito == target_tab.incognito {
+                self.split_pair = Some((cur_tab.id, target_id.to_string()));
+                self.active_idx = target_pos;
+                self.split_ratio = 0.5;
+                self.ensure_split_bar_webview();
                 self.sync_visibility_and_bounds();
                 self.push_chrome_state();
             } else {
+                self.active_idx = target_pos;
                 self.toggle_split_view();
             }
+        }
+
+        fn open_link_in_split(&mut self, from_tab_id: &str, raw_url: String) {
+            let s = self.store.settings();
+            let norm = normalize_omnibox_input(&raw_url, self.daemon_port, &s);
+            if norm.is_empty() {
+                return;
+            }
+            let from_tab_opt = self.tabs.iter().find(|t| t.id == from_tab_id).cloned();
+            let incog = from_tab_opt.as_ref().is_some_and(|t| t.incognito);
+            if let Some((l, r)) = self.split_pair.clone() {
+                if l == from_tab_id || r == from_tab_id {
+                    let other_id = if l == from_tab_id { r } else { l };
+                    if let Some(op) = self.tabs.iter().position(|t| t.id == other_id) {
+                        self.active_idx = op;
+                        self.navigate_active_tab(norm);
+                        self.sync_visibility_and_bounds();
+                        self.push_chrome_state();
+                        return;
+                    }
+                }
+            }
+            let from_is_web = from_tab_opt
+                .as_ref()
+                .is_some_and(|t| !t.is_home_pin && !is_hub_route_url(&t.url, self.daemon_port));
+            if from_is_web {
+                if let Some(fp) = self.tabs.iter().position(|t| t.id == from_tab_id) {
+                    self.active_idx = fp;
+                }
+                self.open_tab_with_options(norm, incog, true, true);
+                let right_id = self.active_tab().id.clone();
+                self.split_pair = Some((from_tab_id.to_string(), right_id));
+            } else {
+                self.open_tab_with_options(self.newtab_url.clone(), incog, false, true);
+                let left_id = self.active_tab().id.clone();
+                self.open_tab_with_options(norm, incog, true, true);
+                let right_id = self.active_tab().id.clone();
+                self.split_pair = Some((left_id, right_id));
+            }
+            self.split_ratio = 0.5;
+            self.ensure_split_bar_webview();
+            self.sync_visibility_and_bounds();
+            self.push_chrome_state();
         }
 
         fn set_tab_group(&mut self, tid: &str, group: &str, color: &str) {
@@ -6271,6 +6642,8 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         cursor_pos: (0.0, 0.0),
         last_valid_win_size: init_win_size,
         split_pair: None,
+        split_bar_wv: None,
+        split_ratio: 0.5,
         collapsed_groups: HashSet::new(),
         omni_items: Vec::new(),
         omni_cached_rows: Vec::new(),
@@ -6568,6 +6941,38 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     if let Ok(msg) = serde_json::from_str::<Value>(&raw) {
                         match msg["cmd"].as_str().unwrap_or("") {
                             "close_popover" => st.close_popover(),
+                            "split_pick_tab" => {
+                                let side = msg["side"].as_str().unwrap_or("left").to_string();
+                                let picked = msg["tab_id"].as_str().unwrap_or("").to_string();
+                                st.close_popover();
+                                if let Some((l, r)) = st.active_split_pair() {
+                                    let target_id = if picked == "__new__" {
+                                        let cur_side_id = if side == "right" { &r } else { &l };
+                                        let incog = st.tabs.iter().find(|t| &t.id == cur_side_id).is_some_and(|t| t.incognito);
+                                        let nt = if incog { st.incognito_url.clone() } else { st.newtab_url.clone() };
+                                        st.open_tab_with_options(nt, incog, true, true);
+                                        st.active_tab().id.clone()
+                                    } else {
+                                        picked
+                                    };
+                                    if !target_id.is_empty() && st.tabs.iter().any(|t| t.id == target_id) {
+                                        if side == "right" && target_id != l {
+                                            st.split_pair = Some((l, target_id.clone()));
+                                        } else if side != "right" && target_id != r {
+                                            st.split_pair = Some((target_id.clone(), r));
+                                        }
+                                        if let Some(pos) = st.tabs.iter().position(|t| t.id == target_id) {
+                                            st.active_idx = pos;
+                                            st.tabs[pos].last_active_ms = storage::now_epoch_ms();
+                                        }
+                                        st.sync_visibility_and_bounds();
+                                        if let Some(wv) = st.active_wv() {
+                                            let _ = wv.focus();
+                                        }
+                                        st.push_chrome_state();
+                                    }
+                                }
+                            }
                             "tab_tip_action" => {
                                 let act = msg["action"].as_str().unwrap_or("");
                                 let id = msg["id"].as_str().unwrap_or("").to_string();
@@ -6789,6 +7194,123 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             }
                             _ => {}
                         }
+                    }
+                }
+                AppEvent::SplitBarIpc(raw) => {
+                    if let Ok(msg) = serde_json::from_str::<Value>(&raw) {
+                        match msg["cmd"].as_str().unwrap_or("") {
+                            "split_focus" => {
+                                let side = msg["side"].as_str().unwrap_or("left");
+                                if let Some((l, r)) = st.active_split_pair() {
+                                    let tid = if side == "right" { r } else { l };
+                                    if let Some(pos) = st.tabs.iter().position(|t| t.id == tid) {
+                                        st.active_idx = pos;
+                                        st.tabs[pos].last_active_ms = storage::now_epoch_ms();
+                                        if let Some(wv) = st.active_wv() {
+                                            let _ = wv.focus();
+                                        }
+                                        st.push_chrome_state();
+                                    }
+                                }
+                            }
+                            "split_swap" => {
+                                if let Some((l, r)) = st.active_split_pair() {
+                                    st.split_pair = Some((r, l));
+                                    st.sync_visibility_and_bounds();
+                                    st.push_chrome_state();
+                                }
+                            }
+                            "split_resize" => {
+                                if let Some(r) = msg["ratio"].as_f64() {
+                                    st.split_ratio = r.clamp(0.24, 0.76);
+                                    st.sync_visibility_and_bounds();
+                                }
+                            }
+                            "split_keep_only" => {
+                                let side = msg["side"].as_str().unwrap_or("left");
+                                if let Some((l, r)) = st.active_split_pair() {
+                                    let keep_id = if side == "right" { r } else { l };
+                                    st.split_pair = None;
+                                    if let Some(pos) = st.tabs.iter().position(|t| t.id == keep_id) {
+                                        st.active_idx = pos;
+                                        st.tabs[pos].last_active_ms = storage::now_epoch_ms();
+                                    }
+                                    st.sync_visibility_and_bounds();
+                                    if let Some(wv) = st.active_wv() {
+                                        let _ = wv.focus();
+                                    }
+                                    st.push_chrome_state();
+                                }
+                            }
+                            "split_close_side" => {
+                                let side = msg["side"].as_str().unwrap_or("right");
+                                if let Some((l, r)) = st.active_split_pair() {
+                                    let (close_id, keep_id) = if side == "right" { (r, l) } else { (l, r) };
+                                    st.split_pair = None;
+                                    let is_blank_nt = st.tabs.iter().find(|t| t.id == close_id).is_some_and(|t| {
+                                        !t.is_home_pin && (t.url == st.newtab_url || t.url == st.incognito_url)
+                                    });
+                                    if let Some(pos) = st.tabs.iter().position(|t| t.id == keep_id) {
+                                        st.active_idx = pos;
+                                        st.tabs[pos].last_active_ms = storage::now_epoch_ms();
+                                    }
+                                    if is_blank_nt {
+                                        st.close_tab(&close_id);
+                                    } else {
+                                        st.sync_visibility_and_bounds();
+                                        if let Some(wv) = st.active_wv() {
+                                            let _ = wv.focus();
+                                        }
+                                        st.push_chrome_state();
+                                    }
+                                }
+                            }
+                            "split_open_picker" => {
+                                let side = msg["side"].as_str().unwrap_or("left");
+                                let ax = msg["x"].as_f64().unwrap_or(240.0);
+                                st.show_split_picker_popover(side, ax);
+                            }
+                            "show_tip" => {
+                                let text = msg["text"].as_str().unwrap_or("");
+                                let x = msg["x"].as_f64().unwrap_or(0.0);
+                                let y = msg["y"].as_f64().unwrap_or(0.0);
+                                let w = msg["w"].as_f64().unwrap_or(28.0);
+                                let h = msg["h"].as_f64().unwrap_or(28.0);
+                                st.show_tooltip_popover("split_bar", text, x, y, w, h);
+                            }
+                            "hide_tip" => st.hide_tooltip_popover(),
+                            _ => {}
+                        }
+                    }
+                }
+                AppEvent::TabFocused(tab_id) => {
+                    st.close_ext_popup();
+                    if st
+                        .active_split_pair()
+                        .is_some_and(|(l, r)| l == tab_id || r == tab_id)
+                        && st.active_tab().id != tab_id
+                    {
+                        if let Some(pos) = st.tabs.iter().position(|t| t.id == tab_id) {
+                            st.active_idx = pos;
+                            st.tabs[pos].last_active_ms = storage::now_epoch_ms();
+                            st.push_chrome_state();
+                        }
+                    }
+                }
+                AppEvent::PageTranslateBatchReady {
+                    tab_id,
+                    batch_id,
+                    ok,
+                    segments,
+                    lang_pair,
+                } => {
+                    if let Some(wv) = st.wv_for(&tab_id) {
+                        let bid_j = serde_json::to_string(&batch_id).unwrap_or_else(|_| "\"\"".into());
+                        let seg_j = serde_json::to_string(&segments).unwrap_or_else(|_| "[]".into());
+                        let lp_j = serde_json::to_string(&lang_pair).unwrap_or_else(|_| "\"\"".into());
+                        let _ = wv.evaluate_script(&format!(
+                            "window.__nb && window.__nb.onPageTranslateBatch({bid_j}, {ok}, {seg_j}, {lp_j});"
+                        ));
                     }
                 }
                 AppEvent::TranslateReady {
@@ -8033,7 +8555,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                         tab.url = live_url.clone();
                         tab.on_error_page = extract_error_target_url(&live_url, port).is_some();
                     }
-                    if pos == st.active_idx {
+                    if pos == st.active_idx || st.is_tab_in_split(&tab_id) {
                         st.push_chrome_state();
                     }
                 }
@@ -8081,6 +8603,10 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             tab.is_home_pin = false;
                         }
                         tab.loading = !finished;
+                        if !finished {
+                            tab.reader_active = false;
+                            tab.translate_active = false;
+                        }
                         tab.wv_can_back = can_b;
                         tab.wv_can_forward = can_f;
                         if !finished {
@@ -8187,7 +8713,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             }
                         }
                     }
-                    if pos == st.active_idx || finished {
+                    if pos == st.active_idx || finished || st.is_tab_in_split(&tab_id) {
                         st.push_chrome_state();
                     }
                 }
@@ -8630,29 +9156,22 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                 st.sync_live_theme_and_settings();
                             }
                             "translate_page" => {
+                                let s = st.store.settings();
                                 let cur_url = st
                                     .active_wv()
                                     .and_then(|wv| wv.url().ok())
                                     .filter(|u| !u.is_empty())
                                     .unwrap_or_else(|| st.active_tab().url.clone());
-                                if cur_url.starts_with("https://translate.google.com/translate") {
-                                    if let Ok(parsed) = url::Url::parse(&cur_url) {
-                                        if let Some((_, orig)) = parsed.query_pairs().find(|(k, _)| k == "u") {
-                                            st.navigate_active_tab(orig.to_string());
-                                        }
+                                if cur_url.starts_with("http://") || cur_url.starts_with("https://") {
+                                    let cfg = json!({
+                                        "lang": s.language,
+                                        "theme": s.theme_mode,
+                                    });
+                                    if let Some(wv) = st.active_wv() {
+                                        let _ = wv.evaluate_script(&format!(
+                                            "window.__nb && window.__nb.togglePageTranslate({cfg});"
+                                        ));
                                     }
-                                } else if cur_url.starts_with("http://") || cur_url.starts_with("https://") {
-                                    let tl = if st.store.settings().language == "en" { "en" } else { "vi" };
-                                    let mut enc = String::new();
-                                    for b in cur_url.as_bytes() {
-                                        match *b {
-                                            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => enc.push(*b as char),
-                                            _ => enc.push_str(&format!("%{:02X}", b)),
-                                        }
-                                    }
-                                    st.navigate_active_tab(format!(
-                                        "https://translate.google.com/translate?sl=auto&tl={tl}&u={enc}"
-                                    ));
                                 }
                             }
                             "toggle_pip" => st.toggle_pip(),
@@ -8861,6 +9380,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             "open_site_info" => st.open_site_info(),
                             "open_command_palette" => st.open_command_palette(),
                             "toggle_split_view" => st.toggle_split_view(),
+                            "split_with_tab" => {
+                                if let Some(tid) = msg["id"].as_str() {
+                                    st.split_with_tab(tid);
+                                }
+                            }
                             "exit_split_view" => {
                                 if st.split_pair.is_some() {
                                     st.toggle_split_view();
@@ -9486,6 +10010,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                             st.open_new_tab(u.to_string(), false);
                                         }
                                     }
+                                    ("page_ctx", "open_split") => {
+                                        if let Some(u) = extra["url"].as_str().filter(|s| !s.is_empty()) {
+                                            st.open_link_in_split(&tab_id, u.to_string());
+                                        }
+                                    }
                                     ("page_ctx", "link_peek") => {
                                         if let Some(u) = extra["url"].as_str().filter(|s| !s.is_empty()) {
                                             st.open_link_peek(u.to_string(), String::new());
@@ -9747,9 +10276,8 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             "pane_focus" => {
                                 st.close_ext_popup();
                                 if st
-                                    .split_pair
-                                    .as_ref()
-                                    .is_some_and(|(l, r)| l == &tab_id || r == &tab_id)
+                                    .active_split_pair()
+                                    .is_some_and(|(l, r)| l == tab_id || r == tab_id)
                                     && st.active_tab().id != tab_id
                                 {
                                     if let Some(pos) = st.tabs.iter().position(|t| t.id == tab_id) {
@@ -9757,6 +10285,85 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                         st.tabs[pos].last_active_ms = storage::now_epoch_ms();
                                         st.push_chrome_state();
                                     }
+                                }
+                            }
+                            "open_link_split" => {
+                                let u = msg["url"].as_str().unwrap_or("").trim().to_string();
+                                if !u.is_empty() {
+                                    st.open_link_in_split(&tab_id, u);
+                                }
+                            }
+                            "tab_tool_state" => {
+                                let kind = msg["kind"].as_str().unwrap_or("");
+                                let active = msg["active"].as_bool().unwrap_or(false);
+                                if let Some(t) = st.tabs.iter_mut().find(|t| t.id == tab_id) {
+                                    match kind {
+                                        "reader" => t.reader_active = active,
+                                        "pip" => t.pip_active = active,
+                                        "translate" => t.translate_active = active,
+                                        _ => {}
+                                    }
+                                    if st.active_tab().id == tab_id {
+                                        st.push_chrome_state();
+                                    }
+                                }
+                            }
+                            "translate_dom_batch" => {
+                                let batch_id = msg["batch_id"].as_str().unwrap_or("").to_string();
+                                let tl = msg["target_lang"].as_str().unwrap_or("vi").to_string();
+                                let segs: Vec<String> = msg["segments"]
+                                    .as_array()
+                                    .map(|a| {
+                                        a.iter()
+                                            .map(|v| v.as_str().unwrap_or("").to_string())
+                                            .collect()
+                                    })
+                                    .unwrap_or_default();
+                                if !batch_id.is_empty() && !segs.is_empty() {
+                                    let px = st.proxy.clone();
+                                    let tid = tab_id.clone();
+                                    thread::spawn(move || {
+                                        const SEP: &str = "\n<<<98471>>>\n";
+                                        let joined = segs.join(SEP);
+                                        let mut out_segs: Vec<String> = Vec::new();
+                                        let mut lang_pair = String::new();
+                                        let mut ok = false;
+                                        if let Ok((tr, lp)) = server::translate_text_snippet(&joined, &tl) {
+                                            lang_pair = lp;
+                                            let parts: Vec<String> = tr
+                                                .split("<<<98471>>>")
+                                                .map(|s| s.trim().to_string())
+                                                .collect();
+                                            if parts.len() == segs.len() {
+                                                out_segs = parts;
+                                                ok = true;
+                                            }
+                                        }
+                                        if !ok {
+                                            // Delimiter fallback: translate individually so alignment never drifts
+                                            let mut fb = Vec::with_capacity(segs.len());
+                                            for seg in &segs {
+                                                match server::translate_text_snippet(seg, &tl) {
+                                                    Ok((tr, lp)) => {
+                                                        if lang_pair.is_empty() {
+                                                            lang_pair = lp;
+                                                        }
+                                                        fb.push(tr);
+                                                    }
+                                                    Err(_) => fb.push(seg.clone()),
+                                                }
+                                            }
+                                            out_segs = fb;
+                                            ok = true;
+                                        }
+                                        let _ = px.send_event(AppEvent::PageTranslateBatchReady {
+                                            tab_id: tid,
+                                            batch_id,
+                                            ok,
+                                            segments: out_segs,
+                                            lang_pair,
+                                        });
+                                    });
                                 }
                             }
                             "toggle_site_shield" => {

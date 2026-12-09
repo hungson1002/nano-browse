@@ -973,6 +973,78 @@
         return;
       }
 
+      if (cfg.mode === 'split_picker') {
+        const items = cfg.items || [];
+        const side = cfg.side === 'right' ? 'right' : 'left';
+        hd.hidden = false;
+        ft.hidden = false;
+        titleEl.innerHTML = `${esc(en ? (side === 'left' ? 'Switch Left Pane' : 'Switch Right Pane') : (side === 'left' ? 'Đổi tab khung trái' : 'Đổi tab khung phải'))}`;
+        hdRight.innerHTML = '';
+
+        const newBtn = document.createElement('button');
+        newBtn.type = 'button';
+        newBtn.className = 'omni-row';
+        newBtn.innerHTML = `<span class="omni-ico" aria-hidden="true">${ICO.tab}</span><span class="omni-line"><span class="omni-main">${esc(en ? 'Open New Tab in this pane' : 'Mở Tab mới ở khung này')}</span></span>`;
+        newBtn.onmousedown = (ev) => {
+          if (ev.button !== 0) return;
+          ev.preventDefault();
+          send('split_pick_tab', { side, tab_id: '__new__' });
+        };
+        newBtn.onclick = (ev) => { if (ev.detail === 0) send('split_pick_tab', { side, tab_id: '__new__' }); };
+        body.appendChild(newBtn);
+
+        items.forEach((it) => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'omni-row' + (it.current ? ' sel' : '');
+          const ico = document.createElement('span');
+          ico.className = 'omni-ico';
+          ico.setAttribute('aria-hidden', 'true');
+          if (it.favicon) {
+            const img = document.createElement('img');
+            img.width = 16; img.height = 16; img.alt = '';
+            img.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(it.favicon)}&sz=32`;
+            img.onerror = () => { ico.innerHTML = ICO.tab; };
+            ico.appendChild(img);
+          } else {
+            ico.innerHTML = ICO.tab;
+          }
+          const line = document.createElement('span');
+          line.className = 'omni-line';
+          const main = document.createElement('span');
+          main.className = 'omni-main';
+          main.textContent = trimStr(it.title || it.host || 'Tab', 26);
+          line.appendChild(main);
+          if (it.host) {
+            const sep = document.createElement('span'); sep.className = 'omni-sep'; sep.textContent = '·';
+            const sub = document.createElement('span'); sub.className = 'omni-sub'; sub.textContent = trimStr(it.host, 18);
+            line.appendChild(sep); line.appendChild(sub);
+          }
+          btn.appendChild(ico);
+          btn.appendChild(line);
+          if (it.current) {
+            const bdg = document.createElement('span');
+            bdg.className = 'omni-badge';
+            bdg.textContent = en ? 'Shown' : 'Đang mở';
+            btn.appendChild(bdg);
+          }
+          btn.onmousedown = (ev) => {
+            if (ev.button !== 0) return;
+            ev.preventDefault();
+            send('split_pick_tab', { side, tab_id: it.id });
+          };
+          btn.onclick = (ev) => { if (ev.detail === 0) send('split_pick_tab', { side, tab_id: it.id }); };
+          body.appendChild(btn);
+        });
+
+        ft.innerHTML = `
+          <span class="empty-msg" style="padding:0;text-align:left;font-size:12px;">${esc(en ? 'Tip: Alt+Click any tab or link to split' : 'Mẹo: Alt+Click tab hoặc link để chia đôi')}</span>
+          <button type="button" class="btn" id="spCloseBtn">${en ? 'Close' : 'Đóng'}</button>
+        `;
+        document.getElementById('spCloseBtn').onclick = () => send('close_popover');
+        return;
+      }
+
       if (cfg.mode === 'recently_closed') {
         const items = cfg.items || [];
         hd.hidden = false;
