@@ -51,6 +51,12 @@ pub fn run_setup_wizard() -> Result<(), String> {
         .build(&event_loop)
         .map_err(|e| format!("Không mở được cửa sổ cài đặt: {e}"))?;
 
+    let ico_loc = std::env::current_exe()
+        .ok()
+        .map(|p| storage::ensure_installed_icon_file(&p))
+        .unwrap_or_default();
+    adblock::apply_win11_taskbar_icon(window.hwnd() as isize, &ico_loc);
+
     let is_light = window.theme() == TaoTheme::Light;
     adblock::apply_win11_popover_frame(window.hwnd() as isize, is_light);
     window.set_inner_size(LogicalSize::new(w_logical, h_logical));

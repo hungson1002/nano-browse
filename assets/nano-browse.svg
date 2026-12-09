@@ -17,18 +17,18 @@
       <stop offset="100%" stop-color="#be123c"/>
     </linearGradient>
     <filter id="i12_sh" filterUnits="userSpaceOnUse" x="-16" y="-16" width="288" height="288">
-      <feDropShadow dx="0" dy="3.2" stdDeviation="2.8" flood-color="#2a0714" flood-opacity="0.46"/>
+      <feDropShadow dx="0" dy="3.5" stdDeviation="3.2" flood-color="#2a0714" flood-opacity="0.48"/>
     </filter>
   </defs>
-  <g transform="translate(128 128.5) scale(1.145) translate(-127.85 -127.2)">
-    <!-- Sweeping solar flame mantle curling upward into twin dynamic tips -->
-    <path d="M 142 18 C 198 30 236 80 234 138 C 232 196 184 238 126 236 C 64 234 18 184 22 122 C 25 76 56 38 96 24 C 74 54 66 94 80 130 C 96 170 144 186 180 162 C 202 148 210 116 198 86 C 186 58 166 36 142 18 Z" fill="url(#i12_outer)"/>
-    <!-- Deep ruby-obsidian inner orb -->
-    <circle cx="132" cy="130" r="58.5" fill="url(#i12_core)" filter="url(#i12_sh)"/>
-    <ellipse cx="115" cy="110" rx="21" ry="11.5" transform="rotate(-32 115 110)" fill="#ffffff" fill-opacity="0.34"/>
-    <!-- Foreground golden-orange flame tongue embracing lower orb -->
-    <path d="M 38 150 C 50 202 98 236 152 232 C 198 228 232 186 232 136 C 232 108 220 82 200 66 C 212 102 202 142 174 166 C 140 194 92 188 64 156 C 54 144 46 134 42 122 C 36 130 36 140 38 150 Z" fill="url(#i12_front)" filter="url(#i12_sh)"/>
+  <g transform="translate(128 128) scale(1.168 1.148) translate(-127.85 -127.1)">
+    <!-- Sweeping solar flame mantle curling upward into bold twin dynamic tips -->
+    <path d="M 142 18 C 198 30 236 80 234 138 C 232 196 184 238 126 236 C 64 234 18 184 22 122 C 25 76 56 38 96 24 C 74 54 66 94 80 130 C 96 170 144 186 180 162 C 202 148 210 116 198 86 C 186 58 166 36 142 18 Z" fill="url(#i12_outer)" stroke="url(#i12_outer)" stroke-width="3.2" stroke-linejoin="round"/>
+    <!-- Deep ruby-obsidian inner orb (drop shadow stays cleanly inside bright flame cradle) -->
+    <circle cx="132" cy="130" r="60" fill="url(#i12_core)" filter="url(#i12_sh)"/>
+    <ellipse cx="115" cy="110" rx="22" ry="12" transform="rotate(-32 115 110)" fill="#ffffff" fill-opacity="0.36"/>
+    <!-- Foreground golden-orange flame tongue embracing lower orb (zero external dark shadow waste) -->
+    <path d="M 38 150 C 50 202 98 236 152 232 C 198 228 232 186 232 136 C 232 108 220 82 200 66 C 212 102 202 142 174 166 C 140 194 92 188 64 156 C 54 144 46 134 42 122 C 36 130 36 140 38 150 Z" fill="url(#i12_front)" stroke="url(#i12_front)" stroke-width="2.2" stroke-linejoin="round"/>
     <!-- Bright golden crest highlight -->
-    <path d="M 150 30 C 178 46 198 72 206 102 C 192 78 172 56 148 42 Z" fill="#fef9c3" fill-opacity="0.86"/>
+    <path d="M 150 30 C 178 46 198 72 206 102 C 192 78 172 56 148 42 Z" fill="#fef9c3" fill-opacity="0.88"/>
   </g>
 </svg>

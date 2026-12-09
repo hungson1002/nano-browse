@@ -2022,6 +2022,15 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         .build(&event_loop)
         .map_err(|e| format!("Failed to create browser window: {e}"))?;
 
+    #[cfg(target_os = "windows")]
+    {
+        let ico_loc = std::env::current_exe()
+            .ok()
+            .map(|p| storage::ensure_installed_icon_file(&p))
+            .unwrap_or_default();
+        adblock::apply_win11_taskbar_icon(window.hwnd() as isize, &ico_loc);
+    }
+
     let eff_boot_light = boot_settings.theme_mode == "light"
         || (boot_settings.theme_mode != "dark" && window.theme() == TaoTheme::Light);
     let shell_bg = if eff_boot_light {

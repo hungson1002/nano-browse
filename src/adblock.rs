@@ -63,10 +63,23 @@ unsafe extern "system" {
         cy: i32,
         u_flags: u32,
     ) -> i32;
+    fn GetDpiForWindow(hwnd: *mut c_void) -> u32;
+    fn GetSystemMetricsForDpi(n_index: i32, dpi: u32) -> i32;
+    fn LoadImageW(
+        h_inst: *mut c_void,
+        name: *const u16,
+        u_type: u32,
+        cx: i32,
+        cy: i32,
+        fu_load: u32,
+    ) -> *mut c_void;
+    fn SetClassLongPtrW(hwnd: *mut c_void, n_index: i32, dw_new_long: isize) -> isize;
+    fn SendMessageW(hwnd: *mut c_void, msg: u32, wparam: usize, lparam: isize) -> isize;
 }
 
 #[link(name = "kernel32")]
 unsafe extern "system" {
+    fn GetModuleHandleW(lp_module_name: *const u16) -> *mut c_void;
     fn LoadLibraryW(lp_lib_file_name: *const u16) -> *mut c_void;
     fn GetProcAddress(hmodule: *mut c_void, lp_proc_name: *const u8) -> *const c_void;
     fn GlobalAlloc(u_flags: u32, dw_bytes: usize) -> *mut c_void;
@@ -156,6 +169,127 @@ unsafe extern "system" {
         lp_directory: *const u16,
         n_show_cmd: i32,
     ) -> isize;
+    fn SHGetPropertyStoreForWindow(
+        hwnd: *mut c_void,
+        riid: *const WinGuid,
+        ppv: *mut *mut c_void,
+    ) -> i32;
+}
+
+#[repr(C)]
+struct WinGuid {
+    data1: u32,
+    data2: u16,
+    data3: u16,
+    data4: [u8; 8],
+}
+
+#[repr(C)]
+struct WinPropertyKey {
+    fmtid: WinGuid,
+    pid: u32,
+}
+
+#[repr(C)]
+struct WinPropVariantLpwstr {
+    vt: u16,
+    w_reserved1: u16,
+    w_reserved2: u16,
+    w_reserved3: u16,
+    pwsz_val: *const u16,
+    pad: u64,
+}
+
+#[repr(C)]
+struct IPropertyStoreVtbl {
+    query_interface: unsafe extern "system" fn(*mut c_void, *const WinGuid, *mut *mut c_void) -> i32,
+    add_ref: unsafe extern "system" fn(*mut c_void) -> u32,
+    release: unsafe extern "system" fn(*mut c_void) -> u32,
+    get_count: unsafe extern "system" fn(*mut c_void, *mut u32) -> i32,
+    get_at: unsafe extern "system" fn(*mut c_void, u32, *mut WinPropertyKey) -> i32,
+    get_value: unsafe extern "system" fn(*mut c_void, *const WinPropertyKey, *mut c_void) -> i32,
+    set_value: unsafe extern "system" fn(*mut c_void, *const WinPropertyKey, *const WinPropVariantLpwstr) -> i32,
+    commit: unsafe extern "system" fn(*mut c_void) -> i32,
+}
+
+/// Applies DPI-matched embedded PE `RT_GROUP_ICON` (#1) to both class (`GCLP_HICON*`) and window (`WM_SETICON`),
+/// and binds `PKEY_AppUserModel_RelaunchIconResource` directly on the HWND so Windows 11 Taskbar never serves a stale or undersized icon.
+pub fn apply_win11_taskbar_icon(hwnd: isize, icon_res_loc: &str) {
+    if hwnd == 0 {
+        return;
+    }
+    const IMAGE_ICON: u32 = 1;
+    const LR_SHARED: u32 = 0x8000;
+    const SM_CXICON: i32 = 11;
+    const SM_CXSMICON: i32 = 49;
+    const GCLP_HICON: i32 = -14;
+    const GCLP_HICONSM: i32 = -34;
+    const WM_SETICON: u32 = 0x0080;
+    const ICON_SMALL: usize = 0;
+    const ICON_BIG: usize = 1;
+    const VT_LPWSTR: u16 = 31;
+
+    unsafe {
+        let h = hwnd as *mut c_void;
+        let hinst = GetModuleHandleW(std::ptr::null());
+        if !hinst.is_null() {
+            let mut dpi = GetDpiForWindow(h);
+            if dpi == 0 {
+                dpi = 96;
+            }
+            let cx_big = GetSystemMetricsForDpi(SM_CXICON, dpi).max(32);
+            let cx_sm = GetSystemMetricsForDpi(SM_CXSMICON, dpi).max(16);
+            let h_big = LoadImageW(hinst, 1usize as *const u16, IMAGE_ICON, cx_big, cx_big, LR_SHARED);
+            if !h_big.is_null() {
+                SetClassLongPtrW(h, GCLP_HICON, h_big as isize);
+                SendMessageW(h, WM_SETICON, ICON_BIG, h_big as isize);
+            }
+            let h_sm = LoadImageW(hinst, 1usize as *const u16, IMAGE_ICON, cx_sm, cx_sm, LR_SHARED);
+            if !h_sm.is_null() {
+                SetClassLongPtrW(h, GCLP_HICONSM, h_sm as isize);
+                SendMessageW(h, WM_SETICON, ICON_SMALL, h_sm as isize);
+            }
+        }
+
+        let trimmed = icon_res_loc.trim();
+        if !trimmed.is_empty() {
+            let iid_prop_store = WinGuid {
+                data1: 0x886D_8EEB,
+                data2: 0x8CF2,
+                data3: 0x4446,
+                data4: [0x8D, 0x02, 0xCD, 0xBA, 0x1D, 0xBD, 0xCF, 0x99],
+            };
+            let pkey_relaunch_icon = WinPropertyKey {
+                fmtid: WinGuid {
+                    data1: 0x9F4C_2855,
+                    data2: 0x9F79,
+                    data3: 0x4B39,
+                    data4: [0xA8, 0xD0, 0xE1, 0xD4, 0x2D, 0xE1, 0xD5, 0xF3],
+                },
+                pid: 3,
+            };
+            let mut store_ptr: *mut c_void = std::ptr::null_mut();
+            let hr = SHGetPropertyStoreForWindow(h, &iid_prop_store, &mut store_ptr);
+            if hr == 0 && !store_ptr.is_null() {
+                let vtbl_ptr = *(store_ptr as *const *const IPropertyStoreVtbl);
+                if !vtbl_ptr.is_null() {
+                    let vtbl = &*vtbl_ptr;
+                    let wide: Vec<u16> = trimmed.encode_utf16().chain(std::iter::once(0)).collect();
+                    let pv = WinPropVariantLpwstr {
+                        vt: VT_LPWSTR,
+                        w_reserved1: 0,
+                        w_reserved2: 0,
+                        w_reserved3: 0,
+                        pwsz_val: wide.as_ptr(),
+                        pad: 0,
+                    };
+                    let _ = (vtbl.set_value)(store_ptr, &pkey_relaunch_icon, &pv);
+                    let _ = (vtbl.commit)(store_ptr);
+                    let _ = (vtbl.release)(store_ptr);
+                }
+            }
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]

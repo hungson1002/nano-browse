@@ -5350,23 +5350,25 @@ fn fnv1a_32_hex(bytes: &[u8]) -> String {
 pub fn ensure_installed_icon_file(exe_path: &Path) -> String {
     let hash = fnv1a_32_hex(EMBEDDED_APP_ICO);
     let fname = format!("nano-browse-{hash}.ico");
-    if let Some(dir) = exe_path.parent() {
-        let _ = fs::create_dir_all(dir);
-        let ico_path = dir.join(&fname);
-        let need_write = fs::metadata(&ico_path)
-            .map(|m| m.len() != EMBEDDED_APP_ICO.len() as u64)
-            .unwrap_or(true);
-        if !need_write || fs::write(&ico_path, EMBEDDED_APP_ICO).is_ok() {
-            if let Ok(rd) = fs::read_dir(dir) {
-                for ent in rd.flatten() {
-                    let n = ent.file_name().to_string_lossy().to_ascii_lowercase();
-                    if n.starts_with("nano-browse-") && n.ends_with(".ico") && n != fname {
-                        let _ = fs::remove_file(ent.path());
-                    }
+    let target_dir = match exe_path.parent() {
+        Some(d) if !d.join(".git").exists() => d.to_path_buf(),
+        _ => default_app_data_dir(),
+    };
+    let _ = fs::create_dir_all(&target_dir);
+    let ico_path = target_dir.join(&fname);
+    let need_write = fs::metadata(&ico_path)
+        .map(|m| m.len() != EMBEDDED_APP_ICO.len() as u64)
+        .unwrap_or(true);
+    if !need_write || fs::write(&ico_path, EMBEDDED_APP_ICO).is_ok() {
+        if let Ok(rd) = fs::read_dir(&target_dir) {
+            for ent in rd.flatten() {
+                let n = ent.file_name().to_string_lossy().to_ascii_lowercase();
+                if n.starts_with("nano-browse-") && n.ends_with(".ico") && n != fname {
+                    let _ = fs::remove_file(ent.path());
                 }
             }
-            return format!("{},0", ico_path.display());
         }
+        return format!("{},0", ico_path.display());
     }
     format!("{},0", exe_path.display())
 }
