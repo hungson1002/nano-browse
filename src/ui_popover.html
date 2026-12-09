@@ -73,6 +73,20 @@
       border-radius: 0;
       overflow: hidden;
       background: var(--bg);
+      will-change: transform, opacity;
+    }
+    .panel.is-entering {
+      animation: nbPopIn 140ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes nbPopIn {
+      from { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.98); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    html.theme-anim, html.theme-anim body,
+    html.theme-anim .panel, html.theme-anim .panel-hd, html.theme-anim .panel-ft {
+      transition: background-color 230ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 200ms ease-out,
+                  border-color 210ms ease-out !important;
     }
 
     .panel-hd {
@@ -619,10 +633,26 @@
       if (e.key === 'Escape') send('close_popover');
     });
 
+    let _popThemeAnimTimer = 0;
+    let _popPrevLight = null;
     window.__showPopover = (cfg) => {
       if (!cfg) return;
       const en = cfg.lang === 'en';
-      document.body.classList.toggle('theme-light', cfg.theme === 'light');
+      const lightNow = cfg.theme === 'light';
+      if (_popPrevLight !== null && _popPrevLight !== lightNow) {
+        document.documentElement.classList.add('theme-anim');
+        clearTimeout(_popThemeAnimTimer);
+        _popThemeAnimTimer = setTimeout(() => document.documentElement.classList.remove('theme-anim'), 280);
+      }
+      _popPrevLight = lightNow;
+      document.body.classList.toggle('theme-light', lightNow);
+      const panelRootAnim = document.getElementById('panelRoot');
+      if (panelRootAnim && cfg.mode !== lastOpenMode && cfg.mode !== 'tab_tip') {
+        panelRootAnim.classList.remove('is-entering');
+        void panelRootAnim.offsetWidth;
+        panelRootAnim.classList.add('is-entering');
+        setTimeout(() => panelRootAnim.classList.remove('is-entering'), 160);
+      }
       if (cfg.accent && /^#[0-9a-f]{6}$/i.test(cfg.accent)) {
         document.documentElement.style.setProperty('--accent', cfg.accent);
         document.documentElement.style.setProperty('--accent-soft', cfg.accent);

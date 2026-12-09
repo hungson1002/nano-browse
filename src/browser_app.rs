@@ -2354,6 +2354,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         cws_installing: Option<(String, String, u8)>,
         cached_mem: RefCell<(u64, memory::ProcessMemoryStats)>,
         last_adblock_push_ms: u64,
+        last_layout_geom: (String, String, bool, u32),
     }
 
     impl AppState {
@@ -3438,6 +3439,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
 
         fn sync_live_theme_and_settings(&mut self) {
             let s = self.store.settings();
+            let had_active_panel = self.active_panel_id.is_some();
             if !s.show_web_panels && self.active_panel_id.is_some() {
                 self.active_panel_id = None;
             }
@@ -3446,6 +3448,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     self.active_panel_id = None;
                 }
             }
+            let panel_closed_by_settings = had_active_panel && self.active_panel_id.is_none();
             self.panel_wvs.retain(|k, _| s.web_panels.iter().any(|p| &p.id == k));
             for tab in &mut self.tabs {
                 if !tab.incognito && !s.workspaces.iter().any(|w| w.id == tab.workspace) {
@@ -3457,16 +3460,32 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             }
             let eff_light = self.effective_is_light(&s.theme_mode);
             self.shield_enabled.store(s.shield_enabled, Ordering::Relaxed);
+            self.panel_live_width = (s.web_panel_width as f64).clamp(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH);
+
+            let s_json = serde_json::to_value(&s).unwrap_or_else(|_| json!({}));
+            let live_js = format!(
+                "if(window.__nbApplyLiveSettings){{window.__nbApplyLiveSettings({s_json});}}else if(window.loadState){{window.loadState();}}"
+            );
+
+            // 1. Fire visible surfaces FIRST on the exact same VSync frame (chrome + rail + active tab)
+            self.push_chrome_state();
+            let active_tid = self.tabs.get(self.active_idx).map(|t| t.id.clone());
+            if let Some(ref tid) = active_tid {
+                if let Some(wv) = self.tab_wvs.get(tid) {
+                    let _ = wv.evaluate_script(&live_js);
+                }
+            }
+
+            // 2. Update WebView2 shared profile color scheme ONCE (on chrome_wv) + Win32 frames
             self.window.set_theme(tao_theme_opt(&s.theme_mode));
             self.popover_win.set_theme(tao_theme_opt(&s.theme_mode));
             adblock::apply_win11_popover_frame(self.popover_win.hwnd() as isize, eff_light);
-            adblock::apply_webview_theme(&self.chrome_wv, &s.theme_mode, eff_light, false, false);
-            adblock::apply_webview_theme(&self.rail_wv, &s.theme_mode, eff_light, false, false);
-            adblock::apply_webview_theme(&self.popover_wv, &s.theme_mode, eff_light, false, false);
-            adblock::apply_webview_theme(&self.sidebar_wv, &s.theme_mode, eff_light, false, false);
-            self.panel_live_width = (s.web_panel_width as f64).clamp(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH);
+            adblock::apply_webview_theme(&self.chrome_wv, &s.theme_mode, eff_light, false, false, true);
+            adblock::apply_webview_theme(&self.rail_wv, &s.theme_mode, eff_light, false, false, false);
+            adblock::apply_webview_theme(&self.popover_wv, &s.theme_mode, eff_light, false, false, false);
+            adblock::apply_webview_theme(&self.sidebar_wv, &s.theme_mode, eff_light, false, false, false);
             if let Some(ref pb) = self.panel_bar_wv {
-                adblock::apply_webview_theme(pb, &s.theme_mode, eff_light, false, false);
+                adblock::apply_webview_theme(pb, &s.theme_mode, eff_light, false, false, false);
                 if let Some(ref pid) = self.active_panel_id {
                     if let Some(cfg_p) = s.web_panels.iter().find(|p| &p.id == pid) {
                         let bar_cfg = json!({
@@ -3483,11 +3502,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 }
             }
             for pwv in self.panel_wvs.values() {
-                adblock::apply_webview_theme(pwv, &s.theme_mode, eff_light, false, false);
+                adblock::apply_webview_theme(pwv, &s.theme_mode, eff_light, false, false, false);
             }
             if let Some(ref peek) = self.peek_session {
-                adblock::apply_webview_theme(&peek.bar_wv, &s.theme_mode, eff_light, false, false);
-                adblock::apply_webview_theme(&peek.content_wv, &s.theme_mode, eff_light, false, false);
+                adblock::apply_webview_theme(&peek.bar_wv, &s.theme_mode, eff_light, false, false, false);
+                adblock::apply_webview_theme(&peek.content_wv, &s.theme_mode, eff_light, false, false, false);
                 let bar_cfg = json!({
                     "mode": "peek",
                     "url": peek.url,
@@ -3498,10 +3517,6 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let _ = peek.bar_wv.evaluate_script(&format!("window.__setBar && window.__setBar({bar_cfg});"));
             }
 
-            let s_json = serde_json::to_value(&s).unwrap_or_else(|_| json!({}));
-            let live_js = format!(
-                "if(window.__nbApplyLiveSettings){{window.__nbApplyLiveSettings({s_json});}}else if(window.loadState){{window.loadState();}}"
-            );
             let _ = self.sidebar_wv.evaluate_script(&live_js);
             for pwv in self.panel_wvs.values() {
                 let _ = pwv.evaluate_script(&live_js);
@@ -3511,8 +3526,10 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             }
             for tab in &self.tabs {
                 if let Some(wv) = self.tab_wvs.get(&tab.id) {
-                    adblock::apply_webview_theme(wv, &s.theme_mode, eff_light, tab.incognito, false);
-                    let _ = wv.evaluate_script(&live_js);
+                    adblock::apply_webview_theme(wv, &s.theme_mode, eff_light, tab.incognito, false, false);
+                    if active_tid.as_deref() != Some(tab.id.as_str()) {
+                        let _ = wv.evaluate_script(&live_js);
+                    }
                     if !s.autofill_enabled {
                         let _ = wv.evaluate_script("window.__nb_creds = [];");
                     }
@@ -3529,9 +3546,17 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 }
                 _ => {}
             }
-            self.sync_visibility_and_bounds();
+            let cur_geom = (
+                s.layout_mode.clone(),
+                s.toolbar_density.clone(),
+                s.show_bookmarks_bar,
+                s.web_panel_width,
+            );
+            if cur_geom != self.last_layout_geom || panel_closed_by_settings {
+                self.last_layout_geom = cur_geom;
+                self.sync_visibility_and_bounds();
+            }
             self.push_prefs_to_wv();
-            self.push_chrome_state();
         }
 
         fn open_editor_with_capture(&self, b64: &str, width: u32, height: u32, mode: &str) {
@@ -6268,6 +6293,12 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         cws_installing: None,
         cached_mem: RefCell::new((storage::now_epoch_ms(), memory::read_process_memory())),
         last_adblock_push_ms: 0,
+        last_layout_geom: (
+            boot_settings.layout_mode.clone(),
+            boot_settings.toolbar_density.clone(),
+            boot_settings.show_bookmarks_bar,
+            boot_settings.web_panel_width,
+        ),
     });
 
     if let Some(ref mut st) = state {

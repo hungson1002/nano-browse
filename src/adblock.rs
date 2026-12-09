@@ -2816,6 +2816,7 @@ pub fn apply_webview_theme(
     effective_light: bool,
     incognito: bool,
     transparent: bool,
+    sync_shared_profile: bool,
 ) {
     let scheme = if incognito || theme_mode == "dark" {
         COREWEBVIEW2_PREFERRED_COLOR_SCHEME_DARK
@@ -2857,7 +2858,7 @@ pub fn apply_webview_theme(
         if let Ok(ctrl2) = wv.controller().cast::<ICoreWebView2Controller2>() {
             let _ = ctrl2.SetDefaultBackgroundColor(bg);
         }
-        if !incognito {
+        if sync_shared_profile && !incognito {
             if let Ok(wv13) = wv.webview().cast::<ICoreWebView2_13>() {
                 if let Ok(profile) = wv13.Profile() {
                     let _ = profile.SetPreferredColorScheme(scheme);

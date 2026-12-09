@@ -89,168 +89,98 @@
     .num { font-variant-numeric: tabular-nums; }
     .mono { font-family: "JetBrains Mono", Consolas, monospace; font-variant-numeric: tabular-nums; }
 
-    /* Seamless Atmospheric Preset & Wallpaper Layer (outer edges fade cleanly to --air-canvas) */
-    .wp-layer { position: fixed; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
-    .wp-layer::before {
-      content: "";
+    /* Full-Viewport Rounded Spatial Wallpaper Stage (100% edge-to-edge 4K scenic art, zero outer seam) */
+    .wp-layer {
+      position: fixed;
+      inset: 2px 10px 10px 2px;
+      border-radius: 18px;
+      border: 1px solid var(--glass-border);
+      z-index: 0;
+      overflow: hidden;
+      pointer-events: none;
+      background: var(--air-canvas);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      transition: border-color 230ms ease-out, border-radius 220ms ease-out;
+    }
+    body.is-minimal-wp .wp-layer {
+      inset: 0;
+      border-radius: 0;
+      border-color: transparent;
+      box-shadow: none;
+    }
+    .wp-stage-inner {
+      position: absolute;
+      inset: 0;
+      z-index: 0;
+      filter: blur(calc(var(--wp-blur) * 1.25)) brightness(calc(1.14 - var(--wp-dim) * 0.80)) saturate(calc(1.14 - var(--wp-dim) * 0.28));
+      will-change: filter, transform;
+      transform: translateZ(0);
+    }
+    body.has-wp-blur .wp-stage-inner {
+      transform: scale(1.06) translateZ(0);
+    }
+    .wp-preset, .wp-media { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+    .wp-scene {
+      position: absolute;
+      inset: 0;
+      background-size: cover;
+      background-position: center;
+      background-repeat: no-repeat;
+      opacity: 0;
+      will-change: opacity;
+      transition: opacity 280ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .wp-scene.active { opacity: 1; }
+    .wp-accent-grade {
       position: absolute;
       inset: 0;
       z-index: 1;
       pointer-events: none;
-      background: radial-gradient(420px 210px at 50% 42%, color-mix(in srgb, var(--user-accent) 16%, transparent) 0%, transparent 74%);
+      background:
+        radial-gradient(84% 72% at 50% 34%, color-mix(in srgb, var(--user-accent) 26%, transparent) 0%, transparent 78%),
+        linear-gradient(180deg, color-mix(in srgb, var(--user-accent) 12%, transparent) 0%, transparent 55%, color-mix(in srgb, var(--user-accent) 10%, transparent) 100%);
+      transition: opacity 220ms ease-out;
     }
-    .wp-preset, .wp-media { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
-    .wp-preset::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      opacity: 1;
-    }
-    .wp-media { filter: blur(calc(var(--wp-blur) * 1.25)); }
-    body.has-wp-blur .wp-preset { filter: blur(calc(var(--wp-blur) * 1.35)); transform: scale(1.06); }
-    body.has-wp-blur .wp-media { filter: blur(calc(var(--wp-blur) * 1.25)); transform: scale(1.05); }
+    body.is-minimal-wp .wp-accent-grade { opacity: 0.14; }
 
-    /* Rich Multi-Aurora Presets (Dark — outer edges blend smoothly into #121a1e) */
-    .wp-preset.preset-obsidian {
-      background:
-        radial-gradient(54% 48% at 44% 38%, rgba(56, 189, 248, 0.30) 0%, rgba(18, 26, 30, 0) 74%),
-        radial-gradient(46% 42% at 62% 52%, rgba(165, 243, 252, 0.16) 0%, rgba(18, 26, 30, 0) 72%),
-        var(--air-canvas);
-    }
-    .wp-preset.preset-obsidian::before {
-      background:
-        radial-gradient(240px 240px at 36% 36%, rgba(125, 211, 252, 0.22) 0%, transparent 66%),
-        radial-gradient(200px 200px at 66% 52%, rgba(186, 230, 253, 0.14) 0%, transparent 64%);
-    }
-    .wp-preset.preset-midnight {
-      background:
-        radial-gradient(56% 50% at 44% 36%, rgba(37, 99, 235, 0.50) 0%, rgba(18, 26, 30, 0) 76%),
-        radial-gradient(50% 46% at 64% 54%, rgba(99, 102, 241, 0.38) 0%, rgba(18, 26, 30, 0) 74%),
-        radial-gradient(40% 34% at 50% 20%, rgba(56, 189, 248, 0.20) 0%, rgba(18, 26, 30, 0) 70%),
-        var(--air-canvas);
-    }
-    .wp-preset.preset-midnight::before {
-      background:
-        radial-gradient(220px 220px at 38% 34%, rgba(96, 165, 250, 0.30) 0%, transparent 64%),
-        radial-gradient(240px 200px at 66% 56%, rgba(129, 140, 248, 0.26) 0%, transparent 64%);
-    }
-    .wp-preset.preset-aurora {
-      background:
-        radial-gradient(54% 48% at 36% 38%, rgba(16, 185, 129, 0.48) 0%, rgba(18, 26, 30, 0) 75%),
-        radial-gradient(54% 48% at 66% 46%, rgba(56, 189, 248, 0.40) 0%, rgba(18, 26, 30, 0) 75%),
-        radial-gradient(44% 38% at 52% 24%, rgba(139, 92, 246, 0.26) 0%, rgba(18, 26, 30, 0) 72%),
-        var(--air-canvas);
-    }
-    .wp-preset.preset-aurora::before {
-      background:
-        radial-gradient(230px 210px at 34% 38%, rgba(52, 211, 153, 0.32) 0%, transparent 62%),
-        radial-gradient(230px 210px at 68% 46%, rgba(56, 189, 248, 0.28) 0%, transparent 62%);
-    }
-    .wp-preset.preset-ember {
-      background:
-        radial-gradient(54% 48% at 40% 38%, rgba(249, 115, 22, 0.48) 0%, rgba(18, 26, 30, 0) 75%),
-        radial-gradient(52% 46% at 64% 50%, rgba(244, 63, 94, 0.38) 0%, rgba(18, 26, 30, 0) 75%),
-        radial-gradient(40% 34% at 50% 26%, rgba(250, 204, 21, 0.22) 0%, rgba(18, 26, 30, 0) 70%),
-        var(--air-canvas);
-    }
-    .wp-preset.preset-ember::before {
-      background:
-        radial-gradient(220px 220px at 38% 38%, rgba(251, 146, 60, 0.34) 0%, transparent 62%),
-        radial-gradient(220px 200px at 65% 50%, rgba(251, 113, 133, 0.28) 0%, transparent 62%);
-    }
-    .wp-preset.preset-forest {
-      background:
-        radial-gradient(56% 50% at 42% 40%, rgba(5, 150, 105, 0.50) 0%, rgba(18, 26, 30, 0) 76%),
-        radial-gradient(48% 44% at 64% 52%, rgba(52, 211, 153, 0.32) 0%, rgba(18, 26, 30, 0) 74%),
-        radial-gradient(40% 34% at 48% 24%, rgba(132, 204, 22, 0.18) 0%, rgba(18, 26, 30, 0) 70%),
-        var(--air-canvas);
-    }
-    .wp-preset.preset-forest::before {
-      background:
-        radial-gradient(230px 220px at 40% 40%, rgba(16, 185, 129, 0.32) 0%, transparent 62%),
-        radial-gradient(210px 190px at 64% 52%, rgba(110, 231, 183, 0.22) 0%, transparent 62%);
-    }
-    .wp-preset.preset-cyber {
-      background:
-        radial-gradient(54% 48% at 38% 38%, rgba(139, 92, 246, 0.50) 0%, rgba(18, 26, 30, 0) 76%),
-        radial-gradient(52% 46% at 64% 48%, rgba(236, 72, 153, 0.40) 0%, rgba(18, 26, 30, 0) 75%),
-        radial-gradient(40% 34% at 52% 24%, rgba(56, 189, 248, 0.22) 0%, rgba(18, 26, 30, 0) 70%),
-        var(--air-canvas);
-    }
-    .wp-preset.preset-cyber::before {
-      background:
-        radial-gradient(230px 210px at 38% 38%, rgba(167, 139, 250, 0.32) 0%, transparent 62%),
-        radial-gradient(220px 200px at 65% 48%, rgba(244, 114, 182, 0.28) 0%, transparent 62%);
-    }
-    .wp-preset.preset-minimal { background: var(--air-canvas); }
-    .wp-preset.preset-minimal::before { opacity: 0; }
-
-    /* Vivid Pastel Atmospheric Presets (Light — outer edges blend smoothly into #e5edee, preserving high ink contrast) */
-    html[data-theme="light"] .wp-preset.preset-obsidian {
-      background:
-        radial-gradient(54% 48% at 46% 40%, rgba(255, 255, 255, 0.85) 0%, rgba(229, 237, 238, 0) 74%),
-        radial-gradient(46% 42% at 62% 52%, rgba(56, 189, 248, 0.16) 0%, rgba(229, 237, 238, 0) 72%),
-        var(--air-canvas);
-    }
-    html[data-theme="light"] .wp-preset.preset-midnight {
-      background:
-        radial-gradient(56% 50% at 44% 38%, rgba(59, 130, 246, 0.26) 0%, rgba(229, 237, 238, 0) 76%),
-        radial-gradient(50% 46% at 64% 52%, rgba(99, 102, 241, 0.22) 0%, rgba(229, 237, 238, 0) 74%),
-        var(--air-canvas);
-    }
-    html[data-theme="light"] .wp-preset.preset-aurora {
-      background:
-        radial-gradient(54% 48% at 36% 38%, rgba(16, 185, 129, 0.26) 0%, rgba(229, 237, 238, 0) 75%),
-        radial-gradient(54% 48% at 66% 46%, rgba(56, 189, 248, 0.24) 0%, rgba(229, 237, 238, 0) 75%),
-        radial-gradient(44% 36% at 50% 24%, rgba(167, 139, 250, 0.16) 0%, rgba(229, 237, 238, 0) 70%),
-        var(--air-canvas);
-    }
-    html[data-theme="light"] .wp-preset.preset-ember {
-      background:
-        radial-gradient(54% 48% at 40% 38%, rgba(249, 115, 22, 0.25) 0%, rgba(229, 237, 238, 0) 75%),
-        radial-gradient(52% 46% at 64% 50%, rgba(244, 63, 94, 0.20) 0%, rgba(229, 237, 238, 0) 75%),
-        var(--air-canvas);
-    }
-    html[data-theme="light"] .wp-preset.preset-forest {
-      background:
-        radial-gradient(56% 50% at 42% 40%, rgba(16, 185, 129, 0.26) 0%, rgba(229, 237, 238, 0) 76%),
-        radial-gradient(48% 44% at 64% 52%, rgba(132, 204, 22, 0.18) 0%, rgba(229, 237, 238, 0) 74%),
-        var(--air-canvas);
-    }
-    html[data-theme="light"] .wp-preset.preset-cyber {
-      background:
-        radial-gradient(54% 48% at 38% 38%, rgba(139, 92, 246, 0.25) 0%, rgba(229, 237, 238, 0) 76%),
-        radial-gradient(52% 46% at 64% 48%, rgba(236, 72, 153, 0.21) 0%, rgba(229, 237, 238, 0) 75%),
-        var(--air-canvas);
-    }
-    html[data-theme="light"] .wp-preset.preset-minimal { background: var(--air-canvas); }
-    html[data-theme="light"] .wp-preset::before { opacity: 0.55; }
-
-    /* Universal Scrim — Works LIVE on BOTH Presets AND Custom Image/Video */
+    /* Universal Scrim (works LIVE on ALL presets AND custom image/video) */
     .wp-scrim {
       position: absolute;
       inset: 0;
       z-index: 2;
       pointer-events: none;
-      background: rgba(3, 6, 9, calc(var(--wp-dim) * 0.94));
+      background: rgba(3, 6, 10, calc(var(--wp-dim) * 0.86));
       opacity: 1;
     }
     html[data-theme="light"] .wp-scrim {
-      background: rgba(15, 23, 28, calc(var(--wp-dim) * 0.56));
+      background: rgba(15, 23, 28, calc(var(--wp-dim) * 0.62));
     }
     html[data-theme="light"] body.has-custom-wp .wp-scrim {
       background: rgba(229, 237, 238, calc(var(--wp-dim) * 0.68));
     }
-    body.has-custom-wp {
-      --glass-bg: rgba(18, 26, 30, 0.86);
-      --glass-bg-strong: rgba(22, 32, 38, 0.92);
-      --glass-bg-hover: rgba(28, 40, 48, 0.96);
+    body.has-custom-wp,
+    body.has-scenic-wp {
+      --glass-bg: rgba(14, 22, 28, 0.78);
+      --glass-bg-strong: rgba(16, 25, 32, 0.86);
+      --glass-bg-hover: rgba(22, 34, 43, 0.94);
     }
-    html[data-theme="light"] body.has-custom-wp {
-      --glass-bg: rgba(255, 255, 255, 0.88);
-      --glass-bg-strong: rgba(255, 255, 255, 0.94);
+    html[data-theme="light"] body.has-custom-wp,
+    html[data-theme="light"] body.has-scenic-wp {
+      --glass-bg: rgba(255, 255, 255, 0.84);
+      --glass-bg-strong: rgba(255, 255, 255, 0.92);
       --glass-bg-hover: #ffffff;
+    }
+
+    /* Synchronized 230ms Theme Crossfade (zero overhead outside theme toggle) */
+    html.theme-anim, html.theme-anim body,
+    html.theme-anim .air-search, html.theme-anim .air-greet,
+    html.theme-anim .orb, html.theme-anim .orb-lbl,
+    html.theme-anim .recent-chip, html.theme-anim .recent-hd,
+    html.theme-anim .nt-cust-btn, html.theme-anim .cust-drawer {
+      transition: background-color 230ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 200ms ease-out,
+                  border-color 210ms ease-out,
+                  box-shadow 230ms ease-out !important;
     }
 
     /* Centered Opera Air Stage (Pure Mẫu 9 Composition) */
@@ -294,13 +224,15 @@
       line-height: 1.4;
       transition: background-color 160ms ease-out, padding 160ms ease-out;
     }
-    body.has-custom-wp .air-greet {
+    body.has-custom-wp .air-greet,
+    body.has-scenic-wp .air-greet {
       padding: 6px 16px;
       border-radius: 999px;
-      background: var(--glass-bg-strong);
-      border: 1px solid var(--glass-border);
+      background: color-mix(in srgb, var(--user-accent) 11%, var(--glass-bg-strong));
+      border: 1px solid color-mix(in srgb, var(--user-accent) 34%, var(--glass-border));
       color: var(--ink);
-      backdrop-filter: blur(20px);
+      backdrop-filter: blur(var(--glass-frost));
+      -webkit-backdrop-filter: blur(var(--glass-frost));
     }
 
     /* Floating Frosted-Glass Pill Search Bar */
@@ -314,24 +246,24 @@
       height: 54px;
       border-radius: 999px;
       padding: 0 10px 0 20px;
-      background: var(--glass-bg-strong);
+      background: color-mix(in srgb, var(--user-accent) 13%, var(--glass-bg-strong));
       backdrop-filter: blur(var(--glass-frost));
       -webkit-backdrop-filter: blur(var(--glass-frost));
-      border: 1px solid color-mix(in srgb, var(--user-accent) 30%, var(--glass-border));
-      box-shadow: var(--search-shadow);
+      border: 1.5px solid color-mix(in srgb, var(--user-accent) 52%, var(--glass-border-strong));
+      box-shadow: 0 16px 40px -10px color-mix(in srgb, var(--user-accent) 26%, rgba(0, 0, 0, 0.48)), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       display: flex;
       align-items: center;
       gap: 12px;
-      transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out, box-shadow 140ms ease-out, transform 140ms ease-out;
     }
     .air-search:hover {
-      background: var(--glass-bg-hover);
-      border-color: color-mix(in srgb, var(--user-accent) 56%, var(--glass-border-strong));
+      background: color-mix(in srgb, var(--user-accent) 16%, var(--glass-bg-hover));
+      border-color: color-mix(in srgb, var(--user-accent) 72%, var(--glass-border-strong));
     }
     .air-search:focus-within {
-      background: var(--glass-bg-hover);
-      border-color: color-mix(in srgb, var(--user-accent) 72%, var(--glass-border-strong));
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--user-accent) 24%, transparent), var(--search-shadow);
+      background: color-mix(in srgb, var(--user-accent) 18%, var(--glass-bg-hover));
+      border-color: var(--user-accent);
+      box-shadow: 0 0 0 3.5px color-mix(in srgb, var(--user-accent) 28%, transparent), 0 18px 44px -10px color-mix(in srgb, var(--user-accent) 34%, rgba(0, 0, 0, 0.52));
     }
     .search-ico {
       color: var(--user-accent);
@@ -364,19 +296,19 @@
       height: 36px;
       min-height: 36px;
       padding: 0 11px 0 12px;
-      border: 1px solid var(--border);
+      border: 1px solid color-mix(in srgb, var(--user-accent) 40%, var(--border));
       border-radius: 999px;
-      background: var(--glass-bg);
-      color: var(--ink-sec);
+      background: color-mix(in srgb, var(--user-accent) 16%, var(--glass-bg));
+      color: var(--ink);
       font-family: inherit;
       font-size: 12.5px;
-      font-weight: 500;
+      font-weight: 550;
       cursor: pointer;
       display: inline-flex;
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
-      transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out;
+      transition: background-color 130ms ease-out, color 130ms ease-out, border-color 130ms ease-out;
     }
     .eng-btn:hover, .eng-btn[aria-expanded="true"] {
       background: var(--hover);
@@ -405,6 +337,12 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      transform-origin: top right;
+      animation: nbMenuPop 140ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @keyframes nbMenuPop {
+      from { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.96); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     .eng-opt {
       width: 100%;
@@ -465,6 +403,12 @@
       display: flex;
       flex-direction: column;
       gap: 2px;
+      transform-origin: top right;
+      animation: nbMenuPop 140ms cubic-bezier(0.2, 0, 0, 1) both;
+    }
+    @keyframes nbMenuPop {
+      from { opacity: 0; transform: translate3d(0, -5px, 0) scale(0.96); }
+      to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
     }
     .sug-item {
       width: 100%;
@@ -534,7 +478,7 @@
       flex-direction: column;
       align-items: center;
       gap: 8px;
-      width: 68px;
+      width: 78px;
     }
     .orb-link {
       display: flex;
@@ -553,23 +497,23 @@
       width: 54px;
       height: 54px;
       border-radius: 50%;
-      background: var(--glass-bg);
+      background: color-mix(in srgb, var(--user-accent) 10%, var(--glass-bg));
       backdrop-filter: blur(var(--glass-frost));
       -webkit-backdrop-filter: blur(var(--glass-frost));
-      border: 1px solid var(--glass-border);
+      border: 1px solid color-mix(in srgb, var(--user-accent) 34%, var(--glass-border));
       box-shadow: var(--orb-shadow);
       display: flex;
       align-items: center;
       justify-content: center;
-      color: var(--ink-sec);
-      transition: background-color 130ms ease-out, border-color 130ms ease-out, transform 140ms cubic-bezier(0.2, 0, 0, 1), box-shadow 140ms ease-out;
+      color: var(--ink);
+      transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 140ms ease-out;
     }
     .orb-link:hover .orb {
-      background: var(--glass-bg-hover);
-      border-color: color-mix(in srgb, var(--user-accent) 60%, var(--glass-border-strong));
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--user-accent) 18%, transparent), var(--orb-shadow);
+      background: color-mix(in srgb, var(--user-accent) 20%, var(--glass-bg-hover));
+      border-color: var(--user-accent);
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--user-accent) 24%, transparent), var(--orb-shadow);
       color: var(--ink);
-      transform: translateY(-2px);
+      transform: translateY(-3px) scale(1.04);
     }
     .orb-link:active .orb svg,
     .orb-link:active .orb img,
@@ -581,16 +525,18 @@
       font-weight: 500;
       color: var(--ink-sec);
       text-align: center;
-      max-width: 72px;
+      max-width: 84px;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;
       line-height: 1.3;
     }
-    body.has-custom-wp .orb-lbl {
-      padding: 2px 8px;
+    body.has-custom-wp .orb-lbl,
+    body.has-scenic-wp .orb-lbl {
+      padding: 2px 9px;
       border-radius: 999px;
       background: var(--glass-bg-strong);
+      border: 1px solid var(--glass-border);
       color: var(--ink);
     }
 
@@ -630,6 +576,7 @@
       flex-wrap: wrap;
       gap: 8px;
       align-items: center;
+      animation: nbMenuPop 150ms cubic-bezier(0.2, 0, 0, 1) both;
     }
     .quick-add input {
       flex: 1 1 130px;
@@ -671,11 +618,13 @@
       letter-spacing: 0.03em;
       color: var(--ink-muted);
     }
-    body.has-custom-wp .recent-hd {
+    body.has-custom-wp .recent-hd,
+    body.has-scenic-wp .recent-hd {
       padding: 2px 10px;
       border-radius: 999px;
       background: var(--glass-bg-strong);
-      color: var(--ink-sec);
+      border: 1px solid var(--glass-border);
+      color: var(--ink);
     }
     .recent-row {
       display: flex;
@@ -732,11 +681,11 @@
       min-height: 36px;
       padding: 0 14px;
       border-radius: 999px;
-      background: var(--glass-bg-strong);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      border: 1px solid var(--glass-border-strong);
-      box-shadow: var(--orb-shadow);
+      background: color-mix(in srgb, var(--user-accent) 18%, var(--glass-bg-strong));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid color-mix(in srgb, var(--user-accent) 52%, var(--glass-border-strong));
+      box-shadow: 0 10px 26px -6px color-mix(in srgb, var(--user-accent) 26%, rgba(0, 0, 0, 0.44));
       color: var(--ink);
       font-family: var(--font-ui);
       font-size: 13px;
@@ -745,17 +694,17 @@
       display: inline-flex;
       align-items: center;
       gap: 7px;
-      transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease-out;
+      transition: background-color 140ms ease-out, border-color 140ms ease-out, transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 150ms ease-out;
     }
     .nt-cust-btn svg { color: var(--user-accent); }
     .nt-cust-btn:hover, .nt-cust-btn[aria-expanded="true"] {
-      background: var(--glass-bg-hover);
-      border-color: color-mix(in srgb, var(--user-accent) 62%, var(--glass-border-strong));
-      transform: translateY(-1px);
+      background: color-mix(in srgb, var(--user-accent) 26%, var(--glass-bg-hover));
+      border-color: var(--user-accent);
+      transform: translateY(-2px);
     }
-    .nt-cust-btn:active { transform: translateY(0) scale(0.97); }
+    .nt-cust-btn:active { transform: translateY(0) scale(0.96); }
 
-    /* Slide-Over Home Customizer Drawer (GPU-composited, zero heavy backdrop re-blur lag) */
+    /* Slide-Over Home Customizer Drawer (GPU-composited open AND close) */
     .cust-drawer {
       position: fixed;
       top: 12px;
@@ -771,11 +720,19 @@
       flex-direction: column;
       overflow: hidden;
       will-change: transform, opacity;
-      animation: nbDrawerIn 150ms cubic-bezier(0.2, 0, 0, 1) both;
+      animation: nbDrawerIn 165ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .cust-drawer.is-closing {
+      animation: nbDrawerOut 135ms cubic-bezier(0.4, 0, 1, 1) both;
+      pointer-events: none;
     }
     @keyframes nbDrawerIn {
-      from { opacity: 0; transform: translate3d(16px, 0, 0) scale(0.99); }
+      from { opacity: 0; transform: translate3d(20px, 0, 0) scale(0.985); }
       to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes nbDrawerOut {
+      from { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+      to { opacity: 0; transform: translate3d(20px, 0, 0) scale(0.985); }
     }
     .cust-hd {
       display: flex;
@@ -1100,10 +1057,11 @@
       border-radius: 50%;
       background: #ffffff;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
-      transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
+      transition: transform 185ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .cust-switch input:checked + .cust-track {
-      background: var(--user-accent);
+      background: #10b981;
+      box-shadow: 0 0 10px -2px rgba(16, 185, 129, 0.45);
     }
     .cust-switch input:checked + .cust-track::after {
       transform: translateX(16px);
@@ -1183,9 +1141,15 @@
 </head>
 <body>
   <div class="wp-layer" aria-hidden="true">
-    <div class="wp-preset preset-obsidian" id="wpPreset"></div>
-    <img class="wp-media" id="wpImg" width="1920" height="1080" alt="" hidden />
-    <video class="wp-media" id="wpVideo" muted loop playsinline preload="metadata" hidden></video>
+    <div class="wp-stage-inner" id="wpStageInner">
+      <div class="wp-preset preset-obsidian" id="wpPreset">
+        <div class="wp-scene active" id="wpSceneA"></div>
+        <div class="wp-scene" id="wpSceneB"></div>
+      </div>
+      <img class="wp-media" id="wpImg" width="1920" height="1080" alt="" hidden />
+      <video class="wp-media" id="wpVideo" muted loop playsinline preload="metadata" hidden></video>
+    </div>
+    <div class="wp-accent-grade" id="wpAccentGrade"></div>
     <div class="wp-scrim" id="wpScrim"></div>
   </div>
 
@@ -1441,6 +1405,74 @@
     updateClock();
     setInterval(updateClock, 15000);
 
+    const SCENIC_CACHE = new Map();
+    let activeSceneSlot = 'A';
+    let lastSceneKey = '';
+    let sceneBooted = false;
+
+    function buildScenicPresetDataUri(preset, light) {
+      const key = `${preset}|${light ? 'l' : 'd'}`;
+      if (SCENIC_CACHE.has(key)) return SCENIC_CACHE.get(key);
+      if (preset === 'minimal') {
+        SCENIC_CACHE.set(key, 'none');
+        return 'none';
+      }
+      let svg = '';
+      if (preset === 'obsidian') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9ad0e6"/><stop offset="48%" stop-color="#d2ecf5"/><stop offset="100%" stop-color="#edf6f9"/></linearGradient><radialGradient id="g" cx="50%" cy="36%" r="52%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#g)"/><circle cx="1180" cy="210" r="78" fill="#ffffff" fill-opacity="0.72"/><path d="M0 640 L210 470 L430 565 L700 410 L980 540 L1260 430 L1600 590 L1600 900 L0 900 Z" fill="#9cc2d4" fill-opacity="0.58"/><path d="M0 715 L290 555 L560 645 L890 495 L1190 615 L1450 530 L1600 620 L1600 900 L0 900 Z" fill="#6b9eb5" fill-opacity="0.52"/><path d="M0 790 L380 675 L760 740 L1180 645 L1600 730 L1600 900 L0 900 Z" fill="#467a94" fill-opacity="0.45"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#050d15"/><stop offset="52%" stop-color="#0d2636"/><stop offset="100%" stop-color="#14445a"/></linearGradient><radialGradient id="g" cx="52%" cy="44%" r="56%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42"/><stop offset="55%" stop-color="#0284c7" stop-opacity="0.16"/><stop offset="100%" stop-color="#050d15" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#g)"/><g fill="#e0f2fe"><circle cx="180" cy="110" r="2.2" opacity="0.85"/><circle cx="340" cy="180" r="1.6" opacity="0.6"/><circle cx="510" cy="92" r="2.5" opacity="0.9"/><circle cx="720" cy="145" r="1.8" opacity="0.7"/><circle cx="960" cy="86" r="2.2" opacity="0.85"/><circle cx="1140" cy="165" r="1.5" opacity="0.65"/><circle cx="1360" cy="112" r="2.4" opacity="0.9"/><circle cx="1480" cy="210" r="1.7" opacity="0.6"/><circle cx="260" cy="260" r="1.4" opacity="0.55"/><circle cx="1270" cy="245" r="1.8" opacity="0.7"/></g><path d="M0 620 L220 450 L450 560 L720 390 L990 520 L1270 400 L1600 570 L1600 900 L0 900 Z" fill="#0d293a"/><path d="M0 700 L300 540 L580 640 L890 480 L1180 610 L1440 515 L1600 610 L1600 900 L0 900 Z" fill="#081c28"/><path d="M0 785 L390 660 L770 735 L1170 630 L1600 725 L1600 900 L0 900 Z" fill="#051119"/></svg>`;
+      } else if (preset === 'aurora') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8de6d0"/><stop offset="46%" stop-color="#a8dbf7"/><stop offset="100%" stop-color="#d5c6fb"/></linearGradient><linearGradient id="r1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10b981" stop-opacity="0.52"/><stop offset="50%" stop-color="#06b6d4" stop-opacity="0.46"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.44"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><path d="M-80 390 C280 140 580 510 960 220 C1220 30 1420 260 1680 140 L1680 420 C1380 560 1120 340 820 520 C480 710 220 420 -80 600 Z" fill="url(#r1)"/><path d="M0 675 L260 520 L540 620 L840 480 L1160 600 L1440 500 L1600 610 L1600 900 L0 900 Z" fill="#5da6a0" fill-opacity="0.50"/><path d="M0 765 L350 640 L740 725 L1140 625 L1600 730 L1600 900 L0 900 Z" fill="#3a7d84" fill-opacity="0.48"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#041225"/><stop offset="52%" stop-color="#092d3b"/><stop offset="100%" stop-color="#0e4f52"/></linearGradient><linearGradient id="r1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10b981" stop-opacity="0.90"/><stop offset="48%" stop-color="#22d3ee" stop-opacity="0.82"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.78"/></linearGradient><linearGradient id="r2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity="0.66"/><stop offset="55%" stop-color="#38bdf8" stop-opacity="0.58"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0.54"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><g fill="#ecfeff"><circle cx="140" cy="95" r="2.6" opacity="0.95"/><circle cx="240" cy="175" r="2.0" opacity="0.85"/><circle cx="310" cy="120" r="2.2" opacity="0.8"/><circle cx="520" cy="70" r="2.8" opacity="0.95"/><circle cx="780" cy="115" r="2.1" opacity="0.85"/><circle cx="1040" cy="65" r="2.6" opacity="0.95"/><circle cx="1290" cy="130" r="2.2" opacity="0.85"/><circle cx="1460" cy="90" r="2.8" opacity="0.95"/><circle cx="1370" cy="215" r="1.9" opacity="0.75"/></g><path d="M-100 340 C220 40 540 430 920 120 C1200 -60 1420 180 1700 40 L1700 290 C1380 460 1120 220 800 440 C460 650 200 300 -100 520 Z" fill="url(#r1)"/><path d="M-80 220 C340 480 660 90 1080 330 C1320 460 1480 270 1680 200 L1680 450 C1420 550 1160 420 840 550 C480 680 220 460 -80 440 Z" fill="url(#r2)"/><path d="M0 660 L240 495 L520 605 L820 455 L1140 580 L1430 480 L1600 590 L1600 900 L0 900 Z" fill="#062834" stroke="#5eead4" stroke-opacity="0.32" stroke-width="2.2"/><path d="M0 755 L340 620 L730 710 L1130 605 L1600 715 L1600 900 L0 900 Z" fill="#041922" stroke="#22d3ee" stroke-opacity="0.22" stroke-width="1.8"/></svg>`;
+      } else if (preset === 'midnight') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8ab4f8"/><stop offset="50%" stop-color="#b4c6fc"/><stop offset="100%" stop-color="#e0e7ff"/></linearGradient><radialGradient id="pl" cx="72%" cy="32%" r="36%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="55%" stop-color="#60a5fa" stop-opacity="0.45"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#pl)"/><circle cx="1160" cy="270" r="175" fill="#3b82f6" fill-opacity="0.22"/><circle cx="1160" cy="270" r="135" fill="#eff6ff" fill-opacity="0.58"/><path d="M0 680 Q440 520 880 630 T1600 590 L1600 900 L0 900 Z" fill="#6366f1" fill-opacity="0.30"/><path d="M0 770 Q520 650 1040 735 T1600 700 L1600 900 L0 900 Z" fill="#3730a3" fill-opacity="0.34"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#04081a"/><stop offset="48%" stop-color="#0f2359"/><stop offset="100%" stop-color="#1e1b52"/></linearGradient><radialGradient id="pl" cx="74%" cy="30%" r="40%"><stop offset="0%" stop-color="#60a5fa" stop-opacity="0.68"/><stop offset="48%" stop-color="#4f46e5" stop-opacity="0.30"/><stop offset="100%" stop-color="#04081a" stop-opacity="0"/></radialGradient><linearGradient id="orb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="52%" stop-color="#2563eb"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#pl)"/><g fill="#dbeafe"><circle cx="160" cy="130" r="2.6"/><circle cx="290" cy="240" r="1.7" opacity="0.7"/><circle cx="460" cy="100" r="2.3"/><circle cx="620" cy="190" r="1.9" opacity="0.8"/><circle cx="840" cy="85" r="2.5"/><circle cx="1440" cy="140" r="2.4"/><circle cx="1510" cy="310" r="1.8" opacity="0.7"/><circle cx="210" cy="420" r="1.6" opacity="0.65"/></g><circle cx="1180" cy="270" r="165" fill="url(#orb)"/><path d="M920 350 Q1180 190 1440 240" fill="none" stroke="#bfdbfe" stroke-opacity="0.52" stroke-width="5"/><path d="M0 660 Q440 500 880 615 T1600 570 L1600 900 L0 900 Z" fill="#101c45"/><path d="M0 760 Q520 640 1040 730 T1600 695 L1600 900 L0 900 Z" fill="#070e26"/></svg>`;
+      } else if (preset === 'ember') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e8b"/><stop offset="48%" stop-color="#fed7aa"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient><radialGradient id="sun" cx="50%" cy="46%" r="36%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="45%" stop-color="#fb923c" stop-opacity="0.45"/><stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#sun)"/><circle cx="800" cy="410" r="155" fill="#fff7ed" fill-opacity="0.78"/><path d="M0 630 Q360 490 780 570 T1600 530 L1600 900 L0 900 Z" fill="#e16b5c" fill-opacity="0.46"/><path d="M0 720 Q460 595 940 675 T1600 635 L1600 900 L0 900 Z" fill="#be3d4a" fill-opacity="0.48"/><path d="M0 805 Q520 715 1080 785 T1600 745 L1600 900 L0 900 Z" fill="#881337" fill-opacity="0.44"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#19070e"/><stop offset="42%" stop-color="#5d1626"/><stop offset="76%" stop-color="#b93c1c"/><stop offset="100%" stop-color="#ea580c"/></linearGradient><radialGradient id="sun" cx="50%" cy="48%" r="44%"><stop offset="0%" stop-color="#fef08a" stop-opacity="0.94"/><stop offset="32%" stop-color="#fb923c" stop-opacity="0.64"/><stop offset="70%" stop-color="#f43f5e" stop-opacity="0.24"/><stop offset="100%" stop-color="#19070e" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#sun)"/><g fill="#fef3c7"><circle cx="180" cy="110" r="2.8" opacity="0.9"/><circle cx="320" cy="190" r="2.2" opacity="0.8"/><circle cx="490" cy="95" r="2.6" opacity="0.9"/><circle cx="660" cy="165" r="2.1" opacity="0.8"/><circle cx="940" cy="105" r="2.6" opacity="0.9"/><circle cx="1140" cy="175" r="2.3" opacity="0.85"/><circle cx="1320" cy="115" r="2.8" opacity="0.9"/><circle cx="1460" cy="210" r="2.2" opacity="0.8"/></g><circle cx="800" cy="435" r="158" fill="#fde047" fill-opacity="0.90"/><circle cx="800" cy="435" r="215" fill="none" stroke="#fed7aa" stroke-opacity="0.46" stroke-width="3.5"/><path d="M0 615 L230 485 L440 570 L680 465 L930 565 L1210 475 L1440 555 L1600 505 L1600 900 L0 900 Z" fill="#6b1a25" stroke="#fdba74" stroke-opacity="0.48" stroke-width="2.6"/><path d="M0 705 L310 585 L590 665 L910 570 L1240 655 L1490 595 L1600 635 L1600 900 L0 900 Z" fill="#3f0e1a" stroke="#fb923c" stroke-opacity="0.34" stroke-width="2.2"/><path d="M0 795 L410 705 L780 770 L1140 695 L1600 760 L1600 900 L0 900 Z" fill="#1c060d"/></svg>`;
+      } else if (preset === 'forest') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86d8b4"/><stop offset="50%" stop-color="#c6f1d9"/><stop offset="100%" stop-color="#ecfdf5"/></linearGradient><linearGradient id="ray" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3" stop-opacity="0.65"/><stop offset="100%" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><polygon points="180,0 560,0 1040,900 540,900" fill="url(#ray)"/><path d="M0 610 Q380 465 780 565 T1600 520 L1600 900 L0 900 Z" fill="#34a87d" fill-opacity="0.44"/><path d="M0 705 Q460 585 960 665 T1600 620 L1600 900 L0 900 Z" fill="#158059" fill-opacity="0.46"/><path d="M0 795 Q540 705 1080 780 T1600 740 L1600 900 L0 900 Z" fill="#065f46" fill-opacity="0.45"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#03120d"/><stop offset="48%" stop-color="#083326"/><stop offset="100%" stop-color="#115e46"/></linearGradient><linearGradient id="ray" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.42"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><polygon points="160,0 520,0 1020,900 520,900" fill="url(#ray)"/><polygon points="740,0 1040,0 1480,900 1060,900" fill="url(#ray)" opacity="0.65"/><g fill="#a7f3d0"><circle cx="320" cy="360" r="5" opacity="0.65"/><circle cx="640" cy="280" r="4" opacity="0.55"/><circle cx="980" cy="340" r="6" opacity="0.7"/><circle cx="1280" cy="260" r="4.5" opacity="0.6"/><circle cx="480" cy="490" r="5" opacity="0.55"/><circle cx="1140" cy="470" r="5.5" opacity="0.65"/></g><path d="M0 600 Q360 455 760 555 T1600 505 L1600 900 L0 900 Z" fill="#093829"/><path d="M0 695 Q460 570 960 655 T1600 610 L1600 900 L0 900 Z" fill="#06241a"/><path d="M0 785 Q540 695 1080 770 T1600 730 L1600 900 L0 900 Z" fill="#03140e"/></svg>`;
+      } else if (preset === 'cyber') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="52%" stop-color="#f5a8d4"/><stop offset="100%" stop-color="#fde2f3"/></linearGradient><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f43f5e"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><circle cx="800" cy="430" r="165" fill="url(#sun)" fill-opacity="0.78"/><path d="M0 570 L280 430 L520 530 L800 410 L1080 535 L1340 435 L1600 560 L1600 900 L0 900 Z" fill="#7c3aed" fill-opacity="0.34"/><g stroke="#ffffff" stroke-opacity="0.45" stroke-width="2"><line x1="0" y1="620" x2="1600" y2="620"/><line x1="0" y1="680" x2="1600" y2="680"/><line x1="0" y1="755" x2="1600" y2="755"/><line x1="0" y1="840" x2="1600" y2="840"/><line x1="800" y1="570" x2="800" y2="900"/><line x1="800" y1="570" x2="360" y2="900"/><line x1="800" y1="570" x2="1240" y2="900"/><line x1="800" y1="570" x2="-80" y2="900"/><line x1="800" y1="570" x2="1680" y2="900"/></g></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b051d"/><stop offset="46%" stop-color="#2e1065"/><stop offset="76%" stop-color="#701a75"/><stop offset="100%" stop-color="#1e0b36"/></linearGradient><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="48%" stop-color="#fb7185"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><g fill="#f5d0fe"><circle cx="170" cy="110" r="2.2"/><circle cx="390" cy="160" r="1.7"/><circle cx="620" cy="80" r="2.4"/><circle cx="1020" cy="95" r="2.3"/><circle cx="1280" cy="145" r="1.9"/><circle cx="1450" cy="100" r="2.4"/></g><circle cx="800" cy="435" r="175" fill="url(#sun)"/><g fill="#2e1065" fill-opacity="0.88"><rect x="615" y="455" width="370" height="9"/><rect x="615" y="482" width="370" height="12"/><rect x="615" y="512" width="370" height="16"/></g><path d="M0 570 L270 420 L530 530 L800 415 L1080 535 L1340 430 L1600 565 L1600 900 L0 900 Z" fill="#17082e" stroke="#e879f9" stroke-opacity="0.45" stroke-width="2.5"/><g stroke="#ec4899" stroke-opacity="0.48" stroke-width="2"><line x1="0" y1="600" x2="1600" y2="600"/><line x1="0" y1="648" x2="1600" y2="648"/><line x1="0" y1="712" x2="1600" y2="712"/><line x1="0" y1="795" x2="1600" y2="795"/><line x1="800" y1="570" x2="800" y2="900"/><line x1="800" y1="570" x2="420" y2="900"/><line x1="800" y1="570" x2="1180" y2="900"/><line x1="800" y1="570" x2="-40" y2="900"/><line x1="800" y1="570" x2="1640" y2="900"/></g></svg>`;
+      }
+      const uri = svg ? `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")` : 'none';
+      SCENIC_CACHE.set(key, uri);
+      return uri;
+    }
+
+    function paintScenicPreset(preset, isLightNow) {
+      const key = `${preset}|${isLightNow ? 'l' : 'd'}`;
+      if (key === lastSceneKey) return;
+      lastSceneKey = key;
+      const uri = buildScenicPresetDataUri(preset, isLightNow);
+      const a = document.getElementById('wpSceneA');
+      const b = document.getElementById('wpSceneB');
+      if (!a || !b) return;
+      if (!sceneBooted) {
+        sceneBooted = true;
+        a.style.backgroundImage = uri;
+        a.classList.add('active');
+        b.classList.remove('active');
+        activeSceneSlot = 'A';
+        return;
+      }
+      const nextEl = activeSceneSlot === 'A' ? b : a;
+      const prevEl = activeSceneSlot === 'A' ? a : b;
+      nextEl.style.backgroundImage = uri;
+      void nextEl.offsetWidth;
+      nextEl.classList.add('active');
+      prevEl.classList.remove('active');
+      activeSceneSlot = activeSceneSlot === 'A' ? 'B' : 'A';
+    }
+
     function applyWallpaperVisual(s) {
       curSettings = Object.assign({}, curSettings, s || {});
       const dimPct = Math.max(0, Math.min(85, Number(curSettings.wallpaper_dim ?? 0)));
@@ -1460,21 +1492,28 @@
       const isVideoUrl = (u) => /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(u || '');
       const wantVideo = (mode === 'video' && mediaSrc) || (mode === 'url' && isVideoUrl(mediaSrc));
       const wantImg = ((mode === 'image' || mode === 'url') && mediaSrc && !wantVideo);
+      const isLightNow = document.documentElement.dataset.theme === 'light';
 
       if (wantVideo) {
         presetEl.hidden = true; imgEl.hidden = true; imgEl.removeAttribute('src'); vidEl.hidden = false;
         if (vidEl.dataset.srcKey !== mediaSrc) { vidEl.dataset.srcKey = mediaSrc; vidEl.src = mediaSrc; vidEl.load(); }
         if (!document.hidden) vidEl.play().catch(() => {});
         document.body.classList.add('has-custom-wp');
+        document.body.classList.remove('has-scenic-wp', 'is-minimal-wp');
       } else if (wantImg) {
         presetEl.hidden = true; vidEl.pause(); vidEl.hidden = true; vidEl.removeAttribute('src'); vidEl.dataset.srcKey = ''; imgEl.hidden = false;
         if (imgEl.dataset.srcKey !== mediaSrc) { imgEl.dataset.srcKey = mediaSrc; imgEl.src = mediaSrc; }
         document.body.classList.add('has-custom-wp');
+        document.body.classList.remove('has-scenic-wp', 'is-minimal-wp');
       } else {
         vidEl.pause(); vidEl.hidden = true; vidEl.removeAttribute('src'); vidEl.dataset.srcKey = '';
         imgEl.hidden = true; imgEl.removeAttribute('src'); imgEl.dataset.srcKey = '';
-        presetEl.hidden = false; presetEl.className = 'wp-preset preset-' + preset;
+        presetEl.hidden = false;
+        presetEl.className = 'wp-preset preset-' + preset;
+        paintScenicPreset(preset, isLightNow);
         document.body.classList.remove('has-custom-wp');
+        document.body.classList.toggle('has-scenic-wp', preset !== 'minimal');
+        document.body.classList.toggle('is-minimal-wp', preset === 'minimal');
       }
 
       const ag = document.getElementById('airGreet');
@@ -1931,10 +1970,21 @@
       } catch (_) {}
     }
 
+    let _themeAnimTimer = 0;
+    let _prevThemeLight = null;
     function applyTheme(mode) {
       curThemeMode = mode || 'system';
       const isLightNow = curThemeMode === 'light' || (curThemeMode === 'system' && mediaLight && mediaLight.matches);
+      if (_prevThemeLight !== null && _prevThemeLight !== isLightNow) {
+        document.documentElement.classList.add('theme-anim');
+        clearTimeout(_themeAnimTimer);
+        _themeAnimTimer = setTimeout(() => document.documentElement.classList.remove('theme-anim'), 280);
+      }
+      _prevThemeLight = isLightNow;
       document.documentElement.dataset.theme = isLightNow ? 'light' : 'dark';
+      if ((curSettings.wallpaper_mode || 'preset') === 'preset') {
+        paintScenicPreset(curSettings.wallpaper_preset || 'obsidian', isLightNow);
+      }
       if (cachedBookmarks.length) renderGrid(cachedBookmarks);
     }
     if (mediaLight && mediaLight.addEventListener) mediaLight.addEventListener('change', () => applyTheme(curThemeMode));
@@ -1984,16 +2034,25 @@
       }
     }
 
+    let _drawerCloseTimer = 0;
     function setCustomizerOpen(open) {
       const dr = document.getElementById('ntCustomizeDrawer');
       const btn = document.getElementById('ntCustomizeBtn');
       if (!dr || !btn) return;
-      dr.hidden = !open;
+      clearTimeout(_drawerCloseTimer);
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
       if (open) {
+        dr.classList.remove('is-closing');
+        dr.hidden = false;
         setEngineMenuOpen(false);
         closeSuggest();
         syncCustomizerUi();
+      } else if (!dr.hidden) {
+        dr.classList.add('is-closing');
+        _drawerCloseTimer = setTimeout(() => {
+          dr.hidden = true;
+          dr.classList.remove('is-closing');
+        }, 140);
       }
     }
 

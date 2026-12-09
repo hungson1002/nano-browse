@@ -30,6 +30,7 @@
       --ink-muted: #94aab2;
       --accent: #ecf3f5;
       --accent-soft: #ecf3f5;
+      --user-accent: #58c4dc;
       --font: "Be Vietnam Pro", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
     }
 
@@ -99,6 +100,32 @@
       -webkit-font-smoothing: antialiased;
     }
 
+    /* Synchronized 230ms Theme Crossfade + Layout Switch Settle */
+    html.theme-anim, html.theme-anim body,
+    html.theme-anim .glass-dock, html.theme-anim .rail-glider,
+    html.theme-anim .home-pin, html.theme-anim .rtab,
+    html.theme-anim .panel-ico, html.theme-anim .foot-ico,
+    html.theme-anim .newtab-row, html.theme-anim .dock-sep {
+      transition: background-color 230ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 200ms ease-out,
+                  border-color 210ms ease-out,
+                  box-shadow 230ms ease-out !important;
+    }
+    .glass-dock.layout-morph {
+      animation: dockMorphIn 175ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes dockMorphIn {
+      from { opacity: 0.72; transform: scale(0.975); }
+      to { opacity: 1; transform: scale(1); }
+    }
+    #themeBtn.is-morphing svg {
+      animation: themeSpinMorph 290ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes themeSpinMorph {
+      0% { opacity: 0.25; transform: rotate(-78deg) scale(0.54); }
+      100% { opacity: 1; transform: rotate(0deg) scale(1); }
+    }
+
     /* Outer Mist Canvas (Zero edge border — seamless with chrome & newtab) */
     .rail {
       width: 100%;
@@ -139,6 +166,7 @@
       height: 36px;
       border-radius: 11px;
       background: var(--tab-active);
+      border: 1px solid color-mix(in srgb, var(--user-accent) 34%, var(--glass-border));
       box-shadow: var(--tab-active-shadow);
       pointer-events: none;
       z-index: 0;
@@ -427,9 +455,21 @@
     }
     .panel-ico:hover { background: var(--hover); color: var(--ink); }
     .panel-ico.active {
-      background: var(--tab-active);
+      background: color-mix(in srgb, var(--user-accent) 18%, var(--tab-active));
+      border-color: color-mix(in srgb, var(--user-accent) 52%, transparent);
       color: var(--ink);
-      box-shadow: var(--tab-active-shadow);
+      box-shadow: 0 0 12px -2px color-mix(in srgb, var(--user-accent) 34%, transparent), var(--tab-active-shadow);
+    }
+    .panel-ico.active::before {
+      content: "";
+      position: absolute;
+      left: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 3px;
+      height: 14px;
+      border-radius: 999px;
+      background: var(--user-accent);
     }
     .panel-ico img { width: 16px; height: 16px; border-radius: 4px; display: block; object-fit: contain; }
 
@@ -491,11 +531,12 @@
       gap: 4px;
     }
     .foot-ico {
+      position: relative;
       width: 36px;
       height: 36px;
       min-width: 36px;
       min-height: 36px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: 11px;
       background: transparent;
       color: var(--ink-sec);
@@ -504,22 +545,64 @@
       align-items: center;
       justify-content: center;
       padding: 0;
-      transition: background-color 70ms ease-out, color 80ms ease-out, box-shadow 120ms ease-out;
+      transition: background-color 140ms ease-out, color 140ms ease-out, border-color 140ms ease-out, box-shadow 160ms ease-out, transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     .foot-ico:hover { background: var(--hover); color: var(--ink); }
     .foot-ico:active { background: var(--hover-strong); }
-    .foot-ico:active svg { transform: scale(0.92); }
+    .foot-ico:active svg { transform: scale(0.90); }
     .foot-ico.active {
       background: var(--tab-active);
       color: var(--ink);
       box-shadow: var(--tab-active-shadow);
     }
+    #boostBtn:not(.boost-on) {
+      color: var(--ink-muted);
+      opacity: 0.64;
+    }
+    #boostBtn:not(.boost-on):hover {
+      opacity: 1;
+      color: var(--ink);
+    }
     .foot-ico.boost-on {
-      color: var(--accent);
+      background: rgba(16, 185, 129, 0.20);
+      border-color: rgba(52, 211, 153, 0.48);
+      color: #34d399;
+      box-shadow: 0 0 14px -2px rgba(16, 185, 129, 0.42), inset 0 1px 0 rgba(110, 231, 183, 0.22);
+    }
+    .foot-ico.boost-on svg path { fill: currentColor; }
+    .foot-ico.boost-on::after {
+      content: "";
+      position: absolute;
+      right: 4px;
+      bottom: 4px;
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 6px #10b981;
     }
     .foot-ico.boost-on:hover {
-      background: var(--hover);
-      color: var(--accent);
+      background: rgba(16, 185, 129, 0.28);
+      border-color: rgba(52, 211, 153, 0.70);
+      color: #6ee7b7;
+    }
+    body.theme-light .foot-ico.boost-on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(5, 150, 105, 0.42);
+      color: #047857;
+      box-shadow: 0 2px 10px -2px rgba(16, 185, 129, 0.26);
+    }
+    body.theme-light .foot-ico.boost-on:hover {
+      background: rgba(16, 185, 129, 0.24);
+      color: #065f46;
+    }
+    #boostBtn.is-pulsing {
+      animation: boostPop 280ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes boostPop {
+      0% { transform: scale(0.84); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.65); }
+      55% { transform: scale(1.09); box-shadow: 0 0 0 7px rgba(16, 185, 129, 0); }
+      100% { transform: scale(1); }
     }
     .ws-dot-ring {
       width: 11px;
@@ -979,8 +1062,26 @@
     document.getElementById('histBtn').onclick = () => send('open_history');
     document.getElementById('histBtn').oncontextmenu = (e) => { e.preventDefault(); send('open_recently_closed'); };
     document.getElementById('bmBtn').onclick = () => send('open_bookmarks');
-    document.getElementById('boostBtn').onclick = () => send('toggle_network_boost');
-    document.getElementById('themeBtn').onclick = () => send('toggle_theme');
+    document.getElementById('boostBtn').onclick = () => {
+      const b = document.getElementById('boostBtn');
+      if (b) {
+        b.classList.remove('is-pulsing');
+        void b.offsetWidth;
+        b.classList.add('is-pulsing');
+        setTimeout(() => b.classList.remove('is-pulsing'), 300);
+      }
+      send('toggle_network_boost');
+    };
+    document.getElementById('themeBtn').onclick = () => {
+      const tb = document.getElementById('themeBtn');
+      if (tb) {
+        tb.classList.remove('is-morphing');
+        void tb.offsetWidth;
+        tb.classList.add('is-morphing');
+        setTimeout(() => tb.classList.remove('is-morphing'), 310);
+      }
+      send('toggle_theme');
+    };
     document.getElementById('railSettingsBtn').onclick = () => send('open_settings');
     document.getElementById('npJumpBtn').onclick = () => { if (playingTabId) send('switch_tab', { id: playingTabId }); };
     document.getElementById('npMuteBtn').onclick = () => { if (playingTabId) send('toggle_mute_tab', { id: playingTabId }); };
@@ -1463,12 +1564,42 @@
       }
     }
 
+    let _railThemeAnimTimer = 0;
+    let _railPrevLight = null;
+    let _railPrevExpanded = null;
+
     window.__updateRail = (st) => {
       if (!st) return;
       lastState = st;
       const en = st.language === 'en';
       const lightNow = !st.active_incognito && isLight(st.theme_mode);
       const expanded = st.layout_mode === 'compact_rail';
+      if (_railPrevLight !== null && _railPrevLight !== lightNow) {
+        document.documentElement.classList.add('theme-anim');
+        clearTimeout(_railThemeAnimTimer);
+        _railThemeAnimTimer = setTimeout(() => document.documentElement.classList.remove('theme-anim'), 280);
+        const tb = document.getElementById('themeBtn');
+        if (tb) {
+          tb.classList.remove('is-morphing');
+          void tb.offsetWidth;
+          tb.classList.add('is-morphing');
+          setTimeout(() => tb.classList.remove('is-morphing'), 310);
+        }
+      }
+      _railPrevLight = lightNow;
+      if (_railPrevExpanded !== null && _railPrevExpanded !== expanded) {
+        const dock = document.getElementById('glassDock');
+        if (dock) {
+          dock.classList.remove('layout-morph');
+          void dock.offsetWidth;
+          dock.classList.add('layout-morph');
+          setTimeout(() => dock.classList.remove('layout-morph'), 190);
+        }
+      }
+      _railPrevExpanded = expanded;
+      if (st.accent_color && /^#[0-9a-f]{6}$/i.test(st.accent_color) && !st.active_incognito) {
+        document.documentElement.style.setProperty('--user-accent', st.accent_color);
+      }
       document.body.classList.toggle('theme-light', lightNow);
       document.body.classList.toggle('incognito', !!st.active_incognito);
       document.body.classList.toggle('expanded-rail', expanded);

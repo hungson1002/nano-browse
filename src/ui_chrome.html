@@ -114,7 +114,23 @@
       gap: 6px;
       background: transparent;
     }
-    body.top-classic .classic-tab-row { display: flex; }
+    html.theme-anim, html.theme-anim body,
+    html.theme-anim .omni-capsule, html.theme-anim .ctab,
+    html.theme-anim .icon-btn, html.theme-anim .shield-pill,
+    html.theme-anim .win-btn, html.theme-anim .bm-chip {
+      transition: background-color 230ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 200ms ease-out,
+                  border-color 210ms ease-out,
+                  box-shadow 230ms ease-out !important;
+    }
+    body.top-classic .classic-tab-row {
+      display: flex;
+      animation: classicRowIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    @keyframes classicRowIn {
+      from { opacity: 0; transform: translate3d(0, -4px, 0); }
+      to { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
     body.top-classic.compact .classic-tab-row { height: 36px; }
 
     .classic-tabs {
@@ -302,7 +318,7 @@
       height: 32px;
       min-width: 32px;
       min-height: 32px;
-      border: none;
+      border: 1px solid transparent;
       border-radius: 999px;
       background: transparent;
       color: var(--ink-sec);
@@ -311,20 +327,27 @@
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-      transition: background-color 60ms ease-out, color 80ms ease-out, box-shadow 120ms ease-out;
+      transition: background-color 120ms ease-out, color 120ms ease-out, border-color 120ms ease-out, box-shadow 140ms ease-out, transform 140ms cubic-bezier(0.34, 1.56, 0.64, 1);
     }
     body.top-classic .icon-btn { width: 30px; height: 30px; min-width: 30px; min-height: 30px; }
     .icon-btn:hover { background: var(--hover); color: var(--ink); }
     .icon-btn:active { background: var(--active); }
-    .icon-btn:active svg { transform: scale(0.92); }
+    .icon-btn:active svg { transform: scale(0.90); }
     .icon-btn:disabled { opacity: 0.32; pointer-events: none; }
     .icon-btn.active {
-      background: var(--glass-bg-active);
-      color: var(--ink);
-      box-shadow: 0 2px 8px rgba(24, 38, 42, 0.10);
+      background: rgba(16, 185, 129, 0.18);
+      border-color: rgba(52, 211, 153, 0.46);
+      color: #34d399;
+      box-shadow: 0 0 12px -2px rgba(16, 185, 129, 0.34);
+    }
+    body.theme-light .icon-btn.active {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: rgba(5, 150, 105, 0.42);
+      color: #065f46;
+      box-shadow: 0 2px 8px -2px rgba(16, 185, 129, 0.22);
     }
 
-    /* Quiet Air Shield Pill */
+    /* Vibrant Emerald Shield Pill */
     .shield-pill {
       width: auto;
       min-width: 32px;
@@ -334,19 +357,47 @@
       border-radius: 999px;
       font-family: inherit;
       font-size: 12px;
-      font-weight: 550;
+      font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: var(--ink-sec);
+      color: var(--ink-muted);
       background: transparent;
-      border: none;
+      border: 1px solid transparent;
     }
     .shield-pill:not(.has-cnt) { width: 32px; padding: 0; }
     body.top-classic .shield-pill { width: auto; height: 30px; min-width: 30px; padding: 0 9px; border-radius: 999px; }
     body.top-classic .shield-pill:not(.has-cnt) { width: 30px; padding: 0; }
-    .shield-pill.shield-on { background: transparent; color: var(--ink-sec); }
-    .shield-pill.shield-on:hover { background: var(--hover); color: var(--ink); }
+    .shield-pill.shield-on {
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.42);
+      color: #34d399;
+      box-shadow: 0 0 12px -3px rgba(16, 185, 129, 0.35);
+    }
+    .shield-pill.shield-on:hover {
+      background: rgba(16, 185, 129, 0.24);
+      border-color: rgba(52, 211, 153, 0.65);
+      color: #6ee7b7;
+    }
     .shield-cnt { line-height: 1; color: var(--ink-muted); }
-    .shield-pill:hover .shield-cnt { color: var(--ink); }
+    .shield-pill.shield-on .shield-cnt { color: #6ee7b7; }
+    body.theme-light .shield-pill.shield-on {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(5, 150, 105, 0.40);
+      color: #065f46;
+      box-shadow: none;
+    }
+    body.theme-light .shield-pill.shield-on .shield-cnt { color: #065f46; }
+    body.theme-light .shield-pill.shield-on:hover {
+      background: rgba(16, 185, 129, 0.22);
+      color: #064e3b;
+    }
+    .shield-pill.is-pulsing, .omni-btn.is-pulsing {
+      animation: chromeTogglePop 250ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+    }
+    @keyframes chromeTogglePop {
+      0% { transform: scale(0.86); }
+      55% { transform: scale(1.08); }
+      100% { transform: scale(1); }
+    }
 
     .v-sep { display: none; }
 
@@ -394,8 +445,8 @@
     .omni-capsule:hover { background: var(--glass-bg-strong); border-color: var(--glass-border-strong); }
     .omni-capsule:focus-within {
       background: var(--glass-bg-strong);
-      border-color: var(--glass-border-strong);
-      box-shadow: 0 0 0 2px var(--focus-ring), var(--omni-shadow);
+      border-color: color-mix(in srgb, var(--accent) 62%, var(--glass-border-strong));
+      box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--accent) 22%, transparent), var(--omni-shadow);
     }
 
     .lock-icon-btn {
@@ -456,7 +507,8 @@
       transition: background-color 110ms ease-out, color 110ms ease-out;
     }
     .omni-btn:hover { background: var(--hover); color: var(--ink); }
-    .omni-btn.saved { color: var(--ink); }
+    .omni-btn.saved { color: #fbbf24; background: rgba(245, 158, 11, 0.16); }
+    body.theme-light .omni-btn.saved { color: #b45309; background: rgba(245, 158, 11, 0.15); }
     .omni-zoom-pill {
       height: 26px;
       min-height: 26px;
@@ -960,7 +1012,11 @@
       send('star_click', { rightOffset: Math.max(16, Math.round(window.innerWidth - r.right)) });
     };
     document.getElementById('extMenuBtn').onclick = () => send('toggle_ext_popover');
-    document.getElementById('shieldBtn').onclick = () => send('toggle_shield');
+    document.getElementById('shieldBtn').onclick = () => {
+      const sb = document.getElementById('shieldBtn');
+      if (sb) { sb.classList.remove('is-pulsing'); void sb.offsetWidth; sb.classList.add('is-pulsing'); setTimeout(() => sb.classList.remove('is-pulsing'), 270); }
+      send('toggle_shield');
+    };
     document.getElementById('dlBtn').onclick = () => send('toggle_dl_popover');
     document.getElementById('splitBtn').onclick = () => send('toggle_split_view');
     document.getElementById('capBtn').onclick = () => send('ctx_capture');
@@ -1085,12 +1141,21 @@
     const FALLBACK_EXT_SVG = '<svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"><rect x="2.25" y="2.25" width="4.5" height="4.5" rx="1.1"/><rect x="2.25" y="9.25" width="4.5" height="4.5" rx="1.1"/><rect x="9.25" y="9.25" width="4.5" height="4.5" rx="1.1"/><path d="M11.5 2.25v4.5M9.25 4.5h4.5"/></svg>';
     const CLOSE_X = '<svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4.25" y1="4.25" x2="11.75" y2="11.75"/><line x1="11.75" y1="4.25" x2="4.25" y2="11.75"/></svg>';
 
+    let _chromeThemeAnimTimer = 0;
+    let _chromePrevLight = null;
     window.__updateChrome = (st) => {
       if (!st) return;
       lastState = st;
       const en = st.language === 'en';
       const layout = st.layout_mode || 'spatial';
-      document.body.classList.toggle('theme-light', !st.active_incognito && isLight(st.theme_mode));
+      const lightNow = !st.active_incognito && isLight(st.theme_mode);
+      if (_chromePrevLight !== null && _chromePrevLight !== lightNow) {
+        document.documentElement.classList.add('theme-anim');
+        clearTimeout(_chromeThemeAnimTimer);
+        _chromeThemeAnimTimer = setTimeout(() => document.documentElement.classList.remove('theme-anim'), 280);
+      }
+      _chromePrevLight = lightNow;
+      document.body.classList.toggle('theme-light', lightNow);
       document.body.classList.toggle('incognito', !!st.active_incognito);
       document.body.classList.toggle('top-classic', layout === 'top_classic');
       document.body.classList.toggle('compact', st.toolbar_density === 'compact');

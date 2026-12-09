@@ -67,6 +67,12 @@
       background: var(--bg);
       overflow: hidden;
     }
+    html.theme-anim, html.theme-anim body,
+    html.theme-anim .shell, html.theme-anim .bar {
+      transition: background-color 230ms cubic-bezier(0.22, 1, 0.36, 1),
+                  color 200ms ease-out,
+                  border-color 210ms ease-out !important;
+    }
     body.is-panel .shell {
       border-radius: 14px;
       border: 1.5px solid var(--shell-border);
@@ -469,6 +475,12 @@
         }
       }
       const isLight = cfg.theme === 'light';
+      if (typeof window.__peekPrevLight === 'boolean' && window.__peekPrevLight !== isLight) {
+        document.documentElement.classList.add('theme-anim');
+        clearTimeout(window.__peekThemeTimer);
+        window.__peekThemeTimer = setTimeout(() => document.documentElement.classList.remove('theme-anim'), 280);
+      }
+      window.__peekPrevLight = isLight;
       document.body.classList.toggle('theme-light', isLight);
       document.body.classList.toggle('is-panel', isPanel);
       const h = hostOf(curUrl);
