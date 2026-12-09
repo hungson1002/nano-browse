@@ -35,8 +35,17 @@ pub fn run_setup_wizard() -> Result<(), String> {
 
     let app_icon = Icon::from_rgba(ICON_64_RGBA.to_vec(), 64, 64).ok();
 
+    let setup_lang = std::env::var_os("LOCALAPPDATA")
+        .map(|d| PathBuf::from(d).join("NanoBrowse").join("settings.json"))
+        .and_then(|p| std::fs::read_to_string(p).ok())
+        .and_then(|raw| serde_json::from_str::<Value>(raw.trim_start_matches('\u{feff}')).ok())
+        .and_then(|v| v["language"].as_str().map(|s| s.to_string()))
+        .filter(|s| s == "en")
+        .unwrap_or_else(|| "vi".to_string());
+    let is_en = setup_lang == "en";
+
     let wb = WindowBuilder::new()
-        .with_title("Cài đặt NanoBrowse")
+        .with_title(if is_en { "NanoBrowse Setup" } else { "Cài đặt NanoBrowse" })
         .with_inner_size(LogicalSize::new(w_logical, h_logical))
         .with_resizable(false)
         .with_maximizable(false)
@@ -85,6 +94,7 @@ pub fn run_setup_wizard() -> Result<(), String> {
     let status_init = storage::system_install_status();
     let init_cfg = json!({
         "theme": if is_light { "light" } else { "dark" },
+        "language": setup_lang,
         "version": status_init.version,
         "install_dir": status_init.install_dir,
         "already_installed": status_init.installed,
@@ -186,9 +196,20 @@ pub fn run_setup_wizard() -> Result<(), String> {
                                 false,
                                 false,
                                 |pct, text| {
+                                    let mapped = if is_en {
+                                        if pct < 45 {
+                                            "Copying browser engine & offline fonts...".to_string()
+                                        } else if pct < 80 {
+                                            "Creating Desktop & Start Menu shortcuts...".to_string()
+                                        } else {
+                                            "Registering NanoBrowse with Windows...".to_string()
+                                        }
+                                    } else {
+                                        text.to_string()
+                                    };
                                     let _ = px_w.send_event(SetupEvent::Progress {
                                         pct,
-                                        text: text.to_string(),
+                                        text: mapped,
                                     });
                                 },
                             );

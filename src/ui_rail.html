@@ -1659,28 +1659,53 @@
         setBtn.setAttribute('aria-label', en ? 'Settings' : 'Cài đặt');
       }
       const ntBtn = document.getElementById('railNewTabBtn');
-      if (ntBtn) ntBtn.dataset.tip = en ? 'New Tab (Ctrl+T) · Right-click: Recently Closed' : 'Mở tab mới (Ctrl+T) · Chuột phải: Tab vừa đóng';
+      if (ntBtn) {
+        const ntTip = en ? 'New Tab (Ctrl+T) · Right-click: Recently Closed' : 'Mở tab mới (Ctrl+T) · Chuột phải: Tab vừa đóng';
+        ntBtn.dataset.tip = ntTip;
+        ntBtn.setAttribute('aria-label', en ? 'New Tab' : 'Mở tab mới');
+      }
       const incBtn = document.getElementById('railIncogBtn');
-      if (incBtn) incBtn.dataset.tip = en ? 'Incognito Tab (Ctrl+Shift+N)' : 'Cửa sổ ẩn danh (Ctrl+Shift+N)';
+      if (incBtn) {
+        incBtn.dataset.tip = en ? 'Incognito Tab (Ctrl+Shift+N)' : 'Cửa sổ ẩn danh (Ctrl+Shift+N)';
+        incBtn.setAttribute('aria-label', en ? 'Incognito window' : 'Cửa sổ ẩn danh');
+      }
       const histBtn = document.getElementById('histBtn');
       if (histBtn) {
         histBtn.classList.toggle('active', actUrl.includes('/history'));
         histBtn.dataset.tip = en ? 'History (Ctrl+H) · Right-click: Recently Closed' : 'Nhật ký (Ctrl+H) · Chuột phải: Tab vừa đóng';
+        histBtn.setAttribute('aria-label', en ? 'Browsing history' : 'Nhật ký duyệt web');
       }
       const bmBtn = document.getElementById('bmBtn');
       if (bmBtn) {
         bmBtn.classList.toggle('active', actUrl.includes('/bookmarks'));
         bmBtn.dataset.tip = en ? 'Bookmarks' : 'Dấu trang';
+        bmBtn.setAttribute('aria-label', en ? 'Bookmarks manager' : 'Quản lý dấu trang');
       }
       const boostBtn = document.getElementById('boostBtn');
       const boostOn = st.network_boost !== false;
       if (boostBtn) {
         boostBtn.classList.toggle('boost-on', boostOn);
         boostBtn.setAttribute('aria-pressed', boostOn ? 'true' : 'false');
-        boostBtn.dataset.tip = en
+        const bTip = en
           ? (boostOn ? 'Turbo Network Boost: ON (click to toggle)' : 'Turbo Network Boost: OFF (click to enable)')
           : (boostOn ? 'Buff mạng Turbo: Đang bật (bấm để tắt)' : 'Buff mạng Turbo: Đang tắt (bấm để bật)');
+        boostBtn.dataset.tip = bTip;
+        boostBtn.setAttribute('aria-label', en ? 'Turbo Network Boost' : 'Buff mạng Turbo');
       }
+      const localizeWsName = (w) => {
+        const raw = String((w && w.name) || (w && w.id) || '').trim();
+        if (en && raw === 'Cá nhân') return 'Personal';
+        if (en && raw === 'Công việc') return 'Work';
+        if (!en && w && w.id === 'personal' && raw === 'Personal') return 'Cá nhân';
+        if (!en && w && w.id === 'work' && raw === 'Work') return 'Công việc';
+        return raw || (en ? 'Personal' : 'Cá nhân');
+      };
+      const localizePanelTitle = (p) => {
+        const raw = String((p && p.title) || '').trim();
+        if (en && raw === 'Google Dịch') return 'Google Translate';
+        if (!en && raw === 'Google Translate') return 'Google Dịch';
+        return raw || hostOf(p && p.url) || 'Web Panel';
+      };
       const showWs = st.show_workspaces !== false;
       const wsList = Array.isArray(st.workspaces) ? st.workspaces : [];
       const curWsId = st.active_workspace || 'personal';
@@ -1690,7 +1715,21 @@
       if (wsDot) wsDot.style.background = curWs.color || '#38bdf8';
       if (wsBtn) {
         wsBtn.style.display = showWs ? '' : 'none';
-        wsBtn.dataset.tip = en ? `Workspace: ${curWs.name}` : `Không gian: ${curWs.name}`;
+        const wsDisp = localizeWsName(curWs);
+        wsBtn.dataset.tip = en ? `Workspace: ${wsDisp}` : `Không gian: ${wsDisp}`;
+        wsBtn.setAttribute('aria-label', en ? 'Switch workspace' : 'Chuyển không gian tách phiên');
+      }
+      const npJumpBtn = document.getElementById('npJumpBtn');
+      if (npJumpBtn) npJumpBtn.dataset.tip = en ? 'Jump to tab playing audio' : 'Chuyển tới tab đang phát âm thanh';
+      const npMuteBtn = document.getElementById('npMuteBtn');
+      if (npMuteBtn) {
+        const mLbl = en ? 'Mute or unmute' : 'Tắt / Bật tiếng';
+        npMuteBtn.dataset.tip = mLbl;
+        npMuteBtn.setAttribute('aria-label', mLbl);
+      }
+      const npTitle = document.getElementById('npTitle');
+      if (npTitle && (npTitle.textContent === 'Đang phát' || npTitle.textContent === 'Now Playing')) {
+        npTitle.textContent = en ? 'Now Playing' : 'Đang phát';
       }
 
       // Render Web Panels
@@ -1700,7 +1739,7 @@
       const panels = Array.isArray(st.web_panels) ? st.web_panels : [];
       const activePanelId = st.active_panel_id || '';
       const darkNow = !lightNow;
-      const pSig = `${showPanels ? '1' : '0'}|${darkNow ? 'd' : 'l'}|${activePanelId}|` + panels.map((p) => `${p.id}:${p.url}:${p.title}`).join('|');
+      const pSig = `${en ? 'e' : 'v'}|${showPanels ? '1' : '0'}|${darkNow ? 'd' : 'l'}|${activePanelId}|` + panels.map((p) => `${p.id}:${p.url}:${p.title}`).join('|');
       if (panelsEl && panelsEl.dataset.sig !== pSig) {
         panelsEl.dataset.sig = pSig;
         panelsEl.innerHTML = '';
@@ -1709,8 +1748,9 @@
             const btn = document.createElement('button');
             btn.type = 'button';
             btn.className = 'panel-ico' + (p.id === activePanelId ? ' active' : '');
-            btn.dataset.tip = p.title || hostOf(p.url) || 'Web Panel';
-            btn.setAttribute('aria-label', p.title || 'Web Panel');
+            const pTitle = localizePanelTitle(p);
+            btn.dataset.tip = pTitle;
+            btn.setAttribute('aria-label', pTitle);
             const ph = hostOf(p.url);
             const bsvg = brandSvgFor(ph, darkNow, 16);
             if (bsvg) {
@@ -1736,7 +1776,11 @@
 
       document.getElementById('tabsEyebrow').textContent = en ? 'Open Tabs' : 'Tab đang mở';
       document.getElementById('newTabLbl').textContent = en ? 'New Tab' : 'Tab mới';
-      document.getElementById('tabFilterInp').placeholder = en ? 'Filter tabs...' : 'Lọc tab...';
+      const tfInp = document.getElementById('tabFilterInp');
+      if (tfInp) {
+        tfInp.placeholder = en ? 'Filter tabs...' : 'Lọc tab...';
+        tfInp.setAttribute('aria-label', en ? 'Filter open tabs' : 'Lọc tab đang mở');
+      }
 
       const allTabs = st.tabs || [];
       const activeTab = allTabs.find((t) => t.active);

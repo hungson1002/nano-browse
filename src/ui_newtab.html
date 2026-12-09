@@ -1851,7 +1851,7 @@
         'music.youtube.com': 'YouTube Music', 'github.com': 'GitHub',
         'chatgpt.com': 'ChatGPT', 'openai.com': 'ChatGPT',
         'facebook.com': 'Facebook', 'fb.com': 'Facebook', 'google.com': 'Google',
-        'translate.google.com': 'Google Dịch', 'zalo.me': 'Zalo', 'chat.zalo.me': 'Zalo',
+        'translate.google.com': curLang === 'en' ? 'Google Translate' : 'Google Dịch', 'zalo.me': 'Zalo', 'chat.zalo.me': 'Zalo',
         'notion.so': 'Notion', 'figma.com': 'Figma', 'spotify.com': 'Spotify',
         'x.com': 'X', 'twitter.com': 'X', 'instagram.com': 'Instagram', 'claude.ai': 'Claude'
       };
@@ -2137,13 +2137,31 @@
       const en = curLang === 'en';
       document.documentElement.lang = curLang;
       document.title = en ? 'New Tab' : 'Tab mới';
-      document.getElementById('q').placeholder = en ? 'Search gently or enter a link...' : 'Tìm kiếm nhẹ nhàng hoặc nhập liên kết...';
+      const qEl = document.getElementById('q');
+      if (qEl) {
+        qEl.placeholder = en ? 'Search gently or enter a link...' : 'Tìm kiếm nhẹ nhàng hoặc nhập liên kết...';
+        qEl.setAttribute('aria-label', en ? 'Search or enter web address' : 'Tìm kiếm hoặc nhập địa chỉ web');
+      }
       const qaTitleEl = document.getElementById('qaTitle');
-      if (qaTitleEl) qaTitleEl.placeholder = en ? 'Name (optional, e.g. TikTok)' : 'Tên trang (tuỳ chọn, vd: TikTok)';
+      if (qaTitleEl) {
+        qaTitleEl.placeholder = en ? 'Name (optional, e.g. TikTok)' : 'Tên trang (tuỳ chọn, vd: TikTok)';
+        qaTitleEl.setAttribute('aria-label', en ? 'Shortcut name' : 'Tên lối tắt');
+      }
       const qaUrlEl = document.getElementById('qaUrl');
-      if (qaUrlEl) qaUrlEl.placeholder = en ? 'tiktok.com, github.com...' : 'tiktok.com, youtube.com...';
+      if (qaUrlEl) {
+        qaUrlEl.placeholder = en ? 'tiktok.com, github.com...' : 'tiktok.com, youtube.com...';
+        qaUrlEl.setAttribute('aria-label', en ? 'URL address' : 'Địa chỉ URL');
+      }
       const engBtnEl = document.getElementById('engineCycleBtn');
-      if (engBtnEl) engBtnEl.dataset.tip = en ? 'Choose search engine' : 'Chọn công cụ tìm kiếm';
+      if (engBtnEl) {
+        const eLbl = en ? 'Choose search engine' : 'Chọn công cụ tìm kiếm';
+        engBtnEl.dataset.tip = eLbl;
+        engBtnEl.setAttribute('aria-label', eLbl);
+      }
+      const engMenuEl = document.getElementById('engineMenu');
+      if (engMenuEl) engMenuEl.setAttribute('aria-label', en ? 'Search engines' : 'Công cụ tìm kiếm');
+      const scCardEl = document.getElementById('shortcutsCard');
+      if (scCardEl) scCardEl.setAttribute('aria-label', en ? 'Quick shortcuts' : 'Lối tắt nhanh');
       document.getElementById('qaSaveBtn').textContent = en ? 'Save' : 'Lưu';
       document.getElementById('qaCancelBtn').textContent = en ? 'Cancel' : 'Huỷ';
       const setTxt = (id, vi, enTxt) => { const el = document.getElementById(id); if (el) el.textContent = en ? enTxt : vi; };
@@ -2168,11 +2186,53 @@
       setTxt('cust24hLbl', 'Đồng hồ 24 giờ', '24-Hour Clock');
       setTxt('custShortcutsLbl', 'Hiện lối tắt nhanh', 'Show Shortcuts');
       const cBtn = document.getElementById('ntCustomizeBtn');
-      if (cBtn) cBtn.dataset.tip = en ? 'Customize Home' : 'Tuỳ chỉnh Trang chủ';
+      if (cBtn) {
+        const ch = en ? 'Customize Home' : 'Tuỳ chỉnh Trang chủ';
+        cBtn.dataset.tip = ch;
+        cBtn.setAttribute('aria-label', ch);
+      }
+      const cDrawer = document.getElementById('ntCustomizeDrawer');
+      if (cDrawer) cDrawer.setAttribute('aria-label', en ? 'Customize Home' : 'Tuỳ chỉnh Trang chủ');
+      const cClose = document.getElementById('custCloseBtn');
+      if (cClose) {
+        cClose.dataset.tip = en ? 'Close' : 'Đóng';
+        cClose.setAttribute('aria-label', en ? 'Close customizer' : 'Đóng bảng tuỳ chỉnh');
+      }
       const wpInp = document.getElementById('custWpUrlInp');
-      if (wpInp) wpInp.placeholder = en ? 'Paste image or video URL...' : 'Dán link ảnh / video nền...';
+      if (wpInp) {
+        wpInp.placeholder = en ? 'Paste image or video URL...' : 'Dán link ảnh / video nền...';
+        wpInp.setAttribute('aria-label', en ? 'Background image or video URL' : 'Đường dẫn ảnh hoặc video nền');
+      }
+      const dimRng = document.getElementById('custDimRng');
+      if (dimRng) dimRng.setAttribute('aria-label', en ? 'Background dim' : 'Độ tối nền');
+      const blurRng = document.getElementById('custBlurRng');
+      if (blurRng) blurRng.setAttribute('aria-label', en ? 'Glass blur' : 'Độ mờ kính');
+      const DOT_NAMES = {
+        '#58c4dc': ['Xanh băng', 'Ice Blue'],
+        '#60a5fa': ['Xanh dương', 'Sky Blue'],
+        '#a78bfa': ['Tím', 'Lavender'],
+        '#34d399': ['Xanh ngọc', 'Emerald'],
+        '#fbbf24': ['Hổ phách', 'Amber'],
+        '#f472b6': ['Hồng', 'Coral Pink'],
+      };
+      document.querySelectorAll('.cust-dot[data-accent]').forEach((d) => {
+        const pair = DOT_NAMES[(d.dataset.accent || '').toLowerCase()];
+        if (pair) {
+          const lbl = en ? pair[1] : pair[0];
+          d.dataset.tip = lbl;
+          d.setAttribute('aria-label', (en ? 'Accent ' : 'Màu nhấn ') + lbl);
+        }
+      });
+      const accPick = document.getElementById('custAccentPicker');
+      if (accPick) {
+        accPick.dataset.tip = en ? 'Custom color' : 'Màu tuỳ chọn';
+        accPick.setAttribute('aria-label', en ? 'Choose custom accent color' : 'Chọn màu nhấn tuỳ chỉnh');
+      }
       const grInp = document.getElementById('custGreetingInp');
-      if (grInp) grInp.placeholder = en ? 'Personal greeting (e.g. Good evening)' : 'Lời chào cá nhân (vd: Chào buổi tối)';
+      if (grInp) {
+        grInp.placeholder = en ? 'Personal greeting (e.g. Good evening)' : 'Lời chào cá nhân (vd: Chào buổi tối)';
+        grInp.setAttribute('aria-label', en ? 'Custom greeting' : 'Lời chào tuỳ chỉnh');
+      }
       updateClock();
       updateEngineLabel();
       renderGrid(cachedBookmarks);

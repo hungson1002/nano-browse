@@ -1406,6 +1406,305 @@
     }
     .toast.show { opacity: 1; transform: translateY(0); }
 
+    /* Interactive Live Mini Home Wallpaper Preview Studio */
+    .wp-studio-row {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 14px;
+      padding: 16px 0;
+    }
+    .wp-studio-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .wp-studio-grid {
+      display: grid;
+      grid-template-columns: 272px minmax(0, 1fr);
+      gap: 16px;
+      align-items: start;
+      width: 100%;
+    }
+    .wp-preview-stage {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      min-height: 168px;
+      border-radius: 14px;
+      border: 1px solid var(--border-strong);
+      overflow: hidden;
+      background: #0c1419;
+      box-shadow: 0 12px 26px -12px rgba(0, 0, 0, 0.55);
+      isolation: isolate;
+    }
+    html[data-theme="light"] .wp-preview-stage {
+      background: #dce8ec;
+      box-shadow: 0 10px 24px -12px rgba(24, 38, 42, 0.22);
+    }
+    .wp-preview-media {
+      position: absolute;
+      inset: 0;
+      will-change: filter, transform;
+      transition: filter 80ms linear, transform 140ms ease-out;
+    }
+    .wp-preview-scene,
+    .wp-preview-img,
+    .wp-preview-vid {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      background-size: cover;
+      background-position: center;
+      object-fit: cover;
+      display: block;
+    }
+    .wp-preview-scene.is-minimal {
+      background: radial-gradient(ellipse 85% 70% at 50% 18%, rgba(56, 189, 248, 0.14), transparent 68%), linear-gradient(160deg, #10181d, #0a1014);
+    }
+    html[data-theme="light"] .wp-preview-scene.is-minimal {
+      background: radial-gradient(ellipse 85% 70% at 50% 18%, rgba(37, 99, 235, 0.10), transparent 68%), linear-gradient(160deg, #eef4f6, #dde8eb);
+    }
+    .wp-preview-glow {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 76% 56% at 50% 24%, color-mix(in srgb, var(--accent, #38bdf8) 30%, transparent), transparent 72%);
+      transition: background 180ms ease-out;
+    }
+    .wp-preview-scrim {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: rgba(3, 6, 10, 0);
+      transition: background-color 80ms linear;
+    }
+    .wp-preview-mock {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 9px;
+      padding: 20px 18px 26px;
+    }
+    .wp-mock-clock {
+      width: 64px;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(244, 249, 252, 0.88);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    }
+    .wp-preview-stage.is-light-minimal .wp-mock-clock {
+      background: rgba(24, 38, 44, 0.72);
+      box-shadow: none;
+    }
+    .wp-mock-search {
+      width: 76%;
+      height: 22px;
+      border-radius: 999px;
+      padding: 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: rgba(14, 22, 28, 0.56);
+      border: 1px solid color-mix(in srgb, var(--accent, #38bdf8) 54%, rgba(255, 255, 255, 0.28));
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.28);
+    }
+    .wp-preview-stage.is-light-minimal .wp-mock-search {
+      background: rgba(255, 255, 255, 0.86);
+      border-color: color-mix(in srgb, var(--accent, #2563eb) 42%, rgba(27, 35, 38, 0.16));
+      box-shadow: 0 4px 12px rgba(24, 38, 42, 0.10);
+    }
+    .wp-mock-lens {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      border: 1.5px solid rgba(240, 248, 252, 0.78);
+      flex-shrink: 0;
+    }
+    .wp-preview-stage.is-light-minimal .wp-mock-lens { border-color: rgba(27, 35, 38, 0.55); }
+    .wp-mock-line {
+      height: 4px;
+      flex: 1;
+      border-radius: 999px;
+      background: rgba(240, 248, 252, 0.34);
+    }
+    .wp-preview-stage.is-light-minimal .wp-mock-line { background: rgba(27, 35, 38, 0.18); }
+    .wp-mock-pill {
+      width: 24px;
+      height: 11px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--accent, #38bdf8) 72%, #ffffff);
+      opacity: 0.92;
+      flex-shrink: 0;
+    }
+    .wp-mock-orbs {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+    }
+    .wp-mock-orbs span {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: rgba(14, 22, 28, 0.52);
+      border: 1px solid rgba(255, 255, 255, 0.26);
+      backdrop-filter: blur(4px);
+    }
+    .wp-preview-stage.is-light-minimal .wp-mock-orbs span {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: rgba(27, 35, 38, 0.14);
+    }
+    .wp-stage-badge {
+      position: absolute;
+      z-index: 3;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: rgba(8, 13, 18, 0.88);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f2f7f9;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.3;
+      max-width: calc(100% - 20px);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wp-stage-badge.top-left { top: 9px; left: 9px; }
+    .wp-stage-badge.bottom-right { bottom: 9px; right: 9px; }
+
+    .wp-studio-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+      min-width: 0;
+    }
+    .wp-preset-strip {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+      gap: 7px;
+    }
+    .wp-preset-card {
+      appearance: none;
+      -webkit-appearance: none;
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+      padding: 0;
+      border-radius: 10px;
+      border: 1.5px solid var(--border);
+      background: var(--surface-sunken);
+      overflow: hidden;
+      cursor: pointer;
+      min-height: 54px;
+      font-family: inherit;
+      transition: border-color 140ms ease-out, transform 120ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 140ms ease-out;
+    }
+    .wp-preset-card:hover {
+      border-color: var(--border-strong);
+      transform: translateY(-1px);
+    }
+    .wp-preset-card.active {
+      border-color: var(--accent-soft);
+      box-shadow: 0 0 0 1px var(--accent-soft);
+      background: var(--surface-raised);
+    }
+    .wp-preset-thumb {
+      display: block;
+      height: 30px;
+      width: 100%;
+      background-size: cover;
+      background-position: center;
+      border-bottom: 1px solid var(--border);
+    }
+    .wp-preset-thumb.is-minimal {
+      background: linear-gradient(135deg, #162228, #0c1317);
+    }
+    html[data-theme="light"] .wp-preset-thumb.is-minimal {
+      background: linear-gradient(135deg, #eef4f6, #d4e2e6);
+    }
+    .wp-preset-name {
+      display: block;
+      padding: 5px 4px;
+      font-size: 12px;
+      font-weight: 600;
+      line-height: 1.25;
+      color: var(--ink-sec);
+      text-align: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .wp-preset-card.active .wp-preset-name { color: var(--ink); }
+
+    .wp-action-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .wp-url-group {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1 1 210px;
+      min-width: 190px;
+    }
+    .wp-url-group .text-inp {
+      flex: 1;
+      min-width: 0;
+    }
+    .wp-sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .wp-slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--surface-sunken);
+      border: 1px solid var(--border);
+    }
+    .wp-slider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--ink-sec);
+    }
+    .wp-slider-val {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+    }
+    .wp-range {
+      width: 100%;
+      height: 28px;
+      margin: 0;
+      accent-color: var(--accent-soft);
+      cursor: pointer;
+    }
+
+    @media (max-width: 900px) {
+      .wp-studio-grid { grid-template-columns: 1fr; }
+      .wp-preview-stage { max-width: 340px; }
+    }
+    @media (max-width: 680px) {
+      .wp-sliders-grid { grid-template-columns: 1fr; }
+    }
+
     @media (max-width: 860px) {
       .workspace {
         grid-template-columns: 1fr;
@@ -1443,12 +1742,12 @@
 <body>
   <div class="nb-glass-tip" id="nbGlassTip" role="tooltip" hidden></div>
   <div class="workspace">
-    <aside class="hub-sidebar" aria-label="Điều hướng trung tâm trình duyệt">
+    <aside class="hub-sidebar" aria-label="Điều hướng trung tâm trình duyệt" data-i18n-aria="aria_hub_sidebar">
       <div class="brand-row">
         <span class="brand-title">NanoBrowse</span>
       </div>
       <div class="hub-top-row">
-        <nav class="hub-nav" aria-label="Các mục chính">
+        <nav class="hub-nav" aria-label="Các mục chính" data-i18n-aria="aria_main_nav">
           <button type="button" class="hub-tab active" data-view="settings" onclick="if(event.detail===0)switchView('settings')">
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></svg>
             <span data-i18n="nav_settings">Cài đặt</span>
@@ -1485,14 +1784,14 @@
               <circle cx="7.25" cy="7.25" r="4.5"/><line x1="10.6" y1="10.6" x2="13.5" y2="13.5"/>
             </svg>
           </span>
-          <input id="hubSearch" type="search" aria-label="Tìm kiếm cài đặt, DNS, đồng bộ, nhật ký" placeholder="Tìm nhanh..." oninput="applyFilter()" />
-          <button type="button" class="clear-search" id="clearSearchBtn" aria-label="Xoá từ khoá tìm kiếm" data-tip="Xoá tìm kiếm" onclick="clearSearch()" hidden>
+          <input id="hubSearch" type="search" aria-label="Tìm kiếm cài đặt, DNS, đồng bộ, nhật ký" data-i18n-aria="aria_hub_search" placeholder="Tìm nhanh..." oninput="applyFilter()" />
+          <button type="button" class="clear-search" id="clearSearchBtn" aria-label="Xoá từ khoá tìm kiếm" data-i18n-aria="tip_clear_search" data-tip="Xoá tìm kiếm" data-i18n-tip="tip_clear_search" onclick="clearSearch()" hidden>
             <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><line x1="4.25" y1="4.25" x2="11.75" y2="11.75"/><line x1="11.75" y1="4.25" x2="4.25" y2="11.75"/></svg>
           </button>
         </div>
       </div>
 
-      <div class="sub-rail" id="settingsSubRail" aria-label="Nhóm cài đặt">
+      <div class="sub-rail" id="settingsSubRail" aria-label="Nhóm cài đặt" data-i18n-aria="aria_sub_rail">
         <button type="button" class="rail-btn active" data-sec="sec-ui" onclick="scrollSec('sec-ui', this)" data-i18n="rail_ui">Giao diện &amp; Tìm kiếm</button>
         <button type="button" class="rail-btn" data-sec="sec-system" onclick="scrollSec('sec-system', this)" data-i18n="rail_sys">Hệ thống &amp; DNS</button>
         <button type="button" class="rail-btn" data-sec="sec-privacy" onclick="scrollSec('sec-privacy', this)" data-i18n="rail_priv">Quyền riêng tư &amp; Chặn QC</button>
@@ -1531,18 +1830,18 @@
                       <div class="vp-p-rail"><div class="vp-p-bar"></div><div class="vp-p-bar" style="opacity:0.55"></div><div class="vp-p-bar" style="opacity:0.4"></div></div>
                       <div class="vp-p-stage"><div class="vp-p-card"></div><div class="vp-p-card sm"></div></div>
                     </div>
-                    <div class="vp-meta"><span class="vp-title">Tối</span><span class="vp-sub">Glacial Dusk</span></div>
+                    <div class="vp-meta"><span class="vp-title" data-i18n="th_dark">Tối</span><span class="vp-sub">Glacial Dusk</span></div>
                   </button>
                   <button type="button" class="vp-card" data-theme-val="light" onclick="if(event.detail===0)saveSettingsPatch({ theme_mode: 'light' })">
                     <div class="vp-preview th-light" aria-hidden="true">
                       <div class="vp-p-rail"><div class="vp-p-bar"></div><div class="vp-p-bar" style="opacity:0.65"></div><div class="vp-p-bar" style="opacity:0.45"></div></div>
                       <div class="vp-p-stage"><div class="vp-p-card"></div><div class="vp-p-card sm"></div></div>
                     </div>
-                    <div class="vp-meta"><span class="vp-title">Sáng</span><span class="vp-sub">Frost Air</span></div>
+                    <div class="vp-meta"><span class="vp-title" data-i18n="th_light">Sáng</span><span class="vp-sub">Frost Air</span></div>
                   </button>
                   <button type="button" class="vp-card" data-theme-val="system" onclick="if(event.detail===0)saveSettingsPatch({ theme_mode: 'system' })">
                     <div class="vp-preview th-sys" aria-hidden="true"><span>Auto</span></div>
-                    <div class="vp-meta"><span class="vp-title">Tự động</span><span class="vp-sub">Windows</span></div>
+                    <div class="vp-meta"><span class="vp-title" data-i18n="th_auto">Tự động</span><span class="vp-sub">Windows</span></div>
                   </button>
                 </div>
                 <div class="nb-select" id="ddTheme" hidden></div>
@@ -1550,8 +1849,8 @@
 
               <div class="row" style="flex-direction:column; align-items:stretch; gap:4px; padding-bottom:4px;">
                 <div class="row-copy">
-                  <span class="row-lbl">Bố cục thanh tab</span>
-                  <p class="row-desc">Chọn capsule kính mờ nổi (Opera Air), thanh bên mở rộng hiện tên tab, hoặc thanh tab ngang truyền thống.</p>
+                  <span class="row-lbl" data-orig="Bố cục thanh tab" data-i18n="lbl_layout">Bố cục thanh tab</span>
+                  <p class="row-desc" data-i18n="desc_layout">Chọn capsule kính mờ nổi (Opera Air), thanh bên mở rộng hiện tên tab, hoặc thanh tab ngang truyền thống.</p>
                 </div>
                 <div class="visual-picker-grid" id="layoutCards">
                   <button type="button" class="vp-card" data-layout-val="spatial" onclick="if(event.detail===0)saveSettingsPatch({ layout_mode: 'spatial' })">
@@ -1559,21 +1858,21 @@
                       <div class="vp-w-top"></div>
                       <div class="vp-w-body"><div class="vp-w-rail slim"></div><div class="vp-w-stage"></div></div>
                     </div>
-                    <div class="vp-meta"><span class="vp-title">Capsule nổi</span><span class="vp-sub">Opera Air</span></div>
+                    <div class="vp-meta"><span class="vp-title" data-i18n="lay_spatial">Capsule nổi</span><span class="vp-sub">Opera Air</span></div>
                   </button>
                   <button type="button" class="vp-card" data-layout-val="compact_rail" onclick="if(event.detail===0)saveSettingsPatch({ layout_mode: 'compact_rail' })">
                     <div class="vp-preview lay-wire" aria-hidden="true">
                       <div class="vp-w-top"></div>
                       <div class="vp-w-body"><div class="vp-w-rail"></div><div class="vp-w-stage"></div></div>
                     </div>
-                    <div class="vp-meta"><span class="vp-title">Thanh mở rộng</span><span class="vp-sub">Hiện tên tab</span></div>
+                    <div class="vp-meta"><span class="vp-title" data-i18n="lay_rail">Thanh mở rộng</span><span class="vp-sub" data-i18n="lay_rail_sub">Hiện tên tab</span></div>
                   </button>
                   <button type="button" class="vp-card" data-layout-val="top_classic" onclick="if(event.detail===0)saveSettingsPatch({ layout_mode: 'top_classic' })">
                     <div class="vp-preview lay-wire" aria-hidden="true">
                       <div class="vp-w-tabs"><span></span><span></span><span></span></div>
                       <div class="vp-w-body"><div class="vp-w-stage"></div></div>
                     </div>
-                    <div class="vp-meta"><span class="vp-title">Tab ngang</span><span class="vp-sub">Cổ điển</span></div>
+                    <div class="vp-meta"><span class="vp-title" data-i18n="lay_classic">Tab ngang</span><span class="vp-sub" data-i18n="lay_classic_sub">Cổ điển</span></div>
                   </button>
                 </div>
               </div>
@@ -1618,49 +1917,102 @@
               </div>
               <div class="row">
                 <div class="row-copy">
-                  <span class="row-lbl">Mật độ thanh công cụ &amp; Màu nhấn</span>
-                  <p class="row-desc">Thu gọn chiều cao tab/thanh địa chỉ và đổi màu nhấn toàn trình duyệt.</p>
+                  <span class="row-lbl" data-orig="Mật độ thanh công cụ &amp; Màu nhấn" data-i18n="lbl_density">Mật độ thanh công cụ &amp; Màu nhấn</span>
+                  <p class="row-desc" data-i18n="desc_density">Thu gọn chiều cao tab/thanh địa chỉ và đổi màu nhấn toàn trình duyệt.</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                   <div class="nb-select" id="ddDensity"></div>
-                  <div class="accent-swatches" role="group" aria-label="Bảng màu nhấn nhanh">
-                    <button type="button" class="accent-chip" style="background:#2563eb" aria-label="Xanh Cobalt" onclick="saveSettingsPatch({ accent_color: '#2563eb' })"></button>
-                    <button type="button" class="accent-chip" style="background:#d94e28" aria-label="Đất nung" onclick="saveSettingsPatch({ accent_color: '#d94e28' })"></button>
-                    <button type="button" class="accent-chip" style="background:#0f766e" aria-label="Ngọc bích" onclick="saveSettingsPatch({ accent_color: '#0f766e' })"></button>
-                    <button type="button" class="accent-chip" style="background:#b45309" aria-label="Đồng ấm" onclick="saveSettingsPatch({ accent_color: '#b45309' })"></button>
-                    <button type="button" class="accent-chip" style="background:#e11d48" aria-label="Đỏ hồng" onclick="saveSettingsPatch({ accent_color: '#e11d48' })"></button>
-                    <button type="button" class="accent-chip" style="background:#6366f1" aria-label="Chàm" onclick="saveSettingsPatch({ accent_color: '#6366f1' })"></button>
+                  <div class="accent-swatches" role="group" aria-label="Bảng màu nhấn nhanh" data-i18n-aria="aria_accents">
+                    <button type="button" class="accent-chip" style="background:#2563eb" aria-label="Xanh Cobalt" data-i18n-aria="acc_cobalt" data-tip="Xanh Cobalt" data-i18n-tip="acc_cobalt" onclick="saveSettingsPatch({ accent_color: '#2563eb' })"></button>
+                    <button type="button" class="accent-chip" style="background:#d94e28" aria-label="Đất nung" data-i18n-aria="acc_terracotta" data-tip="Đất nung" data-i18n-tip="acc_terracotta" onclick="saveSettingsPatch({ accent_color: '#d94e28' })"></button>
+                    <button type="button" class="accent-chip" style="background:#0f766e" aria-label="Ngọc bích" data-i18n-aria="acc_emerald" data-tip="Ngọc bích" data-i18n-tip="acc_emerald" onclick="saveSettingsPatch({ accent_color: '#0f766e' })"></button>
+                    <button type="button" class="accent-chip" style="background:#b45309" aria-label="Đồng ấm" data-i18n-aria="acc_amber" data-tip="Đồng ấm" data-i18n-tip="acc_amber" onclick="saveSettingsPatch({ accent_color: '#b45309' })"></button>
+                    <button type="button" class="accent-chip" style="background:#e11d48" aria-label="Đỏ hồng" data-i18n-aria="acc_rose" data-tip="Đỏ hồng" data-i18n-tip="acc_rose" onclick="saveSettingsPatch({ accent_color: '#e11d48' })"></button>
+                    <button type="button" class="accent-chip" style="background:#6366f1" aria-label="Chàm" data-i18n-aria="acc_indigo" data-tip="Chàm" data-i18n-tip="acc_indigo" onclick="saveSettingsPatch({ accent_color: '#6366f1' })"></button>
                   </div>
-                  <input id="setAccentInp" type="color" value="#3b82f6" aria-label="Màu nhấn tuỳ chỉnh" onchange="saveSettingsPatch({ accent_color: this.value })" style="width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:transparent;padding:2px;cursor:pointer;" />
+                  <input id="setAccentInp" type="color" value="#3b82f6" aria-label="Màu nhấn tuỳ chỉnh" data-i18n-aria="acc_custom" data-tip="Màu nhấn tuỳ chỉnh" data-i18n-tip="acc_custom" onchange="saveSettingsPatch({ accent_color: this.value })" style="width:32px;height:32px;border:1px solid var(--border);border-radius:8px;background:transparent;padding:2px;cursor:pointer;" />
+                </div>
+              </div>
+              <div class="row wp-studio-row" id="wpStudioRow">
+                <div class="wp-studio-head">
+                  <div class="row-copy">
+                    <span class="row-lbl" data-orig="Hình nền Trang chủ &amp; Hiệu ứng nền" data-i18n="wp_studio_t">Hình nền Trang chủ &amp; Hiệu ứng nền</span>
+                    <p class="row-desc" data-i18n="wp_studio_d">Xem trước trực tiếp cảnh nền 4K, ảnh hoặc video cá nhân và tinh chỉnh độ tối, độ mờ theo thời gian thực.</p>
+                  </div>
+                  <button type="button" class="btn btn-sm" id="openHomePreviewBtn" data-i18n="btn_open_home" onclick="openHomeFromSettings()">Xem Trang chủ</button>
+                </div>
+
+                <div class="wp-studio-grid">
+                  <div class="wp-preview-stage" id="setWpPreviewStage" role="img" aria-label="Xem trước hình nền Trang chủ" data-i18n-aria="aria_wp_preview">
+                    <div class="wp-preview-media" id="setWpPreviewMedia">
+                      <div class="wp-preview-scene" id="setWpPreviewScene"></div>
+                      <img class="wp-preview-img" id="setWpPreviewImg" width="272" height="170" alt="" hidden />
+                      <video class="wp-preview-vid" id="setWpPreviewVideo" muted autoplay loop playsinline hidden></video>
+                    </div>
+                    <div class="wp-preview-glow" id="setWpPreviewGlow" aria-hidden="true"></div>
+                    <div class="wp-preview-scrim" id="setWpPreviewScrim" aria-hidden="true"></div>
+
+                    <div class="wp-preview-mock" aria-hidden="true">
+                      <div class="wp-mock-clock"></div>
+                      <div class="wp-mock-search">
+                        <span class="wp-mock-lens"></span>
+                        <span class="wp-mock-line"></span>
+                        <span class="wp-mock-pill"></span>
+                      </div>
+                      <div class="wp-mock-orbs">
+                        <span></span><span></span><span></span><span></span>
+                      </div>
+                    </div>
+
+                    <span class="wp-stage-badge top-left" id="setWpPreviewModeBadge">Obsidian</span>
+                    <span class="wp-stage-badge bottom-right num" id="setWpPreviewMetrics">Tối 0% · Mờ 0px</span>
+                  </div>
+
+                  <div class="wp-studio-controls">
+                    <div class="wp-preset-strip" id="setWpPresetStrip" role="radiogroup" aria-label="Cảnh nền Trang chủ" data-i18n-aria="aria_wp_presets"></div>
+                    <div class="nb-select" id="ddWpPreset" hidden></div>
+                    <select id="setWpPreset" hidden aria-hidden="true" aria-label="Wallpaper preset">
+                      <option value="obsidian">Obsidian</option>
+                      <option value="aurora">Aurora</option>
+                      <option value="midnight">Midnight</option>
+                      <option value="ember">Ember</option>
+                      <option value="forest">Forest</option>
+                      <option value="cyber">Cyber</option>
+                      <option value="minimal">Minimal</option>
+                    </select>
+
+                    <div class="wp-action-bar">
+                      <button type="button" class="btn btn-primary btn-sm" id="setPickWpBtn" data-i18n="wp_pick_btn" onclick="pickWallpaperFromSettings()">Chọn Video / GIF / Ảnh</button>
+                      <button type="button" class="btn btn-sm" id="setResetWpBtn" data-i18n="wp_reset_btn" onclick="resetWallpaperFromSettings()">Đặt lại</button>
+                      <div class="wp-url-group">
+                        <input id="setWpUrlInp" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp" aria-label="URL hình nền" data-i18n-aria="aria_wp_url" placeholder="example.com/bg.mp4 hoặc .jpg" data-i18n-ph="ph_wp_url" onkeydown="if(event.key==='Enter'){event.preventDefault();applyWallpaperUrlFromSettings();}" />
+                        <button type="button" class="btn btn-sm" id="setApplyWpUrlBtn" data-i18n="wp_apply_btn" onclick="applyWallpaperUrlFromSettings()">Áp dụng</button>
+                      </div>
+                    </div>
+
+                    <div class="wp-sliders-grid">
+                      <label class="wp-slider-box" for="setDimRng">
+                        <div class="wp-slider-head">
+                          <span data-i18n="wp_dim_lbl">Độ tối nền</span>
+                          <span class="wp-slider-val num" id="setWpDimVal">0%</span>
+                        </div>
+                        <input id="setDimRng" class="wp-range" type="range" min="0" max="85" step="1" value="0" aria-label="Độ tối nền" data-i18n-aria="wp_dim_lbl" oninput="onSettingsWpSliderInput('dim', this.value)" onchange="commitSettingsWpSlider('dim', this.value)" />
+                      </label>
+                      <label class="wp-slider-box" for="setBlurRng">
+                        <div class="wp-slider-head">
+                          <span data-i18n="wp_blur_lbl">Độ mờ nền</span>
+                          <span class="wp-slider-val num" id="setWpBlurVal">0px</span>
+                        </div>
+                        <input id="setBlurRng" class="wp-range" type="range" min="0" max="24" step="1" value="0" aria-label="Độ mờ nền" data-i18n-aria="wp_blur_lbl" oninput="onSettingsWpSliderInput('blur', this.value)" onchange="commitSettingsWpSlider('blur', this.value)" />
+                      </label>
+                    </div>
+                  </div>
                 </div>
               </div>
               <div class="row">
                 <div class="row-copy">
-                  <span class="row-lbl">Hình nền Tab mới (Video MP4/WebM, GIF hoặc Ảnh)</span>
-                  <p class="row-desc">Chọn tệp từ máy, dán URL trực tiếp hoặc dùng nền hiệu ứng có sẵn.</p>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <div class="nb-select" id="ddWpPreset"></div>
-                  <button type="button" class="btn btn-primary btn-sm" onclick="pickWallpaperFromSettings()">Chọn Video / GIF / Ảnh</button>
-                  <button type="button" class="btn btn-sm" onclick="resetWallpaperFromSettings()">Đặt lại</button>
-                </div>
-              </div>
-              <div class="row">
-                <div class="row-copy">
-                  <span class="row-lbl">URL hình nền &amp; Làm tối / Làm mờ</span>
-                  <p class="row-desc">Điều chỉnh độ tương phản để chữ luôn sắc nét trên mọi hình nền.</p>
-                </div>
-                <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                  <input id="setWpUrlInp" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp" style="width:210px;" aria-label="URL hình nền" placeholder="example.com/bg.mp4 hoặc .gif" />
-                  <button type="button" class="btn btn-sm" onclick="applyWallpaperUrlFromSettings()">Áp dụng</button>
-                  <label style="font-size:12px;color:var(--ink-sec);">Tối <input id="setDimRng" type="range" min="0" max="85" value="35" onchange="saveSettingsPatch({ wallpaper_dim: Number(this.value) })" style="width:84px;height:24px;vertical-align:middle;" /></label>
-                  <label style="font-size:12px;color:var(--ink-sec);">Mờ <input id="setBlurRng" type="range" min="0" max="24" value="0" onchange="saveSettingsPatch({ wallpaper_blur: Number(this.value) })" style="width:84px;height:24px;vertical-align:middle;" /></label>
-                </div>
-              </div>
-              <div class="row">
-                <div class="row-copy">
-                  <label class="row-lbl" for="optSelectionBar">Thanh nổi nhanh khi bôi đen văn bản</label>
-                  <p class="row-desc">Hiện 3 nút Dịch nhanh, Copy và Tìm kiếm ngay trên đoạn chữ vừa chọn.</p>
+                  <label class="row-lbl" for="optSelectionBar" data-orig="Thanh nổi nhanh khi bôi đen văn bản" data-i18n="lbl_selbar">Thanh nổi nhanh khi bôi đen văn bản</label>
+                  <p class="row-desc" data-i18n="desc_selbar">Hiện 3 nút Dịch nhanh, Copy và Tìm kiếm ngay trên đoạn chữ vừa chọn.</p>
                 </div>
                 <label class="switch">
                   <input id="optSelectionBar" type="checkbox" onchange="saveSettingsPatch({ selection_bar_enabled: this.checked })" />
@@ -1669,8 +2021,8 @@
               </div>
               <div class="row">
                 <div class="row-copy">
-                  <label class="row-lbl" for="optVideoDlBtn">Nút tải video nổi khi rê chuột vào video (kiểu Cốc Cốc)</label>
-                  <p class="row-desc">Tự hiện nút Tải video (MP4 / MP3) ở góc trên video trên mọi trang web.</p>
+                  <label class="row-lbl" for="optVideoDlBtn" data-orig="Nút tải video nổi khi rê chuột vào video (kiểu Cốc Cốc)" data-i18n="lbl_viddl">Nút tải video nổi khi rê chuột vào video (kiểu Cốc Cốc)</label>
+                  <p class="row-desc" data-i18n="desc_viddl">Tự hiện nút Tải video (MP4 / MP3) ở góc trên video trên mọi trang web.</p>
                 </div>
                 <label class="switch">
                   <input id="optVideoDlBtn" type="checkbox" onchange="saveSettingsPatch({ video_dl_btn_enabled: this.checked })" />
@@ -1691,8 +2043,8 @@
                 <div class="sub-editor" id="webPanelsEditor">
                   <div class="sub-editor-list" id="webPanelsList"></div>
                   <div class="sub-add-row">
-                    <input id="newWpTitleInp" type="text" class="text-inp sub-inp-title" maxlength="32" aria-label="Tên Web Panel mới" placeholder="Tên (vd: Zalo, Notion...)" onkeydown="if(event.key==='Enter'){event.preventDefault();addWebPanelFromSettings();}" />
-                    <input id="newWpUrlInp" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp sub-inp-url" aria-label="URL Web Panel mới" placeholder="zalo.me, notion.so..." onkeydown="if(event.key==='Enter'){event.preventDefault();addWebPanelFromSettings();}" />
+                    <input id="newWpTitleInp" type="text" class="text-inp sub-inp-title" maxlength="32" aria-label="Tên Web Panel mới" data-i18n-aria="aria_new_wp_title" placeholder="Tên (vd: Zalo, Notion...)" data-i18n-ph="ph_new_wp_title" onkeydown="if(event.key==='Enter'){event.preventDefault();addWebPanelFromSettings();}" />
+                    <input id="newWpUrlInp" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp sub-inp-url" aria-label="URL Web Panel mới" data-i18n-aria="aria_new_wp_url" placeholder="zalo.me, notion.so..." onkeydown="if(event.key==='Enter'){event.preventDefault();addWebPanelFromSettings();}" />
                     <button type="button" class="btn btn-sm btn-primary" id="btnAddWebPanel" onclick="addWebPanelFromSettings()">Thêm</button>
                     <button type="button" class="btn btn-sm" id="btnResetWebPanels" onclick="resetWebPanelsFromSettings()">Mặc định</button>
                   </div>
@@ -1712,7 +2064,7 @@
                 <div class="sub-editor" id="workspacesEditor">
                   <div class="sub-editor-list" id="workspacesList"></div>
                   <div class="sub-add-row">
-                    <input id="newWsNameInp" type="text" class="text-inp sub-inp-title" maxlength="24" aria-label="Tên không gian mới" placeholder="Tên không gian mới (vd: Học tập, Giải trí...)" onkeydown="if(event.key==='Enter'){event.preventDefault();addWorkspaceFromSettings();}" />
+                    <input id="newWsNameInp" type="text" class="text-inp sub-inp-title" maxlength="24" aria-label="Tên không gian mới" data-i18n-aria="aria_new_ws_name" placeholder="Tên không gian mới (vd: Học tập, Giải trí...)" data-i18n-ph="ph_new_ws_name" onkeydown="if(event.key==='Enter'){event.preventDefault();addWorkspaceFromSettings();}" />
                     <button type="button" class="btn btn-sm btn-primary" id="btnAddWorkspace" onclick="addWorkspaceFromSettings()">Thêm</button>
                   </div>
                 </div>
@@ -1756,7 +2108,7 @@
                     <label class="radio-opt">
                       <input type="radio" class="nb-radio" name="dohProv" value="cloudflare" onchange="selectDohProvider('cloudflare')" />
                       <div class="radio-main">
-                        <span class="radio-name" data-orig="Cloudflare 1.1.1.1 (Mặc định)">Cloudflare 1.1.1.1 (Mặc định)</span>
+                        <span class="radio-name" data-orig="Cloudflare 1.1.1.1 (Mặc định)" data-i18n="doh_cf_default">Cloudflare 1.1.1.1 (Mặc định)</span>
                         <span class="radio-url mono">cloudflare-dns.com</span>
                       </div>
                     </label>
@@ -1798,9 +2150,9 @@
                   </div>
 
                   <div class="doh-custom-row">
-                    <input type="radio" class="nb-radio" name="dohProv" value="custom" id="dohRadioCustom" aria-label="Chọn máy chủ DNS tuỳ chỉnh" onchange="selectDohProvider('custom')" />
+                    <input type="radio" class="nb-radio" name="dohProv" value="custom" id="dohRadioCustom" aria-label="Chọn máy chủ DNS tuỳ chỉnh" data-i18n-aria="aria_doh_custom" onchange="selectDohProvider('custom')" />
                     <div style="flex:1; min-width:0; display:flex; flex-direction:column; gap:4px;">
-                      <input id="dohCustomUrl" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp doh-custom-inp mono" aria-label="Nhập URL của truy vấn DNS tuỳ chỉnh" placeholder="URL DoH tuỳ chỉnh (vd: cloudflare-dns.com/dns-query)" onfocus="document.getElementById('dohRadioCustom').checked=true;" onchange="saveCustomDoh()" />
+                      <input id="dohCustomUrl" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp doh-custom-inp mono" aria-label="Nhập URL của truy vấn DNS tuỳ chỉnh" data-i18n-aria="aria_doh_url" placeholder="URL DoH tuỳ chỉnh (vd: cloudflare-dns.com/dns-query)" data-i18n-ph="ph_doh_url" onfocus="document.getElementById('dohRadioCustom').checked=true;" onchange="saveCustomDoh()" />
                     </div>
                   </div>
 
@@ -1846,13 +2198,13 @@
               <div class="row" style="flex-direction:column;align-items:stretch;gap:8px;">
                 <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
                   <div class="row-copy">
-                    <span class="row-lbl">Cài đặt vào Windows &amp; Xuất bộ cài (<code>nano-browse-setup.exe</code>)</span>
-                    <p class="row-desc">Cài vào <code>%LOCALAPPDATA%\Programs\NanoBrowse</code> (có mục Uninstall trong Windows Apps, không cần quyền Admin) hoặc xuất tệp cài đặt mang sang máy khác.</p>
+                    <span class="row-lbl" data-orig="Cài đặt vào Windows &amp; Xuất bộ cài (nano-browse-setup.exe)" data-i18n="lbl_win_install">Cài đặt vào Windows &amp; Xuất bộ cài (nano-browse-setup.exe)</span>
+                    <p class="row-desc" data-i18n="desc_win_install">Cài vào %LOCALAPPDATA%\Programs\NanoBrowse (có mục Uninstall trong Windows Apps, không cần quyền Admin) hoặc xuất tệp cài đặt mang sang máy khác.</p>
                   </div>
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
                     <span class="pill pill-neutral" id="installAppBadge">Portable</span>
-                    <button type="button" class="btn btn-sm" onclick="installToWindows()">Cài vào Windows</button>
-                    <button type="button" class="btn btn-primary btn-sm" onclick="exportSetupExe()">Xuất nano-browse-setup.exe</button>
+                    <button type="button" class="btn btn-sm" id="installWinBtn" data-i18n="btn_install_win" onclick="installToWindows()">Cài vào Windows</button>
+                    <button type="button" class="btn btn-primary btn-sm" id="exportSetupBtn" data-i18n="btn_export_setup" onclick="exportSetupExe()">Xuất nano-browse-setup.exe</button>
                   </div>
                 </div>
               </div>
@@ -1860,11 +2212,11 @@
               <div class="row">
                 <div class="row-copy">
                   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-                    <span class="row-lbl" id="updRowLbl">Cập nhật ứng dụng</span>
+                    <span class="row-lbl" id="updRowLbl" data-i18n="upd_row_lbl">Cập nhật ứng dụng</span>
                     <span class="pill pill-neutral num" id="appVersionPill">v0.1.0</span>
-                    <span class="pill pill-ok" id="updateLatestBadge" hidden>Mới nhất</span>
+                    <span class="pill pill-ok" id="updateLatestBadge" data-i18n="upd_latest" hidden>Mới nhất</span>
                   </div>
-                  <p class="row-desc" id="updateStatusDesc">Kiểm tra xem trình duyệt đã ở phiên bản mới nhất hay chưa.</p>
+                  <p class="row-desc" id="updateStatusDesc" data-i18n="upd_desc">Kiểm tra xem trình duyệt đã ở phiên bản mới nhất hay chưa.</p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;flex-shrink:0;">
                   <button type="button" class="btn btn-sm" id="checkUpdateBtn" onclick="checkBrowserUpdate()">Kiểm tra cập nhật</button>
@@ -1908,8 +2260,8 @@
             <div class="pref-sheet">
               <div class="row">
                 <div class="row-copy">
-                  <label class="row-lbl" for="optNetBoost" data-orig="Tăng tốc mạng yếu (Buff mạng Turbo)">Tăng tốc mạng yếu (Buff mạng Turbo)</label>
-                  <p class="row-desc">Đoán trước liên kết khi rê chuột (Preconnect 65ms), chạy trực tiếp HTTP/3 QUIC chống nghẽn gói tin, ưu tiên băng thông khung hình chính và chặn mã theo dõi nặng.</p>
+                  <label class="row-lbl" for="optNetBoost" data-orig="Tăng tốc mạng yếu (Buff mạng Turbo)" data-i18n="lbl_netboost">Tăng tốc mạng yếu (Buff mạng Turbo)</label>
+                  <p class="row-desc" data-i18n="desc_netboost">Đoán trước liên kết khi rê chuột (Preconnect 65ms), chạy trực tiếp HTTP/3 QUIC chống nghẽn gói tin, ưu tiên băng thông khung hình chính và chặn mã theo dõi nặng.</p>
                 </div>
                 <label class="switch">
                   <input id="optNetBoost" type="checkbox" onchange="saveSettingsPatch({ network_boost: this.checked })" />
@@ -1945,12 +2297,12 @@
               </div>
               <div class="row">
                 <div class="row-copy">
-                  <label class="row-lbl" for="optCdpEnabled">Chrome DevTools Protocol (CDP) cho AI Agent</label>
-                  <p class="row-desc">Mở cổng WebSocket chuẩn Chrome tại <span class="mono" id="cdpLiveBadge">127.0.0.1:9222</span> để Playwright, Puppeteer &amp; MCP kết nối.</p>
+                  <label class="row-lbl" for="optCdpEnabled" data-orig="Chrome DevTools Protocol (CDP) cho AI Agent" data-i18n="lbl_cdp">Chrome DevTools Protocol (CDP) cho AI Agent</label>
+                  <p class="row-desc"><span data-i18n="desc_cdp_pre">Mở cổng WebSocket chuẩn Chrome tại</span> <span class="mono" id="cdpLiveBadge">127.0.0.1:9222</span> <span data-i18n="desc_cdp_post">để Playwright, Puppeteer &amp; MCP kết nối.</span></p>
                 </div>
                 <div style="display:flex;align-items:center;gap:8px;">
-                  <input id="inpCdpPort" type="number" min="1024" max="65535" class="text-inp mono" style="width:92px;" aria-label="Cổng CDP" onchange="saveSettingsPatch({ cdp_port: Number(this.value) || 9222 })" />
-                  <button type="button" class="btn btn-sm" onclick="copyCdpEndpoint()">Chép URL</button>
+                  <input id="inpCdpPort" type="number" min="1024" max="65535" class="text-inp mono" style="width:92px;" aria-label="Cổng CDP" data-i18n-aria="aria_cdp_port" onchange="saveSettingsPatch({ cdp_port: Number(this.value) || 9222 })" />
+                  <button type="button" class="btn btn-sm" data-i18n="btn_copy_url" onclick="copyCdpEndpoint()">Chép URL</button>
                   <label class="switch">
                     <input id="optCdpEnabled" type="checkbox" onchange="saveSettingsPatch({ cdp_enabled: this.checked })" />
                     <span class="switch-track"><span class="switch-thumb"></span></span>
@@ -1959,8 +2311,8 @@
               </div>
               <div class="row">
                 <div class="row-copy">
-                  <label class="row-lbl" for="optAiCursor">Con trỏ AI trực quan khi tự động hoá</label>
-                  <p class="row-desc">Hiện vòng sáng và nhãn thao tác mỗi khi AI Agent bấm, di chuột hoặc nhập liệu.</p>
+                  <label class="row-lbl" for="optAiCursor" data-orig="Con trỏ AI trực quan khi tự động hoá" data-i18n="lbl_ai_cursor">Con trỏ AI trực quan khi tự động hoá</label>
+                  <p class="row-desc" data-i18n="desc_ai_cursor">Hiện vòng sáng và nhãn thao tác mỗi khi AI Agent bấm, di chuột hoặc nhập liệu.</p>
                 </div>
                 <label class="switch">
                   <input id="optAiCursor" type="checkbox" onchange="saveSettingsPatch({ ai_cursor_visual: this.checked })" />
@@ -2001,7 +2353,7 @@
           </div>
           <div class="sync-warn-band" id="syncImportNoteRow" hidden style="display:flex;align-items:center;justify-content:space-between;">
             <p class="row-desc" id="syncImportNote" style="margin:0;color:var(--ink);font-weight:500;flex:1;min-width:180px;"></p>
-            <button type="button" class="btn btn-primary btn-sm" id="syncCloseRetryBtn" onclick="syncSelectedBrowserProfile(true)">Đóng tạm &amp; Đồng bộ Cookies</button>
+            <button type="button" class="btn btn-primary btn-sm" id="syncCloseRetryBtn" data-i18n="sync_close_retry" onclick="syncSelectedBrowserProfile(true)">Đóng tạm &amp; Đồng bộ Cookies</button>
           </div>
         </div>
 
@@ -2040,20 +2392,20 @@
 
             <div>
               <div class="sec-head">
-                <h2 class="sec-title">Mã hoá Đầu-Cuối E2EE (Mật khẩu &amp; Ghi chú)</h2>
+                <h2 class="sec-title" data-i18n="e2ee_hd">Mã hoá Đầu-Cuối E2EE (Mật khẩu &amp; Ghi chú)</h2>
               </div>
               <div class="pref-sheet" style="padding-bottom:14px;">
                 <div class="row">
                   <div class="row-copy">
-                    <span class="row-lbl">Khoá chính đồng bộ đa thiết bị (PBKDF2 + AES-256-GCM)</span>
-                    <p class="row-desc" id="e2eeDesc">Mật khẩu &amp; ghi chú được mã hoá trước khi đẩy lên GitHub Gist / OneDrive. Nhập cùng mật khẩu trên máy khác để mở khoá.</p>
+                    <span class="row-lbl" data-i18n="e2ee_lbl">Khoá chính đồng bộ đa thiết bị (PBKDF2 + AES-256-GCM)</span>
+                    <p class="row-desc" id="e2eeDesc" data-i18n="e2ee_desc">Mật khẩu &amp; ghi chú được mã hoá trước khi đẩy lên GitHub Gist / OneDrive. Nhập cùng mật khẩu trên máy khác để mở khoá.</p>
                   </div>
                   <span class="pill pill-neutral" id="e2eeStatusPill">Chưa đặt</span>
                 </div>
                 <form style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding-top:10px;" onsubmit="event.preventDefault(); saveE2eePassphrase();">
-                  <input id="e2eePassInp" type="password" autocomplete="new-password" class="text-inp" style="flex:1;min-width:190px;" aria-label="Mật khẩu khoá mã hoá đầu-cuối E2EE" placeholder="Nhập mật khẩu khoá (>= 6 ký tự)..." />
+                  <input id="e2eePassInp" type="password" autocomplete="new-password" class="text-inp" style="flex:1;min-width:190px;" aria-label="Mật khẩu khoá mã hoá đầu-cuối E2EE" data-i18n-aria="aria_e2ee_pass" placeholder="Nhập mật khẩu khoá (>= 6 ký tự)..." data-i18n-ph="ph_e2ee_pass" />
                   <button type="submit" class="btn btn-primary btn-sm" id="e2eeSaveBtn">Đặt / Mở khoá E2EE</button>
-                  <button type="button" class="btn btn-sm" id="e2eeClearBtn" hidden onclick="clearE2eePassphrase()">Tắt trên máy này</button>
+                  <button type="button" class="btn btn-sm" id="e2eeClearBtn" data-i18n="e2ee_clear" hidden onclick="clearE2eePassphrase()">Tắt trên máy này</button>
                 </form>
               </div>
             </div>
@@ -2097,7 +2449,7 @@
                   <details class="token-details">
                     <summary data-i18n="sync_gh_tok_toggle">Hoặc dùng Personal Access Token thủ công</summary>
                     <form style="display:flex; gap:8px; flex-wrap:wrap;" novalidate onsubmit="event.preventDefault(); githubLogin();">
-                      <input id="ghTokenInp" type="password" autocomplete="current-password" class="text-inp mono" style="flex:1;min-width:190px;" aria-label="GitHub Personal Access Token" placeholder="ghp_... (GitHub Token quyền gist)" />
+                      <input id="ghTokenInp" type="password" autocomplete="current-password" class="text-inp mono" style="flex:1;min-width:190px;" aria-label="GitHub Personal Access Token" placeholder="ghp_... (GitHub Token quyền gist)" data-i18n-ph="ph_gh_token" />
                       <button type="submit" class="btn btn-sm" data-i18n="sync_gh_login">Kết nối Token</button>
                     </form>
                   </details>
@@ -2158,7 +2510,7 @@
                   </div>
                   <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     <a class="btn btn-sm" href="/v1/browser/sync/export" download="nano-browse-sync.json" data-i18n="sync_btn_export">Xuất .json</a>
-                    <input id="syncBundleFile" type="file" accept=".json" aria-label="Chọn tệp JSON đồng bộ" hidden onchange="importJsonBundle(this)" />
+                    <input id="syncBundleFile" type="file" accept=".json" aria-label="Chọn tệp JSON đồng bộ" data-i18n-aria="aria_sync_bundle" hidden onchange="importJsonBundle(this)" />
                     <button type="button" class="btn btn-sm" data-i18n="sync_btn_import_json" onclick="document.getElementById('syncBundleFile').click()">Nhập .json...</button>
                   </div>
                 </div>
@@ -2171,7 +2523,7 @@
       <!-- VIEW 3: BOOKMARKS -->
       <section class="panel-view" id="view-bookmarks">
         <div class="bm-explorer">
-          <aside class="bm-sidebar" aria-label="Cây thư mục dấu trang">
+          <aside class="bm-sidebar" aria-label="Cây thư mục dấu trang" data-i18n-aria="aria_bm_tree">
             <div class="bm-side-head">
               <h2 class="sec-title" data-i18n="bm_folders_hd">Thư mục</h2>
               <button type="button" class="btn btn-sm" id="toggleNewFolderBtn" onclick="toggleFolderForm()">
@@ -2180,8 +2532,8 @@
               </button>
             </div>
             <div class="bm-folder-form" id="bmFolderFormWrap" hidden>
-              <input id="bmFolderManageInp" type="text" class="text-inp" aria-label="Tên thư mục dấu trang" placeholder="Tên thư mục..." />
-              <button type="button" class="btn btn-primary btn-sm" id="bmFolderSubmitBtn" onclick="submitBookmarkFolderAction()">Lưu</button>
+              <input id="bmFolderManageInp" type="text" class="text-inp" aria-label="Tên thư mục dấu trang" data-i18n-aria="aria_bm_folder_name" placeholder="Tên thư mục..." data-i18n-ph="ph_bm_folder_name" />
+              <button type="button" class="btn btn-primary btn-sm" id="bmFolderSubmitBtn" data-i18n="bm_save_short" onclick="submitBookmarkFolderAction()">Lưu</button>
             </div>
             <div class="bm-tree" id="bmFolderTabs"></div>
           </aside>
@@ -2200,15 +2552,15 @@
                   <span data-i18n="bm_add_btn">Thêm trang</span>
                 </button>
                 <button type="button" class="btn btn-sm" data-i18n="bm_import_br" onclick="importFromBrowsers()">Nhập trình duyệt</button>
-                <input id="bmHtmlFile" type="file" accept=".html,.htm" aria-label="Chọn tệp HTML dấu trang" hidden onchange="importBookmarksHtmlFile(this)" />
+                <input id="bmHtmlFile" type="file" accept=".html,.htm" aria-label="Chọn tệp HTML dấu trang" data-i18n-aria="aria_bm_html" hidden onchange="importBookmarksHtmlFile(this)" />
                 <button type="button" class="btn btn-sm" data-i18n="bm_import_html" onclick="document.getElementById('bmHtmlFile').click()">Nhập HTML</button>
               </div>
             </div>
 
             <form class="add-bm-form" id="addBmForm" hidden novalidate onsubmit="event.preventDefault(); addBookmarkFromForm();">
-              <input id="bmTitle" type="text" class="text-inp" aria-label="Tên dấu trang" placeholder="Tên trang (tuỳ chọn, vd: GitHub)" />
-              <input id="bmUrl" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp mono" aria-label="Địa chỉ URL dấu trang" placeholder="tiktok.com, github.com..." />
-              <input id="bmFolder" type="text" class="text-inp" aria-label="Thư mục dấu trang" placeholder="Thư mục (trống = Thanh dấu trang)" />
+              <input id="bmTitle" type="text" class="text-inp" aria-label="Tên dấu trang" data-i18n-aria="aria_bm_title" placeholder="Tên trang (tuỳ chọn, vd: GitHub)" data-i18n-ph="ph_bm_title" />
+              <input id="bmUrl" type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp mono" aria-label="Địa chỉ URL dấu trang" data-i18n-aria="aria_bm_url" placeholder="tiktok.com, github.com..." />
+              <input id="bmFolder" type="text" class="text-inp" aria-label="Thư mục dấu trang" data-i18n-aria="aria_bm_folder" placeholder="Thư mục (trống = Thanh dấu trang)" data-i18n-ph="ph_bm_folder" />
               <button type="submit" class="btn btn-primary" data-i18n="bm_add">Lưu trang</button>
             </form>
 
@@ -2254,17 +2606,17 @@
           </div>
           <div class="view-actions">
             <a class="btn btn-sm" href="https://chromewebstore.google.com/category/extensions" target="_blank" rel="noopener">Chrome Web Store</a>
-            <button type="button" class="btn btn-primary btn-sm" onclick="pickExtensionFolder()">Tải thư mục Unpacked</button>
-            <button type="button" class="btn btn-sm" onclick="pickExtensionPackage()">Cài gói .crx / .zip</button>
+            <button type="button" class="btn btn-primary btn-sm" data-i18n="ext_load_unpacked" onclick="pickExtensionFolder()">Tải thư mục Unpacked</button>
+            <button type="button" class="btn btn-sm" data-i18n="ext_install_pkg" onclick="pickExtensionPackage()">Cài gói .crx / .zip</button>
           </div>
         </div>
         <div class="pref-sheet" style="margin-bottom:14px;">
           <div class="row">
             <div class="row-copy">
-              <span class="row-lbl">Hỗ trợ Tiện ích Manifest V2 / V3 (.crx, .zip &amp; Unpacked)</span>
-              <p class="row-desc">Tự giải nén CRX2/CRX3 và nạp trực tiếp vào nhân WebView2 Chromium (`nano://extensions` hoặc `chrome://extensions`). Bạn cũng có thể kéo thư mục đã giải nén của bất kỳ extension Chrome nào.</p>
+              <span class="row-lbl" data-i18n="ext_banner_t">Hỗ trợ Tiện ích Manifest V2 / V3 (.crx, .zip &amp; Unpacked)</span>
+              <p class="row-desc" data-i18n="ext_banner_d">Tự giải nén CRX2/CRX3 và nạp trực tiếp vào nhân WebView2 Chromium (nano://extensions hoặc chrome://extensions). Bạn cũng có thể chọn thư mục đã giải nén của bất kỳ extension Chrome nào.</p>
             </div>
-            <button type="button" class="btn btn-sm" onclick="refreshExtensionsList()">Làm mới</button>
+            <button type="button" class="btn btn-sm" data-i18n="ext_refresh" onclick="refreshExtensionsList()">Làm mới</button>
           </div>
         </div>
         <div class="ext-cards-grid" id="extensionsList"></div>
@@ -2331,7 +2683,7 @@
                 <span class="row-lbl">Chrome DevTools Protocol (CDP)</span>
                 <span class="pill pill-ok" id="perfCdpStatus">Đang bật · Sẵn sàng</span>
               </div>
-              <p class="row-desc" style="margin:4px 0 8px;">Cho phép Playwright, Puppeteer, Browser-Use và Chrome MCP kết nối trực tiếp như Chrome thật.</p>
+              <p class="row-desc" style="margin:4px 0 8px;" data-i18n="perf_cdp_desc">Cho phép Playwright, Puppeteer, Browser-Use và Chrome MCP kết nối trực tiếp như Chrome thật.</p>
               <div class="endpoint-box" style="margin-bottom:14px;">
                 <code class="endpoint-url mono" id="perfCdpUrl">http://127.0.0.1:9222</code>
                 <button type="button" class="btn btn-sm" onclick="copyPerfCdp()" data-i18n="perf_copy">Sao chép</button>
@@ -2346,7 +2698,7 @@
               </div>
               <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
                 <a class="btn btn-primary btn-sm" href="/" data-i18n="ai_studio_btn">Mở AI Studio</a>
-                <button type="button" class="btn btn-sm" onclick="copyPlaywrightSnippet()">Chép Playwright</button>
+                <button type="button" class="btn btn-sm" data-i18n="perf_copy_pw" onclick="copyPlaywrightSnippet()">Chép Playwright</button>
               </div>
             </div>
           </div>
@@ -2469,10 +2821,92 @@
         perf_priv_lbl: 'RAM Vật lý Riêng (Task Manager)', perf_rss_lbl: 'Tổng Working Set (RSS)',
         perf_leg_priv: 'RAM Riêng', perf_leg_rss: 'Shared DLL',
         perf_copy: 'Sao chép',
+        perf_cdp_desc: 'Cho phép Playwright, Puppeteer, Browser-Use và Chrome MCP kết nối trực tiếp như Chrome thật.',
+        perf_copy_pw: 'Chép Playwright',
         ai_mode_lbl: 'AI Agent Hybrid (Live WebView2 + QuickJS)',
         ai_mode_desc: 'Nhấn Ctrl+Shift+A để mở ngăn AI Agent ngay trong trình duyệt hoặc kết nối qua HTTP / MCP cục bộ.',
         ai_studio_btn: 'Mở AI Studio',
-        search_ph: 'Tìm nhanh...'
+        search_ph: 'Tìm nhanh...',
+        aria_hub_sidebar: 'Điều hướng trung tâm trình duyệt',
+        aria_main_nav: 'Các mục chính',
+        aria_hub_search: 'Tìm kiếm cài đặt, DNS, đồng bộ, nhật ký',
+        tip_clear_search: 'Xoá tìm kiếm',
+        aria_sub_rail: 'Nhóm cài đặt',
+        th_dark: 'Tối', th_light: 'Sáng', th_auto: 'Tự động',
+        lbl_layout: 'Bố cục thanh tab',
+        desc_layout: 'Chọn capsule kính mờ nổi (Opera Air), thanh bên mở rộng hiện tên tab, hoặc thanh tab ngang truyền thống.',
+        lay_spatial: 'Capsule nổi', lay_rail: 'Thanh mở rộng', lay_rail_sub: 'Hiện tên tab',
+        lay_classic: 'Tab ngang', lay_classic_sub: 'Cổ điển',
+        lbl_density: 'Mật độ thanh công cụ & Màu nhấn',
+        desc_density: 'Thu gọn chiều cao tab/thanh địa chỉ và đổi màu nhấn toàn trình duyệt.',
+        aria_accents: 'Bảng màu nhấn nhanh',
+        acc_cobalt: 'Xanh Cobalt', acc_terracotta: 'Đất nung', acc_emerald: 'Ngọc bích',
+        acc_amber: 'Đồng ấm', acc_rose: 'Đỏ hồng', acc_indigo: 'Chàm', acc_custom: 'Màu nhấn tuỳ chỉnh',
+        wp_studio_t: 'Hình nền Trang chủ & Hiệu ứng nền',
+        wp_studio_d: 'Xem trước trực tiếp cảnh nền 4K, ảnh hoặc video cá nhân và tinh chỉnh độ tối, độ mờ theo thời gian thực.',
+        btn_open_home: 'Xem Trang chủ',
+        aria_wp_preview: 'Xem trước hình nền Trang chủ',
+        aria_wp_presets: 'Cảnh nền Trang chủ',
+        wp_pick_btn: 'Chọn Video / GIF / Ảnh',
+        wp_reset_btn: 'Đặt lại',
+        aria_wp_url: 'URL hình nền',
+        ph_wp_url: 'example.com/bg.mp4 hoặc .jpg',
+        wp_apply_btn: 'Áp dụng',
+        wp_dim_lbl: 'Độ tối nền',
+        wp_blur_lbl: 'Độ mờ nền',
+        lbl_selbar: 'Thanh nổi nhanh khi bôi đen văn bản',
+        desc_selbar: 'Hiện 3 nút Dịch nhanh, Copy và Tìm kiếm ngay trên đoạn chữ vừa chọn.',
+        lbl_viddl: 'Nút tải video nổi khi rê chuột vào video (kiểu Cốc Cốc)',
+        desc_viddl: 'Tự hiện nút Tải video (MP4 / MP3) ở góc trên video trên mọi trang web.',
+        aria_new_wp_title: 'Tên Web Panel mới',
+        ph_new_wp_title: 'Tên (vd: Zalo, Notion...)',
+        aria_new_wp_url: 'URL Web Panel mới',
+        aria_new_ws_name: 'Tên không gian mới',
+        ph_new_ws_name: 'Tên không gian mới (vd: Học tập, Giải trí...)',
+        doh_cf_default: 'Cloudflare 1.1.1.1 (Mặc định)',
+        aria_doh_custom: 'Chọn máy chủ DNS tuỳ chỉnh',
+        aria_doh_url: 'Nhập URL của truy vấn DNS tuỳ chỉnh',
+        ph_doh_url: 'URL DoH tuỳ chỉnh (vd: cloudflare-dns.com/dns-query)',
+        lbl_win_install: 'Cài đặt vào Windows & Xuất bộ cài (nano-browse-setup.exe)',
+        desc_win_install: 'Cài vào %LOCALAPPDATA%\\Programs\\NanoBrowse (có mục Uninstall trong Windows Apps, không cần quyền Admin) hoặc xuất tệp cài đặt mang sang máy khác.',
+        btn_install_win: 'Cài vào Windows',
+        btn_export_setup: 'Xuất nano-browse-setup.exe',
+        upd_row_lbl: 'Cập nhật ứng dụng',
+        upd_latest: 'Mới nhất',
+        upd_desc: 'Kiểm tra xem trình duyệt đã ở phiên bản mới nhất hay chưa.',
+        lbl_netboost: 'Tăng tốc mạng yếu (Buff mạng Turbo)',
+        desc_netboost: 'Đoán trước liên kết khi rê chuột (Preconnect 65ms), chạy trực tiếp HTTP/3 QUIC chống nghẽn gói tin, ưu tiên băng thông khung hình chính và chặn mã theo dõi nặng.',
+        lbl_cdp: 'Chrome DevTools Protocol (CDP) cho AI Agent',
+        desc_cdp_pre: 'Mở cổng WebSocket chuẩn Chrome tại',
+        desc_cdp_post: 'để Playwright, Puppeteer & MCP kết nối.',
+        aria_cdp_port: 'Cổng CDP',
+        btn_copy_url: 'Chép URL',
+        lbl_ai_cursor: 'Con trỏ AI trực quan khi tự động hoá',
+        desc_ai_cursor: 'Hiện vòng sáng và nhãn thao tác mỗi khi AI Agent bấm, di chuột hoặc nhập liệu.',
+        sync_close_retry: 'Đóng tạm & Đồng bộ Cookies',
+        e2ee_hd: 'Mã hoá Đầu-Cuối E2EE (Mật khẩu & Ghi chú)',
+        e2ee_lbl: 'Khoá chính đồng bộ đa thiết bị (PBKDF2 + AES-256-GCM)',
+        e2ee_desc: 'Mật khẩu & ghi chú được mã hoá trước khi đẩy lên GitHub Gist / OneDrive. Nhập cùng mật khẩu trên máy khác để mở khoá.',
+        aria_e2ee_pass: 'Mật khẩu khoá mã hoá đầu-cuối E2EE',
+        ph_e2ee_pass: 'Nhập mật khẩu khoá (>= 6 ký tự)...',
+        e2ee_clear: 'Tắt trên máy này',
+        ph_gh_token: 'ghp_... (GitHub Token quyền gist)',
+        aria_sync_bundle: 'Chọn tệp JSON đồng bộ',
+        aria_bm_tree: 'Cây thư mục dấu trang',
+        aria_bm_folder_name: 'Tên thư mục dấu trang',
+        ph_bm_folder_name: 'Tên thư mục...',
+        bm_save_short: 'Lưu',
+        aria_bm_html: 'Chọn tệp HTML dấu trang',
+        aria_bm_title: 'Tên dấu trang',
+        ph_bm_title: 'Tên trang (tuỳ chọn, vd: GitHub)',
+        aria_bm_url: 'Địa chỉ URL dấu trang',
+        aria_bm_folder: 'Thư mục dấu trang',
+        ph_bm_folder: 'Thư mục (trống = Thanh dấu trang)',
+        ext_load_unpacked: 'Tải thư mục Unpacked',
+        ext_install_pkg: 'Cài gói .crx / .zip',
+        ext_banner_t: 'Hỗ trợ Tiện ích Manifest V2 / V3 (.crx, .zip & Unpacked)',
+        ext_banner_d: 'Tự giải nén CRX2/CRX3 và nạp trực tiếp vào nhân WebView2 Chromium (nano://extensions hoặc chrome://extensions). Bạn cũng có thể chọn thư mục đã giải nén của bất kỳ extension Chrome nào.',
+        ext_refresh: 'Làm mới'
       },
       en: {
         nav_settings: 'Settings', nav_sync: 'Sync', nav_bookmarks: 'Bookmarks',
@@ -2496,7 +2930,7 @@
         restart_msg: 'GPU / memory changes saved. Quick relaunch required to apply in browser engine.',
         btn_relaunch: 'Relaunch Now',
         lbl_shield: '4-Layer Ad, Popunder & Tracker Shield',
-        desc_shield: 'Blocks 250+ global & Vietnamese ad networks, stops popunder tabs, injects anti-breakage stubs, and fast-skips YouTube ads cleanly.',
+        desc_shield: 'Blocks 250+ global & regional ad networks, stops popunder tabs, injects anti-breakage stubs, and fast-skips YouTube ads cleanly.',
         lbl_clear: 'Clear browsing data',
         desc_clear: 'Delete history, cookies, WebView2 cache, and local storage (Ctrl+Shift+Delete).',
         btn_clear_now: 'Clear Data Now',
@@ -2527,7 +2961,7 @@
         desc_zoom: 'Default zoom factor for web pages (adjust anytime with Ctrl+/Ctrl-).',
         sync_title: 'Sync & Accounts',
         sync_local_hd: 'Sync from another browser on this PC',
-        sync_pick_prof: 'Source profile (Opera GX, Chrome, Edge, Cốc Cốc)',
+        sync_pick_prof: 'Source profile (Opera GX, Chrome, Edge, Coc Coc)',
         sync_pick_desc: 'Reads Bookmarks, History, Passwords (DPAPI), and Cookies safely on this machine.',
         sync_btn_import: 'Sync This Profile',
         sync_btn_reset: 'Reset to Default',
@@ -2572,12 +3006,95 @@
         bm_rename_folder: 'Rename', bm_del_folder: 'Delete Folder',
         perf_title: 'Performance & AI Agent Bridge', kpi_blocked: 'Ads & trackers blocked (COM Shield)',
         perf_mem_hd: 'Process memory footprint', perf_ai_hd: 'Local AI Agent & MCP Bridge',
+        perf_priv_lbl: 'Private Physical RAM (Task Manager)', perf_rss_lbl: 'Total Working Set (RSS)',
         perf_leg_priv: 'Rust Private', perf_leg_rss: 'OS Working Set',
         perf_copy: 'Copy',
+        perf_cdp_desc: 'Allow Playwright, Puppeteer, Browser-Use, and Chrome MCP to connect directly like standard Chrome.',
+        perf_copy_pw: 'Copy Playwright',
         ai_mode_lbl: 'Hybrid AI Agent Mode (Live WebView2 + QuickJS)',
         ai_mode_desc: 'Press Ctrl+Shift+A to open the AI Agent drawer or connect via local HTTP / MCP.',
         ai_studio_btn: 'Open AI Studio',
-        search_ph: 'Quick search...'
+        search_ph: 'Quick search...',
+        aria_hub_sidebar: 'Browser hub navigation',
+        aria_main_nav: 'Main sections',
+        aria_hub_search: 'Search settings, DNS, sync, history',
+        tip_clear_search: 'Clear search',
+        aria_sub_rail: 'Settings sections',
+        th_dark: 'Dark', th_light: 'Light', th_auto: 'Auto',
+        lbl_layout: 'Tab Bar Layout',
+        desc_layout: 'Choose the floating frosted capsule (Opera Air), expanded sidebar with tab titles, or classic horizontal top tabs.',
+        lay_spatial: 'Floating Capsule', lay_rail: 'Expanded Sidebar', lay_rail_sub: 'Tab Titles',
+        lay_classic: 'Top Tabs', lay_classic_sub: 'Classic',
+        lbl_density: 'Toolbar Density & Accent Color',
+        desc_density: 'Adjust tab and toolbar height and customize the browser-wide accent color.',
+        aria_accents: 'Quick accent swatches',
+        acc_cobalt: 'Cobalt Blue', acc_terracotta: 'Terracotta', acc_emerald: 'Emerald',
+        acc_amber: 'Warm Amber', acc_rose: 'Rose', acc_indigo: 'Indigo', acc_custom: 'Custom accent color',
+        wp_studio_t: 'Home Wallpaper & Backdrop Effects',
+        wp_studio_d: 'Live-preview 4K scenic backdrops, custom images, or videos and tune dim & blur in real time.',
+        btn_open_home: 'Open Home',
+        aria_wp_preview: 'Home wallpaper live preview',
+        aria_wp_presets: 'Home scenic presets',
+        wp_pick_btn: 'Pick Video / GIF / Image',
+        wp_reset_btn: 'Reset',
+        aria_wp_url: 'Wallpaper URL',
+        ph_wp_url: 'example.com/bg.mp4 or .jpg',
+        wp_apply_btn: 'Apply',
+        wp_dim_lbl: 'Background Dim',
+        wp_blur_lbl: 'Backdrop Blur',
+        lbl_selbar: 'Quick Selection Action Bar',
+        desc_selbar: 'Show quick Translate, Copy, and Search actions right above selected text.',
+        lbl_viddl: 'Floating Video Download Button on Hover (Coc Coc style)',
+        desc_viddl: 'Automatically show a Download Video (MP4 / MP3) button on the top corner of videos across any site.',
+        aria_new_wp_title: 'New Web Panel name',
+        ph_new_wp_title: 'Name (e.g. Discord, Notion...)',
+        aria_new_wp_url: 'New Web Panel URL',
+        aria_new_ws_name: 'New workspace name',
+        ph_new_ws_name: 'New workspace name (e.g. Study, Gaming...)',
+        doh_cf_default: 'Cloudflare 1.1.1.1 (Default)',
+        aria_doh_custom: 'Select custom DNS server',
+        aria_doh_url: 'Enter custom DoH query URL',
+        ph_doh_url: 'Custom DoH URL (e.g. cloudflare-dns.com/dns-query)',
+        lbl_win_install: 'Install to Windows & Export Installer (nano-browse-setup.exe)',
+        desc_win_install: 'Install to %LOCALAPPDATA%\\Programs\\NanoBrowse (with Windows Apps Uninstall entry, no Admin needed) or export a standalone installer.',
+        btn_install_win: 'Install to Windows',
+        btn_export_setup: 'Export nano-browse-setup.exe',
+        upd_row_lbl: 'Application Updates',
+        upd_latest: 'Up to date',
+        upd_desc: 'Check whether NanoBrowse is running the latest version.',
+        lbl_netboost: 'Weak-Network Accelerator (Turbo Boost)',
+        desc_netboost: 'Preconnect links on hover (65ms), prioritize HTTP/3 QUIC congestion control, focus foreground tab bandwidth, and throttle heavy background trackers.',
+        lbl_cdp: 'Chrome DevTools Protocol (CDP) for AI Agents',
+        desc_cdp_pre: 'Expose a standard Chrome WebSocket endpoint at',
+        desc_cdp_post: 'for Playwright, Puppeteer & MCP.',
+        aria_cdp_port: 'CDP Port',
+        btn_copy_url: 'Copy URL',
+        lbl_ai_cursor: 'Visual AI Cursor During Automation',
+        desc_ai_cursor: 'Show a smooth spotlight cursor and action badge whenever an AI Agent clicks, hovers, or types.',
+        sync_close_retry: 'Pause & Sync Cookies',
+        e2ee_hd: 'End-to-End Encryption E2EE (Passwords & Notes)',
+        e2ee_lbl: 'Cross-Device Master Passphrase (PBKDF2 + AES-256-GCM)',
+        e2ee_desc: 'Passwords & notes are encrypted before syncing to GitHub Gist or OneDrive. Enter the same passphrase on another PC to unlock.',
+        aria_e2ee_pass: 'E2EE master passphrase',
+        ph_e2ee_pass: 'Enter master passphrase (>= 6 chars)...',
+        e2ee_clear: 'Clear on this PC',
+        ph_gh_token: 'ghp_... (GitHub Token with gist scope)',
+        aria_sync_bundle: 'Select JSON sync file',
+        aria_bm_tree: 'Bookmark folder tree',
+        aria_bm_folder_name: 'Bookmark folder name',
+        ph_bm_folder_name: 'Folder name...',
+        bm_save_short: 'Save',
+        aria_bm_html: 'Select HTML bookmarks file',
+        aria_bm_title: 'Bookmark title',
+        ph_bm_title: 'Page title (optional, e.g. GitHub)',
+        aria_bm_url: 'Bookmark URL',
+        aria_bm_folder: 'Bookmark folder',
+        ph_bm_folder: 'Folder (empty = Bookmarks Bar)',
+        ext_load_unpacked: 'Load Unpacked',
+        ext_install_pkg: 'Install .crx / .zip',
+        ext_banner_t: 'Manifest V2 / V3 Extension Support (.crx, .zip & Unpacked)',
+        ext_banner_d: 'Automatically unpacks CRX2/CRX3 packages and loads directly into the WebView2 Chromium engine (nano://extensions or chrome://extensions). You can also pick any unpacked Chrome extension folder.',
+        ext_refresh: 'Refresh'
       }
     };
 
@@ -2657,6 +3174,7 @@
         '--accent-soft',
         isLight ? `color-mix(in oklab, ${accent} 62%, #111113)` : `color-mix(in oklab, ${accent} 82%, #ffffff)`
       );
+      if (typeof updateSettingsWallpaperPreview === 'function') updateSettingsWallpaperPreview(state.settings || {});
     }
     let _setThemeAnimTimer = 0;
     let _setPrevLight = null;
@@ -2671,6 +3189,7 @@
       _setPrevLight = isLight;
       document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
       if (state.settings && state.settings.accent_color) applyAccentTokens(state.settings.accent_color);
+      if (typeof updateSettingsWallpaperPreview === 'function') updateSettingsWallpaperPreview(state.settings || {});
     }
     if (mediaLight && mediaLight.addEventListener) {
       mediaLight.addEventListener('change', () => applyThemeMode((state.settings || {}).theme_mode || 'system'));
@@ -2680,14 +3199,28 @@
       const code = lang === 'en' ? 'en' : 'vi';
       const dict = I18N[code];
       document.documentElement.lang = code;
+      document.title = code === 'en' ? 'Settings - NanoBrowse' : 'Cài đặt - NanoBrowse';
       document.querySelectorAll('[data-i18n]').forEach(el => {
         const key = el.dataset.i18n;
-        if (dict[key]) {
+        if (dict[key] !== undefined) {
           el.textContent = dict[key];
           if (el.dataset.orig !== undefined) el.dataset.orig = dict[key];
         }
       });
-      document.getElementById('hubSearch').placeholder = dict.search_ph;
+      document.querySelectorAll('[data-i18n-ph]').forEach(el => {
+        const key = el.dataset.i18nPh;
+        if (dict[key] !== undefined) el.placeholder = dict[key];
+      });
+      document.querySelectorAll('[data-i18n-aria]').forEach(el => {
+        const key = el.dataset.i18nAria;
+        if (dict[key] !== undefined) el.setAttribute('aria-label', dict[key]);
+      });
+      document.querySelectorAll('[data-i18n-tip]').forEach(el => {
+        const key = el.dataset.i18nTip;
+        if (dict[key] !== undefined) el.dataset.tip = dict[key];
+      });
+      const hs = document.getElementById('hubSearch');
+      if (hs) hs.placeholder = dict.search_ph;
     }
 
     function initialViewFromPath() {
@@ -2719,18 +3252,219 @@
     function fmtTime(ms) {
       if (!ms) return '';
       try {
+        const loc = (state.settings && state.settings.language === 'en') ? 'en-US' : 'vi-VN';
         const d = new Date(ms);
-        return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' }) + ' · ' +
-               d.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+        return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' }) + ' · ' +
+               d.toLocaleDateString(loc, { day: '2-digit', month: '2-digit' });
       } catch (_) { return ''; }
     }
 
     function fmtClock(ms) {
       if (!ms) return '';
       try {
+        const loc = (state.settings && state.settings.language === 'en') ? 'en-US' : 'vi-VN';
         const d = new Date(ms);
-        return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+        return d.toLocaleTimeString(loc, { hour: '2-digit', minute: '2-digit' });
       } catch (_) { return ''; }
+    }
+
+    // Live Mini Home Wallpaper Preview Engine (matches ui_newtab.html 4K SVG presets & dim/blur math)
+    const SET_WP_PRESETS = [
+      { id: 'obsidian', vi: 'Obsidian', en: 'Obsidian' },
+      { id: 'aurora', vi: 'Aurora', en: 'Aurora' },
+      { id: 'midnight', vi: 'Midnight', en: 'Midnight' },
+      { id: 'ember', vi: 'Ember', en: 'Ember' },
+      { id: 'forest', vi: 'Forest', en: 'Forest' },
+      { id: 'cyber', vi: 'Cyber', en: 'Cyber' },
+      { id: 'minimal', vi: 'Tối giản', en: 'Minimal' },
+    ];
+    const SET_SCENIC_CACHE = new Map();
+    function buildScenicPresetDataUri(preset, light) {
+      const key = `${preset}|${light ? 'l' : 'd'}`;
+      if (SET_SCENIC_CACHE.has(key)) return SET_SCENIC_CACHE.get(key);
+      if (preset === 'minimal') { SET_SCENIC_CACHE.set(key, 'none'); return 'none'; }
+      let svg = '';
+      if (preset === 'obsidian') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#9ad0e6"/><stop offset="48%" stop-color="#d2ecf5"/><stop offset="100%" stop-color="#edf6f9"/></linearGradient><radialGradient id="g" cx="50%" cy="36%" r="52%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.92"/><stop offset="100%" stop-color="#38bdf8" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#g)"/><circle cx="1180" cy="210" r="78" fill="#ffffff" fill-opacity="0.72"/><path d="M0 640 L210 470 L430 565 L700 410 L980 540 L1260 430 L1600 590 L1600 900 L0 900 Z" fill="#9cc2d4" fill-opacity="0.58"/><path d="M0 715 L290 555 L560 645 L890 495 L1190 615 L1450 530 L1600 620 L1600 900 L0 900 Z" fill="#6b9eb5" fill-opacity="0.52"/><path d="M0 790 L380 675 L760 740 L1180 645 L1600 730 L1600 900 L0 900 Z" fill="#467a94" fill-opacity="0.45"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#050d15"/><stop offset="52%" stop-color="#0d2636"/><stop offset="100%" stop-color="#14445a"/></linearGradient><radialGradient id="g" cx="52%" cy="44%" r="56%"><stop offset="0%" stop-color="#38bdf8" stop-opacity="0.42"/><stop offset="55%" stop-color="#0284c7" stop-opacity="0.16"/><stop offset="100%" stop-color="#050d15" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#g)"/><g fill="#e0f2fe"><circle cx="180" cy="110" r="2.2" opacity="0.85"/><circle cx="510" cy="92" r="2.5" opacity="0.9"/><circle cx="960" cy="86" r="2.2" opacity="0.85"/><circle cx="1360" cy="112" r="2.4" opacity="0.9"/></g><path d="M0 620 L220 450 L450 560 L720 390 L990 520 L1270 400 L1600 570 L1600 900 L0 900 Z" fill="#0d293a"/><path d="M0 700 L300 540 L580 640 L890 480 L1180 610 L1440 515 L1600 610 L1600 900 L0 900 Z" fill="#081c28"/><path d="M0 785 L390 660 L770 735 L1170 630 L1600 725 L1600 900 L0 900 Z" fill="#051119"/></svg>`;
+      } else if (preset === 'aurora') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8de6d0"/><stop offset="46%" stop-color="#a8dbf7"/><stop offset="100%" stop-color="#d5c6fb"/></linearGradient><linearGradient id="r1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10b981" stop-opacity="0.52"/><stop offset="50%" stop-color="#06b6d4" stop-opacity="0.46"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.44"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><path d="M-80 390 C280 140 580 510 960 220 C1220 30 1420 260 1680 140 L1680 420 C1380 560 1120 340 820 520 C480 710 220 420 -80 600 Z" fill="url(#r1)"/><path d="M0 675 L260 520 L540 620 L840 480 L1160 600 L1440 500 L1600 610 L1600 900 L0 900 Z" fill="#5da6a0" fill-opacity="0.50"/><path d="M0 765 L350 640 L740 725 L1140 625 L1600 730 L1600 900 L0 900 Z" fill="#3a7d84" fill-opacity="0.48"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#041225"/><stop offset="52%" stop-color="#092d3b"/><stop offset="100%" stop-color="#0e4f52"/></linearGradient><linearGradient id="r1" x1="0" y1="0" x2="1" y2="0"><stop offset="0%" stop-color="#10b981" stop-opacity="0.90"/><stop offset="48%" stop-color="#22d3ee" stop-opacity="0.82"/><stop offset="100%" stop-color="#8b5cf6" stop-opacity="0.78"/></linearGradient><linearGradient id="r2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399" stop-opacity="0.66"/><stop offset="55%" stop-color="#38bdf8" stop-opacity="0.58"/><stop offset="100%" stop-color="#a855f7" stop-opacity="0.54"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><path d="M-100 340 C220 40 540 430 920 120 C1200 -60 1420 180 1700 40 L1700 290 C1380 460 1120 220 800 440 C460 650 200 300 -100 520 Z" fill="url(#r1)"/><path d="M-80 220 C340 480 660 90 1080 330 C1320 460 1480 270 1680 200 L1680 450 C1420 550 1160 420 840 550 C480 680 220 460 -80 440 Z" fill="url(#r2)"/><path d="M0 660 L240 495 L520 605 L820 455 L1140 580 L1430 480 L1600 590 L1600 900 L0 900 Z" fill="#062834" stroke="#5eead4" stroke-opacity="0.32" stroke-width="2.2"/><path d="M0 755 L340 620 L730 710 L1130 605 L1600 715 L1600 900 L0 900 Z" fill="#041922"/></svg>`;
+      } else if (preset === 'midnight') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#8ab4f8"/><stop offset="50%" stop-color="#b4c6fc"/><stop offset="100%" stop-color="#e0e7ff"/></linearGradient><radialGradient id="pl" cx="72%" cy="32%" r="36%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.9"/><stop offset="55%" stop-color="#60a5fa" stop-opacity="0.45"/><stop offset="100%" stop-color="#3b82f6" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#pl)"/><circle cx="1160" cy="270" r="175" fill="#3b82f6" fill-opacity="0.22"/><circle cx="1160" cy="270" r="135" fill="#eff6ff" fill-opacity="0.58"/><path d="M0 680 Q440 520 880 630 T1600 590 L1600 900 L0 900 Z" fill="#6366f1" fill-opacity="0.30"/><path d="M0 770 Q520 650 1040 735 T1600 700 L1600 900 L0 900 Z" fill="#3730a3" fill-opacity="0.34"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#04081a"/><stop offset="48%" stop-color="#0f2359"/><stop offset="100%" stop-color="#1e1b52"/></linearGradient><radialGradient id="pl" cx="74%" cy="30%" r="40%"><stop offset="0%" stop-color="#60a5fa" stop-opacity="0.68"/><stop offset="48%" stop-color="#4f46e5" stop-opacity="0.30"/><stop offset="100%" stop-color="#04081a" stop-opacity="0"/></radialGradient><linearGradient id="orb" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#93c5fd"/><stop offset="52%" stop-color="#2563eb"/><stop offset="100%" stop-color="#0f172a"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#pl)"/><circle cx="1180" cy="270" r="165" fill="url(#orb)"/><path d="M920 350 Q1180 190 1440 240" fill="none" stroke="#bfdbfe" stroke-opacity="0.52" stroke-width="5"/><path d="M0 660 Q440 500 880 615 T1600 570 L1600 900 L0 900 Z" fill="#101c45"/><path d="M0 760 Q520 640 1040 730 T1600 695 L1600 900 L0 900 Z" fill="#070e26"/></svg>`;
+      } else if (preset === 'ember') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#f59e8b"/><stop offset="48%" stop-color="#fed7aa"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient><radialGradient id="sun" cx="50%" cy="46%" r="36%"><stop offset="0%" stop-color="#ffffff" stop-opacity="0.95"/><stop offset="45%" stop-color="#fb923c" stop-opacity="0.45"/><stop offset="100%" stop-color="#f43f5e" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#sun)"/><circle cx="800" cy="410" r="155" fill="#fff7ed" fill-opacity="0.78"/><path d="M0 630 Q360 490 780 570 T1600 530 L1600 900 L0 900 Z" fill="#e16b5c" fill-opacity="0.46"/><path d="M0 720 Q460 595 940 675 T1600 635 L1600 900 L0 900 Z" fill="#be3d4a" fill-opacity="0.48"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#19070e"/><stop offset="42%" stop-color="#5d1626"/><stop offset="76%" stop-color="#b93c1c"/><stop offset="100%" stop-color="#ea580c"/></linearGradient><radialGradient id="sun" cx="50%" cy="48%" r="44%"><stop offset="0%" stop-color="#fef08a" stop-opacity="0.94"/><stop offset="32%" stop-color="#fb923c" stop-opacity="0.64"/><stop offset="70%" stop-color="#f43f5e" stop-opacity="0.24"/><stop offset="100%" stop-color="#19070e" stop-opacity="0"/></radialGradient></defs><rect width="1600" height="900" fill="url(#s)"/><rect width="1600" height="900" fill="url(#sun)"/><circle cx="800" cy="435" r="158" fill="#fde047" fill-opacity="0.90"/><path d="M0 615 L230 485 L440 570 L680 465 L930 565 L1210 475 L1440 555 L1600 505 L1600 900 L0 900 Z" fill="#6b1a25"/><path d="M0 705 L310 585 L590 665 L910 570 L1240 655 L1490 595 L1600 635 L1600 900 L0 900 Z" fill="#3f0e1a"/><path d="M0 795 L410 705 L780 770 L1140 695 L1600 760 L1600 900 L0 900 Z" fill="#1c060d"/></svg>`;
+      } else if (preset === 'forest') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#86d8b4"/><stop offset="50%" stop-color="#c6f1d9"/><stop offset="100%" stop-color="#ecfdf5"/></linearGradient><linearGradient id="ray" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#fef9c3" stop-opacity="0.65"/><stop offset="100%" stop-color="#34d399" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><polygon points="180,0 560,0 1040,900 540,900" fill="url(#ray)"/><path d="M0 610 Q380 465 780 565 T1600 520 L1600 900 L0 900 Z" fill="#34a87d" fill-opacity="0.44"/><path d="M0 705 Q460 585 960 665 T1600 620 L1600 900 L0 900 Z" fill="#158059" fill-opacity="0.46"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#03120d"/><stop offset="48%" stop-color="#083326"/><stop offset="100%" stop-color="#115e46"/></linearGradient><linearGradient id="ray" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#6ee7b7" stop-opacity="0.42"/><stop offset="100%" stop-color="#10b981" stop-opacity="0"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><polygon points="160,0 520,0 1020,900 520,900" fill="url(#ray)"/><path d="M0 600 Q360 455 760 555 T1600 505 L1600 900 L0 900 Z" fill="#093829"/><path d="M0 695 Q460 570 960 655 T1600 610 L1600 900 L0 900 Z" fill="#06241a"/><path d="M0 785 Q540 695 1080 770 T1600 730 L1600 900 L0 900 Z" fill="#03140e"/></svg>`;
+      } else if (preset === 'cyber') {
+        svg = light
+          ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#a78bfa"/><stop offset="52%" stop-color="#f5a8d4"/><stop offset="100%" stop-color="#fde2f3"/></linearGradient><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fef08a"/><stop offset="100%" stop-color="#f43f5e"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><circle cx="800" cy="430" r="165" fill="url(#sun)" fill-opacity="0.78"/><path d="M0 570 L280 430 L520 530 L800 410 L1080 535 L1340 435 L1600 560 L1600 900 L0 900 Z" fill="#7c3aed" fill-opacity="0.34"/></svg>`
+          : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0b051d"/><stop offset="46%" stop-color="#2e1065"/><stop offset="76%" stop-color="#701a75"/><stop offset="100%" stop-color="#1e0b36"/></linearGradient><linearGradient id="sun" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#fde047"/><stop offset="48%" stop-color="#fb7185"/><stop offset="100%" stop-color="#db2777"/></linearGradient></defs><rect width="1600" height="900" fill="url(#s)"/><circle cx="800" cy="435" r="175" fill="url(#sun)"/><path d="M0 570 L270 420 L530 530 L800 415 L1080 535 L1340 430 L1600 565 L1600 900 L0 900 Z" fill="#17082e" stroke="#e879f9" stroke-opacity="0.45" stroke-width="2.5"/></svg>`;
+      }
+      const uri = svg ? `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}")` : 'none';
+      SET_SCENIC_CACHE.set(key, uri);
+      return uri;
+    }
+
+    function renderSettingsPresetStrip(s, en) {
+      const strip = document.getElementById('setWpPresetStrip');
+      if (!strip) return;
+      const isLight = document.documentElement.dataset.theme === 'light';
+      const mode = (s && s.wallpaper_mode) || 'preset';
+      const activePreset = (s && s.wallpaper_preset) || 'obsidian';
+      const sig = `${isLight ? 'l' : 'd'}|${en ? 'e' : 'v'}|${mode}|${activePreset}`;
+      if (strip.dataset.sig === sig) return;
+      strip.dataset.sig = sig;
+      strip.innerHTML = SET_WP_PRESETS.map((p) => {
+        const isActive = mode === 'preset' && activePreset === p.id;
+        const bgUri = buildScenicPresetDataUri(p.id, isLight);
+        const lbl = en ? p.en : p.vi;
+        const thumbStyle = p.id === 'minimal' ? '' : `style="background-image:${bgUri.replace(/"/g, '&quot;')}"`;
+        return `<button type="button" class="wp-preset-card${isActive ? ' active' : ''}" role="radio" aria-checked="${isActive ? 'true' : 'false'}" data-wp-preset="${p.id}" onclick="selectSettingsWpPreset('${p.id}')"><span class="wp-preset-thumb${p.id === 'minimal' ? ' is-minimal' : ''}" ${thumbStyle} aria-hidden="true"></span><span class="wp-preset-name">${esc(lbl)}</span></button>`;
+      }).join('');
+    }
+
+    function updateSettingsWallpaperPreview(sRaw) {
+      const s = Object.assign({}, state.settings || {}, sRaw || {});
+      const en = s.language === 'en';
+      const isLight = document.documentElement.dataset.theme === 'light';
+      const mode = s.wallpaper_mode || 'preset';
+      const preset = s.wallpaper_preset || 'obsidian';
+      const dimPct = Math.max(0, Math.min(85, Number(s.wallpaper_dim ?? 0)));
+      const blurPx = Math.max(0, Math.min(24, Number(s.wallpaper_blur ?? 0)));
+      const dimFrac = dimPct / 100;
+
+      const stage = document.getElementById('setWpPreviewStage');
+      const media = document.getElementById('setWpPreviewMedia');
+      const sceneEl = document.getElementById('setWpPreviewScene');
+      const imgEl = document.getElementById('setWpPreviewImg');
+      const vidEl = document.getElementById('setWpPreviewVideo');
+      const scrimEl = document.getElementById('setWpPreviewScrim');
+      const modeBadge = document.getElementById('setWpPreviewModeBadge');
+      const metricsBadge = document.getElementById('setWpPreviewMetrics');
+      const dimVal = document.getElementById('setWpDimVal');
+      const blurVal = document.getElementById('setWpBlurVal');
+      const selEl = document.getElementById('setWpPreset');
+      if (selEl) selEl.value = preset;
+      if (dimVal) dimVal.textContent = dimPct + '%';
+      if (blurVal) blurVal.textContent = blurPx + 'px';
+
+      renderSettingsPresetStrip(s, en);
+      if (!stage || !media || !sceneEl || !imgEl || !vidEl) return;
+
+      const wpUrl = (s.wallpaper_url || '').trim();
+      const hasFile = !!(s.wallpaper_file || '').trim();
+      const mediaSrc = (mode === 'url' && wpUrl) ? wpUrl : (hasFile ? ('/v1/browser/wallpaper/media?t=' + encodeURIComponent(s.wallpaper_file)) : '');
+      const isVideoUrl = (u) => /\.(mp4|webm|ogg|ogv|mov|m4v)(\?|#|$)/i.test(u || '');
+      const wantVideo = (mode === 'video' && mediaSrc) || (mode === 'url' && isVideoUrl(mediaSrc));
+      const wantImg = ((mode === 'image' || mode === 'url') && mediaSrc && !wantVideo);
+
+      if (wantVideo) {
+        sceneEl.hidden = true;
+        imgEl.hidden = true;
+        imgEl.removeAttribute('src');
+        imgEl.dataset.srcKey = '';
+        vidEl.hidden = false;
+        if (vidEl.dataset.srcKey !== mediaSrc) {
+          vidEl.dataset.srcKey = mediaSrc;
+          vidEl.src = mediaSrc;
+          vidEl.load();
+        }
+        vidEl.play().catch(() => {});
+        stage.classList.remove('is-light-minimal');
+      } else if (wantImg) {
+        sceneEl.hidden = true;
+        vidEl.pause();
+        vidEl.hidden = true;
+        vidEl.removeAttribute('src');
+        vidEl.dataset.srcKey = '';
+        imgEl.hidden = false;
+        if (imgEl.dataset.srcKey !== mediaSrc) {
+          imgEl.dataset.srcKey = mediaSrc;
+          imgEl.src = mediaSrc;
+        }
+        stage.classList.remove('is-light-minimal');
+      } else {
+        vidEl.pause();
+        vidEl.hidden = true;
+        vidEl.removeAttribute('src');
+        vidEl.dataset.srcKey = '';
+        imgEl.hidden = true;
+        imgEl.removeAttribute('src');
+        imgEl.dataset.srcKey = '';
+        sceneEl.hidden = false;
+        const isMinimal = preset === 'minimal';
+        sceneEl.classList.toggle('is-minimal', isMinimal);
+        sceneEl.style.backgroundImage = isMinimal ? '' : buildScenicPresetDataUri(preset, isLight);
+        stage.classList.toggle('is-light-minimal', isMinimal && isLight);
+      }
+
+      const effBlur = (blurPx * 0.48).toFixed(2);
+      const effBright = (1.12 - dimFrac * 0.78).toFixed(3);
+      const effSat = (1.12 - dimFrac * 0.28).toFixed(3);
+      const effScale = (1 + blurPx * 0.004).toFixed(3);
+      media.style.filter = `blur(${effBlur}px) brightness(${effBright}) saturate(${effSat})`;
+      media.style.transform = `scale(${effScale})`;
+      if (scrimEl) {
+        scrimEl.style.backgroundColor = `rgba(3, 6, 10, ${(dimFrac * 0.82).toFixed(3)})`;
+      }
+
+      if (modeBadge) {
+        if (wantVideo) {
+          modeBadge.textContent = en ? 'Custom Video' : 'Video tuỳ chỉnh';
+        } else if (wantImg) {
+          modeBadge.textContent = en ? 'Custom Image' : 'Ảnh tuỳ chỉnh';
+        } else {
+          const found = SET_WP_PRESETS.find((p) => p.id === preset) || SET_WP_PRESETS[0];
+          modeBadge.textContent = en ? found.en : found.vi;
+        }
+      }
+      if (metricsBadge) {
+        metricsBadge.textContent = en ? `Dim ${dimPct}% · Blur ${blurPx}px` : `Tối ${dimPct}% · Mờ ${blurPx}px`;
+      }
+    }
+
+    function selectSettingsWpPreset(id) {
+      saveSettingsPatch({ wallpaper_mode: 'preset', wallpaper_preset: id });
+    }
+
+    let _wpSliderDebounce = 0;
+    function onSettingsWpSliderInput(kind, rawVal) {
+      const num = Math.round(Number(rawVal) || 0);
+      if (!state.settings) state.settings = {};
+      if (kind === 'dim') state.settings.wallpaper_dim = num;
+      else state.settings.wallpaper_blur = num;
+      updateSettingsWallpaperPreview(state.settings);
+      clearTimeout(_wpSliderDebounce);
+      _wpSliderDebounce = setTimeout(() => {
+        const patch = kind === 'dim' ? { wallpaper_dim: num } : { wallpaper_blur: num };
+        saveSettingsPatch(patch, true);
+      }, 110);
+    }
+    function commitSettingsWpSlider(kind, rawVal) {
+      clearTimeout(_wpSliderDebounce);
+      const num = Math.round(Number(rawVal) || 0);
+      const patch = kind === 'dim' ? { wallpaper_dim: num } : { wallpaper_blur: num };
+      saveSettingsPatch(patch, true);
+    }
+    async function openHomeFromSettings() {
+      try {
+        await fetch('/v1/browser/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'go_home' })
+        });
+      } catch (_) {
+        window.location.href = '/newtab';
+      }
     }
 
     let currentView = 'settings';
@@ -2927,9 +3661,10 @@
       const setWpUrl = document.getElementById('setWpUrlInp');
       if (setWpUrl && document.activeElement !== setWpUrl) setWpUrl.value = s.wallpaper_url || '';
       const setDim = document.getElementById('setDimRng');
-      if (setDim) setDim.value = String(s.wallpaper_dim ?? 35);
+      if (setDim) setDim.value = String(s.wallpaper_dim ?? 0);
       const setBlur = document.getElementById('setBlurRng');
       if (setBlur) setBlur.value = String(s.wallpaper_blur ?? 0);
+      updateSettingsWallpaperPreview(s);
       const verPill = document.getElementById('appVersionPill');
       if (verPill) verPill.textContent = 'v' + (state.app_version || (state.install_status && state.install_status.version) || '0.1.0');
       const updLbl = document.getElementById('updRowLbl');
@@ -3092,10 +3827,14 @@
         }
       }
       if (e2eeClr) e2eeClr.hidden = !sync.e2ee_enabled;
-      if (e2eeDesc && sync.e2ee_locked) {
-        e2eeDesc.textContent = en
-          ? 'Cloud bundle contains an E2EE vault of passwords & notes. Enter your Master Passphrase to decrypt it locally.'
-          : 'Gói đám mây đang chứa khoá E2EE mật khẩu & ghi chú. Hãy nhập đúng mật khẩu khoá để giải mã về máy này.';
+      if (e2eeDesc) {
+        if (sync.e2ee_locked) {
+          e2eeDesc.textContent = en
+            ? 'Cloud bundle contains an E2EE vault of passwords & notes. Enter your Master Passphrase to decrypt it locally.'
+            : 'Gói đám mây đang chứa khoá E2EE mật khẩu & ghi chú. Hãy nhập đúng mật khẩu khoá để giải mã về máy này.';
+        } else {
+          e2eeDesc.textContent = (I18N[en ? 'en' : 'vi'].e2ee_desc);
+        }
       }
 
       const mem = state.memory || {};
@@ -3167,19 +3906,21 @@
     }
     async function copyPerfCdp() {
       const txt = (document.getElementById('perfCdpUrl') || {}).textContent || 'http://127.0.0.1:9222';
+      const en = (state.settings || {}).language === 'en';
       try {
         await navigator.clipboard.writeText(txt);
-        showToast(`Đã sao chép CDP ${txt}`);
+        showToast(en ? `Copied CDP ${txt}` : `Đã sao chép CDP ${txt}`);
       } catch (_) {
         showToast(txt);
       }
     }
     async function copyPlaywrightSnippet() {
       const p = state.cdp_port || (state.settings && state.settings.cdp_port) || 9222;
+      const en = (state.settings || {}).language === 'en';
       const snip = `const { chromium } = require('playwright');\nconst browser = await chromium.connectOverCDP('http://127.0.0.1:${p}');`;
       try {
         await navigator.clipboard.writeText(snip);
-        showToast('Đã sao chép code kết nối Playwright CDP');
+        showToast(en ? 'Copied Playwright CDP snippet' : 'Đã sao chép code kết nối Playwright CDP');
       } catch (_) {
         showToast(snip);
       }
@@ -3203,11 +3944,14 @@
       syncUiFromState();
     };
 
-    async function saveSettingsPatch(patch) {
+    async function saveSettingsPatch(patch, silent) {
       state.settings = Object.assign({}, state.settings || {}, patch);
       if (patch.theme_mode) applyThemeMode(patch.theme_mode);
       if (patch.accent_color) applyAccentTokens(patch.accent_color);
       if (patch.language) applyLanguage(patch.language);
+      if (patch.wallpaper_mode !== undefined || patch.wallpaper_preset !== undefined || patch.wallpaper_url !== undefined || patch.wallpaper_dim !== undefined || patch.wallpaper_blur !== undefined) {
+        updateSettingsWallpaperPreview(state.settings);
+      }
       syncVisualPickers();
       const res = await fetch('/v1/browser/settings', {
         method: 'POST',
@@ -3220,7 +3964,7 @@
         state.restart_needed = out.restart_needed;
         state.resolved_doh_template = out.resolved_doh_template;
         syncUiFromState();
-        showToast(out.settings.language === 'en' ? 'Settings saved' : 'Đã lưu cài đặt');
+        if (!silent) showToast(out.settings.language === 'en' ? 'Settings saved' : 'Đã lưu cài đặt');
       }
     }
 
@@ -3498,10 +4242,11 @@
     async function refreshExtensionsList() {
       const res = await fetch('/v1/browser/extensions');
       const d = await res.json();
+      const en = (state.settings || {}).language === 'en';
       if (d.extensions) {
         state.extensions = d.extensions;
         renderExtensions();
-        showToast('Đã làm mới danh sách tiện ích');
+        showToast(en ? 'Refreshed extensions list' : 'Đã làm mới danh sách tiện ích');
       }
     }
     async function toggleExtension(id, enabled) {
@@ -3524,10 +4269,11 @@
         body: JSON.stringify({ id })
       });
       const d = await res.json();
+      const en = (state.settings || {}).language === 'en';
       if (d.extensions) {
         state.extensions = d.extensions;
         renderExtensions();
-        showToast('Đã gỡ tiện ích');
+        showToast(en ? 'Removed extension' : 'Đã gỡ tiện ích');
       } else if (d.error) {
         showToast(d.error);
       }
@@ -3577,7 +4323,7 @@
             try { await navigator.clipboard.writeText(code); } catch (_) {}
           }
           const en = (state.settings || {}).language === 'en';
-          showToast(en ? `Copied code ${code} — paste on GitHub` : `Đã sao chép mã ${code} — hãy dán vào trang GitHub`);
+          showToast(en ? `Copied code ${code} - paste on GitHub` : `Đã sao chép mã ${code} - hãy dán vào trang GitHub`);
           if (d.verification_uri) window.open(d.verification_uri, '_blank', 'noopener');
         } else {
           showToast((d && d.error) || 'GitHub OAuth error');
@@ -3689,8 +4435,9 @@
     async function saveE2eePassphrase() {
       const inp = document.getElementById('e2eePassInp');
       const pass = (inp && inp.value || '').trim();
+      const en = (state.settings || {}).language === 'en';
       if (pass.length < 6) {
-        showToast('Mật khẩu E2EE cần ít nhất 6 ký tự');
+        showToast(en ? 'E2EE passphrase requires at least 6 characters' : 'Mật khẩu E2EE cần ít nhất 6 ký tự');
         return;
       }
       const res = await fetch('/v1/browser/sync/e2ee', {
@@ -3707,13 +4454,14 @@
         syncUiFromState();
         const unlocked = (d.unlocked_logins || 0) + (d.unlocked_notes || 0);
         showToast(unlocked > 0
-          ? `Đã mở khoá ${d.unlocked_logins || 0} tài khoản & ${d.unlocked_notes || 0} ghi chú!`
-          : 'Đã bật mã hoá đầu-cuối E2EE (AES-256-GCM)');
+          ? (en ? `Unlocked ${d.unlocked_logins || 0} logins & ${d.unlocked_notes || 0} notes` : `Đã mở khoá ${d.unlocked_logins || 0} tài khoản & ${d.unlocked_notes || 0} ghi chú!`)
+          : (en ? 'Enabled E2EE encryption (AES-256-GCM)' : 'Đã bật mã hoá đầu-cuối E2EE (AES-256-GCM)'));
       } else {
-        showToast(d.error || 'Lỗi thiết lập E2EE');
+        showToast(d.error || (en ? 'Failed to configure E2EE' : 'Lỗi thiết lập E2EE'));
       }
     }
     async function clearE2eePassphrase() {
+      const en = (state.settings || {}).language === 'en';
       const res = await fetch('/v1/browser/sync/e2ee', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3723,18 +4471,20 @@
       if (d.ok) {
         state.sync_status = d.sync_status;
         syncUiFromState();
-        showToast('Đã xoá khoá E2EE cục bộ khỏi máy này');
+        showToast(en ? 'Cleared local E2EE key on this PC' : 'Đã xoá khoá E2EE cục bộ khỏi máy này');
       }
     }
     async function githubLogout() {
+      const en = (state.settings || {}).language === 'en';
       const res = await fetch('/v1/browser/sync/github-logout', { method: 'POST', body: '{}' });
       const d = await res.json();
       state.sync_status = d.sync_status || {};
       syncUiFromState();
-      showToast('Đã đăng xuất');
+      showToast(en ? 'Signed out' : 'Đã đăng xuất');
     }
 
     async function onedriveSync(direction) {
+      const en = (state.settings || {}).language === 'en';
       const res = await fetch('/v1/browser/sync/onedrive', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -3748,13 +4498,16 @@
         if (d.saved_logins) state.saved_logins = d.saved_logins;
         if (d.notes) state.notes = d.notes;
         syncUiFromState();
-        showToast(direction === 'push' ? 'Đã lưu gói đồng bộ lên OneDrive' : `Đã khôi phục từ OneDrive (${d.added_bookmarks} dấu trang)`);
+        showToast(direction === 'push'
+          ? (en ? 'Saved sync bundle to OneDrive' : 'Đã lưu gói đồng bộ lên OneDrive')
+          : (en ? `Restored from OneDrive (${d.added_bookmarks} bookmarks)` : `Đã khôi phục từ OneDrive (${d.added_bookmarks} dấu trang)`));
       } else showToast(d.error || 'OneDrive error');
     }
 
     function importJsonBundle(inp) {
       const f = inp.files && inp.files[0];
       if (!f) return;
+      const en = (state.settings || {}).language === 'en';
       const reader = new FileReader();
       reader.onload = async () => {
         try {
@@ -3766,7 +4519,7 @@
           const d = await res.json();
           if (d.ok) {
             await loadState();
-            showToast(`Đã nhập ${d.added_bookmarks} dấu trang & ${d.tabs_restored} tab`);
+            showToast(en ? `Imported ${d.added_bookmarks} bookmarks & ${d.tabs_restored} tabs` : `Đã nhập ${d.added_bookmarks} dấu trang & ${d.tabs_restored} tab`);
           } else showToast(d.error || 'Import failed');
         } catch (e) { showToast(e.message); }
       };
@@ -3865,12 +4618,13 @@
       }
     }
     async function exportSetupExe() {
+      const en = (state.settings || {}).language === 'en';
       const res = await fetch('/v1/browser/windows/export-installer', { method: 'POST', body: '{}' });
       const d = await res.json();
       if (d.ok) {
-        showToast('Đã xuất bộ cài: ' + d.path);
+        showToast((en ? 'Exported installer: ' : 'Đã xuất bộ cài: ') + d.path);
       } else {
-        showToast(d.error || 'Lỗi xuất bộ cài');
+        showToast(d.error || (en ? 'Failed to export installer' : 'Lỗi xuất bộ cài'));
       }
     }
     async function checkBrowserUpdate() {
@@ -3924,17 +4678,18 @@
     }
     async function applyBrowserUpdate() {
       if (!pendingUpdateUrl) return;
+      const en = (state.settings || {}).language === 'en';
       const btn = document.getElementById('applyUpdateBtn');
       if (btn) btn.disabled = true;
-      showToast('Đang tải bản cập nhật...');
+      showToast(en ? 'Downloading update...' : 'Đang tải bản cập nhật...');
       try {
         const res = await fetch('/v1/browser/update/apply', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ download_url: pendingUpdateUrl })
         });
         const d = await res.json();
-        if (d.ok) showToast('Cập nhật thành công — đang khởi động lại...');
-        else showToast(d.error || 'Cập nhật thất bại');
+        if (d.ok) showToast(en ? 'Update installed - restarting...' : 'Cập nhật thành công - đang khởi động lại...');
+        else showToast(d.error || (en ? 'Update failed' : 'Cập nhật thất bại'));
       } finally {
         if (btn) btn.disabled = false;
       }
@@ -4135,6 +4890,21 @@
       try { return new URL(raw).hostname.replace(/^www\./, ''); } catch (_) { return ''; }
     }
 
+    function displayPanelTitle(p, en) {
+      const raw = String((p && p.title) || '').trim();
+      if (en && raw === 'Google Dịch') return 'Google Translate';
+      if (!en && raw === 'Google Translate') return 'Google Dịch';
+      return raw;
+    }
+    function displayWorkspaceName(w, en) {
+      const raw = String((w && w.name) || (w && w.id) || '').trim();
+      if (en && raw === 'Cá nhân') return 'Personal';
+      if (en && raw === 'Công việc') return 'Work';
+      if (!en && w && w.id === 'personal' && raw === 'Personal') return 'Cá nhân';
+      if (!en && w && w.id === 'work' && raw === 'Work') return 'Công việc';
+      return raw;
+    }
+
     function renderWebPanelsEditor(s, en) {
       const listEl = document.getElementById('webPanelsList');
       if (!listEl) return;
@@ -4155,10 +4925,11 @@
           : (host
               ? `<img src="https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64" width="16" height="16" alt="" onerror="this.style.display='none'" />`
               : '&#127760;');
+        const dispTitle = displayPanelTitle(p, en);
         return `
           <div class="sub-editor-item">
             <span class="sub-ico" aria-hidden="true">${icoHtml}</span>
-            <input type="text" class="text-inp sub-inp-title" value="${esc(p.title || '')}" maxlength="32" aria-label="${en ? 'Web Panel title' : 'Tên Web Panel'}" onchange="updateWebPanelAt(${idx}, 'title', this.value)" />
+            <input type="text" class="text-inp sub-inp-title" value="${esc(dispTitle)}" maxlength="32" aria-label="${en ? 'Web Panel title' : 'Tên Web Panel'}" onchange="updateWebPanelAt(${idx}, 'title', this.value)" />
             <input type="text" inputmode="url" spellcheck="false" autocapitalize="off" class="text-inp sub-inp-url" value="${esc(shortDisplayUrl(p.url || ''))}" aria-label="${en ? 'Web Panel URL' : 'URL Web Panel'}" onchange="updateWebPanelAt(${idx}, 'url', this.value)" />
             <div class="sub-acts">
               <button type="button" class="btn btn-sm sub-ico-btn" ${idx === 0 ? 'disabled' : ''} aria-label="${en ? 'Move up' : 'Lên trên'}" data-tip="${en ? 'Move up' : 'Lên trên'}" onclick="moveWebPanelAt(${idx}, -1)">&uarr;</button>
@@ -4230,7 +5001,7 @@
       listEl.innerHTML = wss.map((w, idx) => `
         <div class="sub-editor-item">
           <button type="button" class="ws-swatch-btn" aria-label="${en ? 'Change color' : 'Đổi màu không gian'}" data-tip="${en ? 'Click to change color' : 'Bấm để đổi màu'}" onclick="cycleWorkspaceColorAt(${idx})"><span class="ws-swatch-dot" style="background:${esc(w.color || '#38bdf8')}"></span></button>
-          <input type="text" class="text-inp sub-inp-title" value="${esc(w.name || w.id)}" maxlength="24" aria-label="${en ? 'Workspace name' : 'Tên không gian'}" onchange="renameWorkspaceAt(${idx}, this.value)" />
+          <input type="text" class="text-inp sub-inp-title" value="${esc(displayWorkspaceName(w, en))}" maxlength="24" aria-label="${en ? 'Workspace name' : 'Tên không gian'}" onchange="renameWorkspaceAt(${idx}, this.value)" />
           <div class="sub-acts">
             ${w.id === 'personal'
               ? `<span class="pill pill-neutral">${en ? 'Primary' : 'Chính'}</span>`
@@ -4297,8 +5068,9 @@
     };
     function copyCdpEndpoint() {
       const p = state.cdp_port || (state.settings && state.settings.cdp_port) || 9222;
+      const en = (state.settings || {}).language === 'en';
       navigator.clipboard && navigator.clipboard.writeText(`http://127.0.0.1:${p}`).catch(() => {});
-      showToast(`Đã sao chép http://127.0.0.1:${p}`);
+      showToast(en ? `Copied http://127.0.0.1:${p}` : `Đã sao chép http://127.0.0.1:${p}`);
     }
 
     async function openDownloadPath(path) {
@@ -4472,6 +5244,7 @@
     function startEditBookmark(id) { editingBmId = id; renderBookmarks(); }
     function cancelEditBookmark() { editingBmId = ''; renderBookmarks(); }
     async function saveInlineBookmark(id) {
+      const en = (state.settings || {}).language === 'en';
       const title = document.getElementById('editBmTitle_' + id).value.trim();
       const rawUrl = document.getElementById('editBmUrl_' + id).value.trim();
       const folder = document.getElementById('editBmFolder_' + id).value.trim();
@@ -4487,10 +5260,11 @@
         state.bookmark_folders = data.bookmark_folders || state.bookmark_folders;
         editingBmId = '';
         renderBookmarks();
-        showToast('Đã cập nhật dấu trang');
+        showToast(en ? 'Bookmark updated' : 'Đã cập nhật dấu trang');
       }
     }
     async function createBookmarkFolderAction() {
+      const en = (state.settings || {}).language === 'en';
       const inp = document.getElementById('bmFolderManageInp');
       const wrap = document.getElementById('bmFolderFormWrap');
       const name = (inp && inp.value || '').trim();
@@ -4506,15 +5280,16 @@
         if (wrap) wrap.hidden = true;
         selectedBmFolder = name;
         renderBookmarks();
-        showToast('Đã tạo thư mục: ' + name);
+        showToast((en ? 'Created folder: ' : 'Đã tạo thư mục: ') + name);
       }
     }
     async function renameBookmarkFolderAction() {
       if (selectedBmFolder === '__all__' || selectedBmFolder === '__root__') return;
+      const en = (state.settings || {}).language === 'en';
       const inp = document.getElementById('bmFolderManageInp');
       const wrap = document.getElementById('bmFolderFormWrap');
       const newName = (inp && inp.value || '').trim();
-      if (!newName) { showToast('Nhập tên thư mục mới trước'); return; }
+      if (!newName) { showToast(en ? 'Enter a new folder name first' : 'Nhập tên thư mục mới trước'); return; }
       const res = await fetch('/v1/browser/bookmarks/folder', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'rename', name: selectedBmFolder, new_name: newName })
@@ -4528,11 +5303,12 @@
         if (wrap) wrap.hidden = true;
         folderActionMode = 'create';
         renderBookmarks();
-        showToast('Đã đổi tên thư mục');
+        showToast(en ? 'Folder renamed' : 'Đã đổi tên thư mục');
       }
     }
     async function deleteBookmarkFolderAction() {
       if (selectedBmFolder === '__all__' || selectedBmFolder === '__root__') return;
+      const en = (state.settings || {}).language === 'en';
       const res = await fetch('/v1/browser/bookmarks/folder', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'delete', name: selectedBmFolder, delete_items: false })
@@ -4543,18 +5319,19 @@
         state.bookmark_folders = data.bookmark_folders || state.bookmark_folders;
         selectedBmFolder = '__all__';
         renderBookmarks();
-        showToast('Đã xoá thư mục (các trang giữ nguyên ở thanh dấu trang)');
+        showToast(en ? 'Folder deleted (bookmarks kept on Bookmarks Bar)' : 'Đã xoá thư mục (các trang giữ nguyên ở thanh dấu trang)');
       }
     }
 
     async function addBookmarkFromForm() {
+      const en = (state.settings || {}).language === 'en';
       const title = document.getElementById('bmTitle').value.trim();
       const urlInp = document.getElementById('bmUrl');
       const rawUrl = (urlInp && urlInp.value || '').trim();
       const folder = document.getElementById('bmFolder').value.trim();
       if (!rawUrl) {
         if (urlInp) urlInp.focus();
-        showToast((state.settings || {}).language === 'en' ? 'Please enter a URL' : 'Hãy nhập địa chỉ trang web');
+        showToast(en ? 'Please enter a URL' : 'Hãy nhập địa chỉ trang web');
         return;
       }
       const url = normalizeShortUrl(rawUrl);
@@ -4571,7 +5348,7 @@
         document.getElementById('bmUrl').value = '';
         document.getElementById('addBmForm').hidden = true;
         renderBookmarks();
-        showToast('Đã lưu dấu trang');
+        showToast(en ? 'Bookmark saved' : 'Đã lưu dấu trang');
       }
     }
 
@@ -4587,6 +5364,7 @@
     }
 
     async function importFromBrowsers() {
+      const en = (state.settings || {}).language === 'en';
       const res = await fetch('/v1/browser/bookmarks/import-browser', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -4597,7 +5375,9 @@
         state.bookmarks = data.bookmarks || [];
         state.bookmark_folders = data.bookmark_folders || state.bookmark_folders;
         renderBookmarks();
-        showToast(`Đã nhập ${data.added} dấu trang mới từ ${(data.sources || []).join(', ')}`);
+        showToast(en
+          ? `Imported ${data.added} bookmarks from ${(data.sources || []).join(', ')}`
+          : `Đã nhập ${data.added} dấu trang mới từ ${(data.sources || []).join(', ')}`);
       } else {
         showToast(data.error || 'Import error');
       }
@@ -4606,6 +5386,7 @@
     function importBookmarksHtmlFile(inp) {
       const f = inp.files && inp.files[0];
       if (!f) return;
+      const en = (state.settings || {}).language === 'en';
       const reader = new FileReader();
       reader.onload = async () => {
         const res = await fetch('/v1/browser/bookmarks/import-html', {
@@ -4617,7 +5398,7 @@
         if (data.ok) {
           state.bookmarks = data.bookmarks || [];
           renderBookmarks();
-          showToast(`Đã nhập ${data.added} dấu trang từ tệp HTML`);
+          showToast(en ? `Imported ${data.added} bookmarks from HTML` : `Đã nhập ${data.added} dấu trang từ tệp HTML`);
         }
       };
       reader.readAsText(f);

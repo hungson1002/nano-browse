@@ -928,12 +928,18 @@
         if (mgr) mgr.onclick = () => send('workspace_action', { action: 'manage' });
         items.forEach((ws) => {
           const isAct = ws.id === activeId;
+          const rawName = String(ws.name || ws.id || '').trim();
+          const dispName = (en && rawName === 'Cá nhân') ? 'Personal'
+            : (en && rawName === 'Công việc') ? 'Work'
+            : (!en && ws.id === 'personal' && rawName === 'Personal') ? 'Cá nhân'
+            : (!en && ws.id === 'work' && rawName === 'Work') ? 'Công việc'
+            : rawName;
           const wrap = document.createElement('div');
           wrap.className = 'ws-item';
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'ws-row' + (isAct ? ' active' : '');
-          b.innerHTML = `<span class="ws-dot" style="background:${esc(ws.color || '#38bdf8')}"></span><span class="ws-name">${esc(ws.name || ws.id)}</span><span class="ws-cnt">${Number(ws.tab_count || 0)} tab</span>`;
+          b.innerHTML = `<span class="ws-dot" style="background:${esc(ws.color || '#38bdf8')}"></span><span class="ws-name">${esc(dispName)}</span><span class="ws-cnt">${Number(ws.tab_count || 0)} tab</span>`;
           b.onmousedown = (ev) => {
             if (ev.button !== 0) return;
             ev.preventDefault();
@@ -945,7 +951,7 @@
             const del = document.createElement('button');
             del.type = 'button';
             del.className = 'ws-del-btn';
-            del.setAttribute('aria-label', en ? `Delete ${ws.name || ws.id}` : `Xoá ${ws.name || ws.id}`);
+            del.setAttribute('aria-label', en ? `Delete ${dispName}` : `Xoá ${dispName}`);
             del.dataset.tip = en ? 'Delete workspace' : 'Xoá không gian';
             del.innerHTML = ICO.close;
             del.onmousedown = (ev) => {

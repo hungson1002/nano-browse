@@ -395,7 +395,7 @@
 <body>
   <div class="dialog">
     <header class="caption-bar" id="titleBar">
-      <span class="caption-title">Trình cài đặt NanoBrowse</span>
+      <span class="caption-title" id="captionTitle">Trình cài đặt NanoBrowse</span>
       <div class="win-caps">
         <button type="button" class="cap-btn" id="minSetupBtn" aria-label="Thu nhỏ">
           <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.15"><line x1="0.5" y1="5" x2="9.5" y2="5"/></svg>
@@ -414,21 +414,21 @@
           <div class="brand-copy">
             <h1 id="welcomeTitle">Cài đặt NanoBrowse</h1>
             <p class="sub" id="welcomeSub">Trình duyệt nhẹ cho Windows 11, tích hợp sẵn chặn quảng cáo và chế độ Buff mạng yếu.</p>
-            <p class="meta-line"><span id="verText">Phiên bản 0.1.0</span> · Windows 64-bit · Không cần quyền Admin</p>
+            <p class="meta-line"><span id="verText">Phiên bản 0.1.0</span> · Windows 64-bit · <span id="noAdminTxt">Không cần quyền Admin</span></p>
           </div>
         </div>
 
         <div class="options-region">
           <label class="check-row">
             <input type="checkbox" id="optShortcuts" checked />
-            <span class="check-lbl">Tạo biểu tượng trên Màn hình chính (Desktop) &amp; Start Menu</span>
+            <span class="check-lbl" id="lblOptShortcuts">Tạo biểu tượng trên Màn hình chính (Desktop) &amp; Start Menu</span>
           </label>
           <label class="check-row">
             <input type="checkbox" id="optDefault" />
-            <span class="check-lbl">Mở cài đặt Windows để đặt làm trình duyệt mặc định</span>
+            <span class="check-lbl" id="lblOptDefault">Mở cài đặt Windows để đặt làm trình duyệt mặc định</span>
           </label>
           <div class="path-line">
-            <span>Thư mục cài:</span>
+            <span id="lblInstallPath">Thư mục cài:</span>
             <span class="path-val" id="destPath">%LOCALAPPDATA%\Programs\NanoBrowse</span>
           </div>
         </div>
@@ -442,7 +442,7 @@
           <img class="app-icon" src="__NB_SETUP_ICON_URI__" width="56" height="56" alt="" />
           <div class="brand-copy">
             <h1 id="progTitle">Đang cài đặt NanoBrowse...</h1>
-            <p class="sub">Quá trình cài đặt sẽ hoàn tất trong giây lát.</p>
+            <p class="sub" id="progSub">Quá trình cài đặt sẽ hoàn tất trong giây lát.</p>
           </div>
         </div>
 
@@ -454,10 +454,10 @@
           <div class="prog-track">
             <div class="prog-fill" id="progFill"></div>
           </div>
-          <ul class="milestones" aria-label="Tiến độ cài đặt">
-            <li id="ms1" class="active"><span class="ms-dot"></span>Sao chép nhân trình duyệt &amp; bộ font offline</li>
-            <li id="ms2"><span class="ms-dot"></span>Tạo lối tắt Desktop và Start Menu</li>
-            <li id="ms3"><span class="ms-dot"></span>Đăng ký ứng dụng vào Windows</li>
+          <ul class="milestones" id="msList" aria-label="Tiến độ cài đặt">
+            <li id="ms1" class="active"><span class="ms-dot"></span><span id="ms1Txt">Sao chép nhân trình duyệt &amp; bộ font offline</span></li>
+            <li id="ms2"><span class="ms-dot"></span><span id="ms2Txt">Tạo lối tắt Desktop và Start Menu</span></li>
+            <li id="ms3"><span class="ms-dot"></span><span id="ms3Txt">Đăng ký ứng dụng vào Windows</span></li>
           </ul>
         </div>
       </section>
@@ -470,17 +470,17 @@
           </div>
           <div class="brand-copy">
             <h1 id="doneTitle">Đã cài đặt NanoBrowse</h1>
-            <p class="sub">Ứng dụng đã sẵn sàng trên Màn hình chính và menu Start.</p>
+            <p class="sub" id="doneSub">Ứng dụng đã sẵn sàng trên Màn hình chính và menu Start.</p>
           </div>
         </div>
 
         <div class="options-region">
           <label class="check-row">
             <input type="checkbox" id="optLaunchAfter" checked />
-            <span class="check-lbl">Mở NanoBrowse ngay khi đóng cửa sổ này</span>
+            <span class="check-lbl" id="lblLaunchAfter">Mở NanoBrowse ngay khi đóng cửa sổ này</span>
           </label>
           <div class="path-line">
-            <span>Vị trí ứng dụng:</span>
+            <span id="lblDonePath">Vị trí ứng dụng:</span>
             <span class="path-val" id="donePath">%LOCALAPPDATA%\Programs\NanoBrowse\nano-browse.exe</span>
           </div>
         </div>
@@ -494,7 +494,7 @@
         <button type="button" class="btn btn-primary" id="installNowBtn">Cài đặt</button>
       </div>
       <div class="deck-acts" id="actsProgress" hidden>
-        <button type="button" class="btn" disabled>Đang cài đặt...</button>
+        <button type="button" class="btn" id="busyBtn" disabled>Đang cài đặt...</button>
       </div>
       <div class="deck-acts" id="actsDone" hidden>
         <button type="button" class="btn btn-primary" id="finishBtn">Mở NanoBrowse</button>
@@ -510,6 +510,41 @@
     let openDefaultOnFinish = false;
     let isBusy = false;
     let isUpdateMode = false;
+    let isEn = false;
+    let curVersion = '0.1.0';
+
+    function applySetupLang(lang) {
+      isEn = lang === 'en';
+      document.documentElement.lang = isEn ? 'en' : 'vi';
+      document.title = isEn ? 'NanoBrowse Setup' : 'Cài đặt NanoBrowse';
+      const setT = (id, vi, enTxt) => { const el = document.getElementById(id); if (el) el.textContent = isEn ? enTxt : vi; };
+      setT('captionTitle', 'Trình cài đặt NanoBrowse', 'NanoBrowse Setup');
+      document.getElementById('minSetupBtn').setAttribute('aria-label', isEn ? 'Minimize' : 'Thu nhỏ');
+      document.getElementById('closeBtn').setAttribute('aria-label', isEn ? 'Close setup' : 'Đóng trình cài đặt');
+      setT('welcomeTitle', isUpdateMode ? 'Cập nhật NanoBrowse' : 'Cài đặt NanoBrowse', isUpdateMode ? 'Update NanoBrowse' : 'Install NanoBrowse');
+      setT('welcomeSub', 'Trình duyệt nhẹ cho Windows 11, tích hợp sẵn chặn quảng cáo và chế độ Buff mạng yếu.', 'Lightweight Windows 11 browser with built-in ad blocking and Weak-Network Turbo Boost.');
+      setT('verText', 'Phiên bản ' + curVersion, 'Version ' + curVersion);
+      setT('noAdminTxt', 'Không cần quyền Admin', 'No Admin required');
+      setT('lblOptShortcuts', 'Tạo biểu tượng trên Màn hình chính (Desktop) & Start Menu', 'Create Desktop & Start Menu shortcuts');
+      setT('lblOptDefault', 'Mở cài đặt Windows để đặt làm trình duyệt mặc định', 'Open Windows Settings to set as default browser');
+      setT('lblInstallPath', 'Thư mục cài:', 'Install folder:');
+      setT('progTitle', isUpdateMode ? 'Đang cập nhật NanoBrowse...' : 'Đang cài đặt NanoBrowse...', isUpdateMode ? 'Updating NanoBrowse...' : 'Installing NanoBrowse...');
+      setT('progSub', 'Quá trình cài đặt sẽ hoàn tất trong giây lát.', 'Installation will finish in just a moment.');
+      setT('progText', 'Đang sao chép nhân trình duyệt...', 'Copying browser engine...');
+      document.getElementById('msList').setAttribute('aria-label', isEn ? 'Installation progress' : 'Tiến độ cài đặt');
+      setT('ms1Txt', 'Sao chép nhân trình duyệt & bộ font offline', 'Copy browser engine & offline fonts');
+      setT('ms2Txt', 'Tạo lối tắt Desktop và Start Menu', 'Create Desktop & Start Menu shortcuts');
+      setT('ms3Txt', 'Đăng ký ứng dụng vào Windows', 'Register application with Windows');
+      setT('doneTitle', isUpdateMode ? 'Đã cập nhật NanoBrowse' : 'Đã cài đặt NanoBrowse', isUpdateMode ? 'NanoBrowse Updated' : 'NanoBrowse Installed');
+      setT('doneSub', 'Ứng dụng đã sẵn sàng trên Màn hình chính và menu Start.', 'NanoBrowse is ready on your Desktop and Start Menu.');
+      setT('lblLaunchAfter', 'Mở NanoBrowse ngay khi đóng cửa sổ này', 'Launch NanoBrowse when closing this window');
+      setT('lblDonePath', 'Vị trí ứng dụng:', 'Install location:');
+      setT('deckNote', '~8.8 MB trên ổ đĩa', '~8.8 MB on disk');
+      setT('cancelBtn', 'Huỷ', 'Cancel');
+      setT('installNowBtn', isUpdateMode ? 'Cập nhật' : 'Cài đặt', isUpdateMode ? 'Update' : 'Install');
+      setT('busyBtn', 'Đang cài đặt...', 'Installing...');
+      setT('finishBtn', 'Mở NanoBrowse', 'Open NanoBrowse');
+    }
 
     let displayPct = 0;
     let targetPct = 0;
@@ -560,17 +595,19 @@
       if (ok) {
         installedExePath = exePath || '';
         if (installedExePath) document.getElementById('donePath').textContent = installedExePath;
-        document.getElementById('doneTitle').textContent = isUpdateMode ? 'Đã cập nhật NanoBrowse' : 'Đã cài đặt NanoBrowse';
-        document.getElementById('deckNote').textContent = 'Cài đặt hoàn tất';
+        document.getElementById('doneTitle').textContent = isUpdateMode
+          ? (isEn ? 'NanoBrowse Updated' : 'Đã cập nhật NanoBrowse')
+          : (isEn ? 'NanoBrowse Installed' : 'Đã cài đặt NanoBrowse');
+        document.getElementById('deckNote').textContent = isEn ? 'Installation complete' : 'Cài đặt hoàn tất';
         document.getElementById('stepDone').hidden = false;
         document.getElementById('actsDone').hidden = false;
         document.getElementById('finishBtn').focus();
       } else {
-        document.getElementById('deckNote').textContent = '~8.8 MB trên ổ đĩa';
+        document.getElementById('deckNote').textContent = isEn ? '~8.8 MB on disk' : '~8.8 MB trên ổ đĩa';
         document.getElementById('stepWelcome').hidden = false;
         document.getElementById('actsWelcome').hidden = false;
         const eb = document.getElementById('welcomeErr');
-        eb.textContent = errMsg || 'Không thể hoàn tất cài đặt.';
+        eb.textContent = errMsg || (isEn ? 'Could not complete installation.' : 'Không thể hoàn tất cài đặt.');
         eb.hidden = false;
       }
     }
@@ -593,8 +630,10 @@
       document.getElementById('closeBtn').disabled = true;
       document.getElementById('stepWelcome').hidden = true;
       document.getElementById('actsWelcome').hidden = true;
-      document.getElementById('progTitle').textContent = isUpdateMode ? 'Đang cập nhật NanoBrowse...' : 'Đang cài đặt NanoBrowse...';
-      document.getElementById('deckNote').textContent = 'Vui lòng giữ cửa sổ mở';
+      document.getElementById('progTitle').textContent = isUpdateMode
+        ? (isEn ? 'Updating NanoBrowse...' : 'Đang cập nhật NanoBrowse...')
+        : (isEn ? 'Installing NanoBrowse...' : 'Đang cài đặt NanoBrowse...');
+      document.getElementById('deckNote').textContent = isEn ? 'Please keep this window open' : 'Vui lòng giữ cửa sổ mở';
       document.getElementById('stepProgress').hidden = false;
       document.getElementById('actsProgress').hidden = false;
       openDefaultOnFinish = !!document.getElementById('optDefault').checked;
@@ -620,13 +659,10 @@
     window.__initSetup = (cfg) => {
       if (!cfg) return;
       document.body.classList.toggle('theme-light', cfg.theme === 'light');
-      if (cfg.version) document.getElementById('verText').textContent = 'Phiên bản ' + cfg.version;
+      if (cfg.version) curVersion = cfg.version;
       if (cfg.install_dir) document.getElementById('destPath').textContent = cfg.install_dir;
       isUpdateMode = !!cfg.already_installed;
-      if (isUpdateMode) {
-        document.getElementById('welcomeTitle').textContent = 'Cập nhật NanoBrowse';
-        document.getElementById('installNowBtn').textContent = 'Cập nhật';
-      }
+      applySetupLang(cfg.language || 'vi');
     };
 
     window.__setupProgress = (pct, text) => {

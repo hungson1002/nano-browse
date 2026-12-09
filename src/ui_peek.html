@@ -485,7 +485,11 @@
       document.body.classList.toggle('is-panel', isPanel);
       const h = hostOf(curUrl);
       updateBarIcon(h, !isLight);
-      const ttl = (cfg.title || h || (en ? 'Quick Peek' : 'Xem nhanh')).slice(0, 48);
+      const rawTitle = String(cfg.title || '').trim();
+      const dispTitle = (en && rawTitle === 'Google Dịch') ? 'Google Translate'
+        : (!en && rawTitle === 'Google Translate') ? 'Google Dịch'
+        : rawTitle;
+      const ttl = (dispTitle || h || (en ? 'Quick Peek' : 'Xem nhanh')).slice(0, 48);
       document.getElementById('barTitle').textContent = ttl;
       document.getElementById('barHost').textContent = h && h.toLowerCase() !== ttl.toLowerCase() ? h : '';
       if (cfg.width) {

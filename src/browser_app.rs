@@ -76,9 +76,15 @@ const SUBFRAME_VIDEO_HOOK_JS: &str = r#"(function(){
       host = document.createElement('div');
       host.style.cssText = 'position:fixed;inset:0;z-index:2147483645;pointer-events:none;';
       const sh = host.attachShadow({ mode: 'open' });
+      const isEnDl = () => {
+        if (window.__nb_lang === 'en') return true;
+        if (window.__nb_lang === 'vi') return false;
+        try { if (window.top && window.top.__nb_lang) return window.top.__nb_lang === 'en'; } catch (_) {}
+        return false;
+      };
       const b = document.createElement('button');
       b.type = 'button';
-      b.textContent = '⬇ Tải video';
+      b.textContent = isEnDl() ? '⬇ Download video' : '⬇ Tải video';
       b.style.cssText = 'position:fixed;pointer-events:auto;height:30px;padding:0 12px;border-radius:999px;border:1px solid rgba(220,238,242,0.25);background:rgba(16,26,31,0.92);color:#eef5f7;font:600 12px/1 "Segoe UI",system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,0.55);';
       const stopEv = (ev) => { ev.stopPropagation(); };
       b.addEventListener('pointerdown', stopEv);
@@ -89,8 +95,9 @@ const SUBFRAME_VIDEO_HOOK_JS: &str = r#"(function(){
       b.onmouseleave = () => { hov = false; clearTimeout(ht); ht = setTimeout(() => { if(!hov) kill(); }, 1600); };
       b.onclick = (ev) => {
         ev.preventDefault(); ev.stopPropagation();
-        b.textContent = '✓ Đang tải...';
-        setTimeout(() => { if(b && b.isConnected) b.textContent = '⬇ Tải video'; }, 1600);
+        const enNow = isEnDl();
+        b.textContent = enNow ? '✓ Downloading...' : '✓ Đang tải...';
+        setTimeout(() => { if(b && b.isConnected) b.textContent = isEnDl() ? '⬇ Download video' : '⬇ Tải video'; }, 1600);
         try{ window.top.postMessage({ __nb_subframe_video_dl: true, video_src: srcOf(curV), frame_url: location.href, title: document.title || '', format: 'mp4' }, '*'); }catch(_){}
       };
       sh.appendChild(b);
@@ -1879,6 +1886,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
     let incognito_url = format!("http://127.0.0.1:{daemon_port}/incognito");
 
     let force_restore = initial_url.as_deref() == Some("@restore");
+    let boot_nt_title = if boot_settings.language == "en" { "New Tab" } else { "Tab mới" };
     let (init_tabs, init_active_idx, init_next_seq) = if let Some(raw_init) = if force_restore {
         None
     } else {
@@ -1891,7 +1899,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             vec![BrowserTab::new(
                 "t1".to_string(),
                 raw_init,
-                "Tab mới".to_string(),
+                boot_nt_title.to_string(),
                 true,
                 false,
             )],
@@ -1919,7 +1927,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let mut tab = BrowserTab::new(
                     format!("t{}", restored.len() + 1),
                     url,
-                    st_tab.title.clone(),
+                    if st_tab.title == "Tab mới" || st_tab.title == "New Tab" {
+                        boot_nt_title.to_string()
+                    } else {
+                        st_tab.title.clone()
+                    },
                     false,
                     false,
                 );
@@ -1942,7 +1954,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 let mut t = BrowserTab::new(
                     "t1".to_string(),
                     newtab_url.clone(),
-                    "Tab mới".to_string(),
+                    boot_nt_title.to_string(),
                     true,
                     false,
                 );
@@ -1962,7 +1974,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     let mut home_t = BrowserTab::new(
                         format!("t{}", restored.len() + 1),
                         newtab_url.clone(),
-                        "Tab mới".to_string(),
+                        boot_nt_title.to_string(),
                         false,
                         false,
                     );
@@ -1981,7 +1993,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             let mut t = BrowserTab::new(
                 "t1".to_string(),
                 newtab_url.clone(),
-                "Tab mới".to_string(),
+                boot_nt_title.to_string(),
                 true,
                 false,
             );
@@ -1998,7 +2010,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         let mut t = BrowserTab::new(
             "t1".to_string(),
             u,
-            "Tab mới".to_string(),
+            boot_nt_title.to_string(),
             true,
             false,
         );
@@ -2012,7 +2024,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         let mut t = BrowserTab::new(
             "t1".to_string(),
             newtab_url.clone(),
-            "Tab mới".to_string(),
+            boot_nt_title.to_string(),
             true,
             false,
         );
@@ -3491,6 +3503,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     .iter()
                     .enumerate()
                     .any(|(i, t)| i != self.active_idx && t.is_home_pin);
+                let en_fb = self.store.settings().language == "en";
                 let target_url = {
                     let tab = self.active_tab_mut();
                     if let Some(orig) = err_orig {
@@ -3516,7 +3529,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     } else {
                         let fallback = if tab.incognito { incog_u } else { newtab_u.clone() };
                         let fallback_title = if tab.incognito {
-                            "Tab ẩn danh".to_string()
+                            if en_fb { "Incognito Tab".to_string() } else { "Tab ẩn danh".to_string() }
+                        } else if en_fb {
+                            "New Tab".to_string()
                         } else {
                             "Tab mới".to_string()
                         };
@@ -3689,9 +3704,15 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             }
             let panel_closed_by_settings = had_active_panel && self.active_panel_id.is_none();
             self.panel_wvs.retain(|k, _| s.web_panels.iter().any(|p| &p.id == k));
+            let en_lang = s.language == "en";
             for tab in &mut self.tabs {
                 if !tab.incognito && !s.workspaces.iter().any(|w| w.id == tab.workspace) {
                     tab.workspace = storage::default_workspace_id();
+                }
+                if tab.title == "Tab mới" || tab.title == "New Tab" {
+                    tab.title = if en_lang { "New Tab".to_string() } else { "Tab mới".to_string() };
+                } else if tab.title == "Tab ẩn danh" || tab.title == "Incognito Tab" {
+                    tab.title = if en_lang { "Incognito Tab".to_string() } else { "Tab ẩn danh".to_string() };
                 }
             }
             if !s.show_workspaces && self.popover_kind.as_deref() == Some("workspaces") {
@@ -3702,8 +3723,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             self.panel_live_width = (s.web_panel_width as f64).clamp(PANEL_MIN_WIDTH, PANEL_MAX_WIDTH);
 
             let s_json = serde_json::to_value(&s).unwrap_or_else(|_| json!({}));
+            let lang_js = if en_lang { "en" } else { "vi" };
             let live_js = format!(
-                "if(window.__nbApplyLiveSettings){{window.__nbApplyLiveSettings({s_json});}}else if(window.loadState){{window.loadState();}}"
+                "window.__nb_lang='{lang_js}';if(window.__nbApplyLiveSettings){{window.__nbApplyLiveSettings({s_json});}}else if(window.loadState){{window.loadState();}}"
             );
 
             // 1. Fire visible surfaces FIRST on the exact same VSync frame (chrome + rail + active tab)
@@ -4306,10 +4328,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             let id = format!("t{}", self.next_tab_seq);
             self.next_tab_seq += 1;
             let is_nt_focus = url == self.newtab_url || url == self.incognito_url;
+            let en_nt = self.store.settings().language == "en";
             let title = if incognito && url == self.incognito_url {
-                "Tab ẩn danh".to_string()
+                if en_nt { "Incognito Tab".to_string() } else { "Tab ẩn danh".to_string() }
             } else if url == self.newtab_url {
-                "Tab mới".to_string()
+                if en_nt { "New Tab".to_string() } else { "Tab mới".to_string() }
             } else {
                 display_url_for(&url, self.daemon_port)
             };
@@ -5856,10 +5879,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 adblock::clear_tab_media_urls(&keep_id);
                 self.tab_wvs.remove(&keep_id);
                 self.suspended_tabs.remove(&keep_id);
+                let en_nt = self.store.settings().language == "en";
                 let mut fresh = BrowserTab::new(
                     keep_id,
                     nt,
-                    "Tab mới".to_string(),
+                    if en_nt { "New Tab".to_string() } else { "Tab mới".to_string() },
                     true,
                     false,
                 );
@@ -5932,10 +5956,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     } else {
                         let hid = format!("t{}", self.next_tab_seq);
                         self.next_tab_seq += 1;
+                        let en_nt = self.store.settings().language == "en";
                         let mut fresh = BrowserTab::new(
                             hid,
                             self.newtab_url.clone(),
-                            "Tab mới".to_string(),
+                            if en_nt { "New Tab".to_string() } else { "Tab mới".to_string() },
                             true,
                             false,
                         );
@@ -7434,6 +7459,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     "hibernate_bg" => {
                         st.hibernate_background_now();
                     }
+                    "go_home" => {
+                        st.go_home();
+                    }
                     "cloud_synced" => {
                         st.sync_live_theme_and_settings();
                         for (t, wv) in st.tabs.iter().filter_map(|t| st.tab_wvs.get(&t.id).map(|w| (t, w))) {
@@ -7487,7 +7515,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                     tid,
                                     norm,
                                     if st_tab.title.trim().is_empty() {
-                                        "Tab mới".to_string()
+                                        if s.language == "en" { "New Tab".to_string() } else { "Tab mới".to_string() }
                                     } else {
                                         st_tab.title.clone()
                                     },
@@ -7620,6 +7648,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                     let st_ext = Arc::clone(&st.store);
                                     let px_ext = st.proxy.clone();
                                     let name_ok = meta.name.clone();
+                                    let en_ext = st.store.settings().language == "en";
                                     let wv_ref = st.active_wv().unwrap_or(&st.chrome_wv);
                                     adblock::add_browser_extension_async(wv_ref, &ext_dir, move |res| {
                                         match res {
@@ -7631,7 +7660,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                                 meta.enabled = en;
                                                 st_ext.upsert_extension(meta);
                                                 let _ = px_ext.send_event(AppEvent::HubSync(
-                                                    format!("ext_toast:Đã cài tiện ích {name_ok}"),
+                                                    if en_ext {
+                                                        format!("ext_toast:Installed extension {name_ok}")
+                                                    } else {
+                                                        format!("ext_toast:Đã cài tiện ích {name_ok}")
+                                                    },
                                                 ));
                                             }
                                             Err(err) => {
@@ -7655,6 +7688,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                     let st_ext = Arc::clone(&st.store);
                                     let px_ext = st.proxy.clone();
                                     let name_ok = meta.name.clone();
+                                    let en_ext = st.store.settings().language == "en";
                                     let wv_ref = st.active_wv().unwrap_or(&st.chrome_wv);
                                     adblock::add_browser_extension_async(wv_ref, &ext_dir, move |res| {
                                         match res {
@@ -7666,7 +7700,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                                 meta.enabled = en;
                                                 st_ext.upsert_extension(meta);
                                                 let _ = px_ext.send_event(AppEvent::HubSync(
-                                                    format!("ext_toast:Đã cài tiện ích {name_ok}"),
+                                                    if en_ext {
+                                                        format!("ext_toast:Installed extension {name_ok}")
+                                                    } else {
+                                                        format!("ext_toast:Đã cài tiện ích {name_ok}")
+                                                    },
                                                 ));
                                             }
                                             Err(err) => {
@@ -8432,11 +8470,12 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                         })
                         .unwrap_or_default();
                     let trimmed = title.trim();
+                    let en_tt = st.store.settings().language == "en";
                     let clean = if trimmed.is_empty() {
                         if live_url == st.incognito_url {
-                            "Tab ẩn danh".to_string()
+                            if en_tt { "Incognito Tab".to_string() } else { "Tab ẩn danh".to_string() }
                         } else if live_url == st.newtab_url || st.tabs[pos].title.is_empty() {
-                            "Tab mới".to_string()
+                            if en_tt { "New Tab".to_string() } else { "Tab mới".to_string() }
                         } else {
                             return;
                         }

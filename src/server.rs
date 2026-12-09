@@ -1278,6 +1278,12 @@ fn serve_loop(
                             }
                             json_response(200, json!({ "ok": true, "memory": memory::read_process_memory(), "tab_stats": store.tab_stats() }))
                         }
+                        "go_home" => {
+                            if let Some(ref cb) = on_hub_action {
+                                cb("go_home");
+                            }
+                            json_response(200, json!({ "ok": true }))
+                        }
                         "clear_browsing_data" => {
                             store.remove_history(None);
                             if let Some(ref cb) = on_hub_action {

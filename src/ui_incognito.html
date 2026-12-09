@@ -219,7 +219,7 @@
           <circle cx="7.25" cy="7.25" r="4.5"/><line x1="10.6" y1="10.6" x2="13.5" y2="13.5"/>
         </svg>
         <input id="q" type="text" autofocus aria-label="Tìm kiếm riêng tư hoặc nhập URL" placeholder="Tìm kiếm riêng tư hoặc nhập URL..." />
-        <button type="submit" class="go-btn" aria-label="Đi tới hoặc tìm kiếm riêng tư">
+        <button type="submit" class="go-btn" id="incGoBtn" aria-label="Đi tới hoặc tìm kiếm riêng tư">
           <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9.25 4.25L13 8l-3.75 3.75"/><line x1="12.75" y1="8" x2="3" y2="8"/></svg>
         </button>
       </form>
@@ -253,20 +253,39 @@
       if (searchEngine === 'startpage') return 'https://www.startpage.com/sp/search?q=' + enc;
       return 'https://www.google.com/search?q=' + enc;
     }
+    function applyIncognitoLang(lang) {
+      const en = lang === 'en';
+      document.documentElement.lang = en ? 'en' : 'vi';
+      document.title = en ? 'Incognito Tab' : 'Tab ẩn danh';
+      document.getElementById('incH1').textContent = en ? 'You are browsing privately' : 'Bạn đang duyệt web ẩn danh';
+      document.getElementById('incLead').textContent = en
+        ? 'Incognito tabs run in an isolated session. All temporary cookies and session state clear immediately when closed.'
+        : 'Tab ẩn danh chạy trong phiên tách biệt hoàn toàn. Khi đóng tất cả tab ẩn danh, dữ liệu phiên sẽ được giải phóng khỏi bộ nhớ ngay lập tức.';
+      const qEl = document.getElementById('q');
+      if (qEl) {
+        qEl.placeholder = en ? 'Search privately or enter URL...' : 'Tìm kiếm riêng tư hoặc nhập URL...';
+        qEl.setAttribute('aria-label', en ? 'Search privately or enter URL' : 'Tìm kiếm riêng tư hoặc nhập URL');
+      }
+      const goBtn = document.getElementById('incGoBtn');
+      if (goBtn) goBtn.setAttribute('aria-label', en ? 'Go or search privately' : 'Đi tới hoặc tìm kiếm riêng tư');
+      document.getElementById('c1H').textContent = en ? 'Not saved on this PC' : 'Không lưu lại trên máy';
+      document.getElementById('c1List').innerHTML = en
+        ? '<li>Browsing history &amp; closed tabs</li><li>Cookies &amp; site data</li><li>Temporary cache &amp; sessions</li>'
+        : '<li>Lịch sử duyệt web &amp; tab đã đóng</li><li>Cookie và dữ liệu trang web cục bộ</li><li>Cache &amp; phiên đăng nhập tạm thời</li>';
+      document.getElementById('c2H').textContent = en ? 'Active protection' : 'Bảo vệ chủ động';
+      document.getElementById('c2List').innerHTML = en
+        ? '<li>Encrypted DNS-over-HTTPS</li><li>Native COM ad &amp; tracker blocking</li><li>Ctrl+Shift+N shortcut</li>'
+        : '<li>Mã hoá DNS-over-HTTPS tự động</li><li>Tự chặn script quảng cáo &amp; tracker</li><li>Phím tắt Ctrl+Shift+N mở tab ẩn danh</li>';
+    }
+    window.__nbApplyLiveSettings = (s) => {
+      if (!s) return;
+      if (s.search_engine) searchEngine = s.search_engine;
+      if (s.language) applyIncognitoLang(s.language);
+    };
     fetch('/v1/browser/state').then(r => r.json()).then(d => {
       const s = d.settings || {};
       if (s.search_engine) searchEngine = s.search_engine;
-      if (s.language === 'en') {
-        document.documentElement.lang = 'en';
-        document.title = 'Incognito Tab';
-        document.getElementById('incH1').textContent = 'You are browsing privately';
-        document.getElementById('incLead').textContent = 'Incognito tabs run in an isolated session. All temporary cookies and session state clear immediately when closed.';
-        document.getElementById('q').placeholder = 'Search privately or enter URL...';
-        document.getElementById('c1H').textContent = 'Not saved on this PC';
-        document.getElementById('c1List').innerHTML = '<li>Browsing history &amp; closed tabs</li><li>Cookies &amp; site data</li><li>Temporary cache &amp; sessions</li>';
-        document.getElementById('c2H').textContent = 'Active protection';
-        document.getElementById('c2List').innerHTML = '<li>Encrypted DNS-over-HTTPS</li><li>Native COM ad &amp; tracker blocking</li><li>Ctrl+Shift+N shortcut</li>';
-      }
+      applyIncognitoLang(s.language || 'vi');
     }).catch(() => {});
     window.__nbPlayTabReveal = () => {
       if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;

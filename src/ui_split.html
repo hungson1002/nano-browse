@@ -602,6 +602,10 @@
         el.dataset.tip = txt;
         el.setAttribute('aria-label', txt);
       };
+      const lHead = document.getElementById('leftHead');
+      if (lHead) lHead.setAttribute('aria-label', en ? 'Left pane' : 'Khung bên trái');
+      const rHead = document.getElementById('rightHead');
+      if (rHead) rHead.setAttribute('aria-label', en ? 'Right pane' : 'Khung bên phải');
       setTip('leftPickBtn', 'Đổi tab khung trái', 'Switch left pane tab');
       setTip('rightPickBtn', 'Đổi tab khung phải', 'Switch right pane tab');
       setTip('leftMaxBtn', 'Mở rộng toàn màn hình', 'Expand pane full screen');

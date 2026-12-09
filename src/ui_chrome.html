@@ -1202,11 +1202,18 @@
         const b = document.getElementById(id);
         if (b) { b.dataset.tip = closeLbl; b.setAttribute('aria-label', closeLbl); }
       }
-      document.getElementById('layoutBtn').dataset.tip = en ? 'Toggle sidebar · Right-click for layouts' : 'Đổi kiểu thanh bên · Chuột phải để chọn';
-      document.getElementById('backBtn').dataset.tip = en ? 'Back (Alt+←)' : 'Quay lại (Alt+←)';
-      document.getElementById('fwdBtn').dataset.tip = en ? 'Forward (Alt+→)' : 'Tiến tới (Alt+→)';
-      document.getElementById('newTabBtn').dataset.tip = en ? 'New Tab (Ctrl+T)' : 'Tab mới (Ctrl+T)';
-      document.getElementById('lockBtn').dataset.tip = en ? 'Site info & security' : 'Thông tin trang web & bảo mật';
+      const setBtnLbl = (id, vi, enTxt) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const txt = en ? enTxt : vi;
+        el.dataset.tip = txt;
+        el.setAttribute('aria-label', txt);
+      };
+      setBtnLbl('layoutBtn', 'Đổi kiểu thanh bên · Chuột phải để chọn', 'Toggle sidebar · Right-click for layouts');
+      setBtnLbl('backBtn', 'Quay lại (Alt+←)', 'Back (Alt+←)');
+      setBtnLbl('fwdBtn', 'Tiến tới (Alt+→)', 'Forward (Alt+→)');
+      setBtnLbl('newTabBtn', 'Tab mới (Ctrl+T)', 'New Tab (Ctrl+T)');
+      setBtnLbl('lockBtn', 'Thông tin trang web & bảo mật', 'Site info & security');
       if (omniClearBtn) {
         const cLbl = en ? 'Clear text' : 'Xoá nội dung';
         omniClearBtn.dataset.tip = cLbl;
@@ -1222,16 +1229,28 @@
         copyUrlBtn.dataset.tip = cpLbl;
         copyUrlBtn.setAttribute('aria-label', cpLbl);
       }
-      document.getElementById('translateBtn').dataset.tip = en ? 'Quick translate' : 'Dịch nhanh trang web';
-      document.getElementById('pipBtn').dataset.tip = en ? 'Picture-in-Picture (PiP)' : 'Xem video nổi (PiP)';
-      document.getElementById('readerBtn').dataset.tip = en ? 'Reader mode (Alt+R)' : 'Chế độ đọc (Alt+R)';
-      document.getElementById('starBtn').dataset.tip = en ? 'Bookmark (Ctrl+D)' : 'Lưu dấu trang (Ctrl+D)';
-      document.getElementById('extMenuBtn').dataset.tip = en ? 'Extensions' : 'Tiện ích mở rộng';
-      document.getElementById('dlBtn').dataset.tip = en ? 'Downloads (Ctrl+J)' : 'Tải xuống (Ctrl+J)';
-      document.getElementById('splitBtn').dataset.tip = en ? 'Split view (Alt+S)' : 'Chia đôi màn hình (Alt+S)';
-      document.getElementById('capBtn').dataset.tip = en ? 'Capture & PDF (Ctrl+Shift+S)' : 'Chụp ảnh & PDF (Ctrl+Shift+S)';
-      document.getElementById('agentBtn').dataset.tip = en ? 'AI Agent (Ctrl+Shift+A)' : 'AI Agent (Ctrl+Shift+A)';
-      document.getElementById('settingsBtn').dataset.tip = en ? 'Settings (Ctrl+,)' : 'Cài đặt (Ctrl+,)';
+      setBtnLbl('translateBtn', 'Dịch nhanh trang web', 'Quick translate');
+      setBtnLbl('pipBtn', 'Xem video nổi (PiP)', 'Picture-in-Picture (PiP)');
+      setBtnLbl('readerBtn', 'Chế độ đọc (Alt+R)', 'Reader mode (Alt+R)');
+      setBtnLbl('starBtn', 'Lưu dấu trang (Ctrl+D)', 'Bookmark (Ctrl+D)');
+      setBtnLbl('extMenuBtn', 'Tiện ích mở rộng', 'Extensions');
+      setBtnLbl('dlBtn', 'Tải xuống (Ctrl+J)', 'Downloads (Ctrl+J)');
+      setBtnLbl('splitBtn', 'Chia đôi màn hình (Alt+S)', 'Split view (Alt+S)');
+      setBtnLbl('capBtn', 'Chụp ảnh & PDF (Ctrl+Shift+S)', 'Capture & PDF (Ctrl+Shift+S)');
+      setBtnLbl('agentBtn', 'AI Agent (Ctrl+Shift+A)', 'AI Agent (Ctrl+Shift+A)');
+      setBtnLbl('settingsBtn', 'Cài đặt (Ctrl+,)', 'Settings (Ctrl+,)');
+      if (omnibox) omnibox.setAttribute('aria-label', en ? 'Address and search bar' : 'Thanh địa chỉ và tìm kiếm');
+      const findInpEl = document.getElementById('findInput');
+      if (findInpEl) {
+        findInpEl.placeholder = en ? 'Find in page...' : 'Tìm trong trang...';
+        findInpEl.setAttribute('aria-label', en ? 'Find in page' : 'Tìm trong trang');
+      }
+      const fPrev = document.getElementById('findPrev');
+      if (fPrev) fPrev.setAttribute('aria-label', en ? 'Previous match' : 'Kết quả trước');
+      const fNext = document.getElementById('findNext');
+      if (fNext) fNext.setAttribute('aria-label', en ? 'Next match' : 'Kết quả tiếp');
+      const fClose = document.getElementById('findClose');
+      if (fClose) fClose.setAttribute('aria-label', en ? 'Close find bar' : 'Đóng tìm kiếm');
 
       if (st.accent_color && /^#[0-9a-f]{6}$/i.test(st.accent_color) && !st.active_incognito) {
         document.documentElement.style.setProperty('--accent', st.accent_color);
@@ -1321,16 +1340,20 @@
         shieldCnt.hidden = !showCnt;
         if (showCnt) shieldCnt.textContent = blockedN > 999 ? '999+' : String(blockedN);
       }
-      shieldBtn.dataset.tip = st.shield_on
+      const shTip = st.shield_on
         ? (en ? `AdBlock Shield: On (${blockedN} blocked)` : `Khiên chặn quảng cáo: Bật (${blockedN} đã chặn)`)
         : (en ? 'AdBlock Shield: Off' : 'Khiên chặn quảng cáo: Tắt');
+      shieldBtn.dataset.tip = shTip;
+      shieldBtn.setAttribute('aria-label', shTip);
 
       document.getElementById('dlDot').classList.toggle('show', (st.downloading_count || 0) > 0);
       const splitBtnEl = document.getElementById('splitBtn');
       splitBtnEl.classList.toggle('active', !!st.split_active);
-      splitBtnEl.dataset.tip = st.split_active
+      const spTip = st.split_active
         ? (en ? 'Split view active · Click to exit (Alt+S)' : 'Đang chia đôi màn hình · Bấm để tắt (Alt+S)')
         : (en ? 'Split view (Alt+S)' : 'Chia đôi màn hình (Alt+S)');
+      splitBtnEl.dataset.tip = spTip;
+      splitBtnEl.setAttribute('aria-label', spTip);
       document.getElementById('agentBtn').classList.toggle('active', !!st.sidebar_open);
       document.getElementById('translateBtn').classList.toggle('active', !!st.translate_active);
       document.getElementById('readerBtn').classList.toggle('active', !!st.reader_active);

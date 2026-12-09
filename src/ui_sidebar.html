@@ -250,7 +250,7 @@
         <h1 class="title">AI Agent</h1>
         <div style="display:flex;gap:6px;">
           <button type="button" class="btn" id="overlayToggleBtn" onclick="send('toggle_overlay')">Nhãn @eN</button>
-          <button type="button" class="btn" onclick="send('scan_dom')">Quét DOM</button>
+          <button type="button" class="btn" id="scanDomBtn" onclick="send('scan_dom')">Quét DOM</button>
         </div>
       </div>
       <div class="seg">
@@ -264,7 +264,7 @@
     <div class="body" id="paneElements">
       <div style="display:flex;gap:6px;margin-bottom:8px;">
         <input id="filterInp" class="inp" aria-label="Lọc phần tử @eN theo chữ hoặc link" placeholder="Lọc @eN..." oninput="renderElements()" />
-        <button type="button" class="btn" onclick="send('extract_md')">Chép MD</button>
+        <button type="button" class="btn" id="extractMdBtn" onclick="send('extract_md')">Chép MD</button>
       </div>
       <div class="el-list" id="elList"></div>
       <pre class="box mono hidden" id="mdOut" style="margin-top:8px;"></pre>
@@ -272,8 +272,8 @@
 
     <div class="body hidden" id="paneDev">
       <div style="display:flex;gap:6px;margin-bottom:8px;">
-        <button type="button" class="btn primary" onclick="refreshDevLogs()">Làm mới</button>
-        <button type="button" class="btn" onclick="clearDevLogs()">Xoá log</button>
+        <button type="button" class="btn primary" id="refreshDevBtn" onclick="refreshDevLogs()">Làm mới</button>
+        <button type="button" class="btn" id="clearDevBtn" onclick="clearDevLogs()">Xoá log</button>
       </div>
       <div style="font-weight:700;margin:4px 0 6px;color:var(--ink-sec);">Console Logs</div>
       <div id="consoleList"></div>
@@ -286,8 +286,8 @@
         <input id="noteTitleInp" class="inp" style="width:100%;margin-bottom:6px;" aria-label="Tiêu đề ghi chú" placeholder="Tiêu đề ghi chú..." />
         <textarea id="noteContentInp" class="inp" aria-label="Nội dung ghi chú" placeholder="Ghi nhanh ý tưởng hoặc dữ liệu trang hiện tại..."></textarea>
         <div style="display:flex;gap:6px;margin-top:6px;">
-          <button type="button" class="btn primary" onclick="saveQuickNote()">Lưu ghi chú</button>
-          <button type="button" class="btn" onclick="refreshNotes()">Tải lại</button>
+          <button type="button" class="btn primary" id="saveNoteBtn" onclick="saveQuickNote()">Lưu ghi chú</button>
+          <button type="button" class="btn" id="reloadNotesBtn" onclick="refreshNotes()">Tải lại</button>
         </div>
       </div>
       <div id="notesList"></div>
@@ -301,7 +301,7 @@
         <div style="display:flex;gap:6px;flex-wrap:wrap;">
           <button type="button" class="btn primary" onclick="copyPlaywright()">Playwright</button>
           <button type="button" class="btn" onclick="copyMcp()">MCP JSON</button>
-          <button type="button" class="btn" onclick="copyCdpUrl()">Chép CDP</button>
+          <button type="button" class="btn" id="copyCdpBtn" onclick="copyCdpUrl()">Chép CDP</button>
         </div>
       </div>
       <pre class="box mono" id="jsOut">// Chạy JavaScript trên trang đang mở hoặc chép snippet CDP</pre>
@@ -326,6 +326,39 @@
     let curCdpPort = 9222;
     let curPageUrl = '';
     let curPageTitle = '';
+    let curLang = 'vi';
+    let jsOutUntouched = true;
+
+    function applySidebarLanguage(lang) {
+      curLang = lang === 'en' ? 'en' : 'vi';
+      const en = curLang === 'en';
+      document.documentElement.lang = curLang;
+      const setT = (id, vi, enTxt) => { const el = document.getElementById(id); if (el) el.textContent = en ? enTxt : vi; };
+      const setInp = (id, viPh, enPh, viAria, enAria) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (viPh !== null) el.placeholder = en ? enPh : viPh;
+        el.setAttribute('aria-label', en ? enAria : viAria);
+      };
+      setT('overlayToggleBtn', 'Nhãn @eN', '@eN Labels');
+      setT('scanDomBtn', 'Quét DOM', 'Scan DOM');
+      setT('tNotes', 'Ghi chú', 'Notes');
+      setT('extractMdBtn', 'Chép MD', 'Copy MD');
+      setT('refreshDevBtn', 'Làm mới', 'Refresh');
+      setT('clearDevBtn', 'Xoá log', 'Clear Logs');
+      setT('saveNoteBtn', 'Lưu ghi chú', 'Save Note');
+      setT('reloadNotesBtn', 'Tải lại', 'Reload');
+      setT('copyCdpBtn', 'Chép CDP', 'Copy CDP');
+      setInp('filterInp', 'Lọc @eN...', 'Filter @eN...', 'Lọc phần tử @eN theo chữ hoặc link', 'Filter @eN elements by text or link');
+      setInp('noteTitleInp', 'Tiêu đề ghi chú...', 'Note title...', 'Tiêu đề ghi chú', 'Note title');
+      setInp('noteContentInp', 'Ghi nhanh ý tưởng hoặc dữ liệu trang hiện tại...', 'Jot down notes or data from this page...', 'Nội dung ghi chú', 'Note content');
+      setInp('fillInp', 'Giá trị điền vào @eN...', 'Value to fill into @eN...', 'Giá trị cần điền vào phần tử @eN', 'Value to fill into selected @eN element');
+      setInp('jsInp', null, null, 'Biểu thức JavaScript cần chạy', 'JavaScript expression to run');
+      if (jsOutUntouched) {
+        const jo = document.getElementById('jsOut');
+        if (jo) jo.textContent = en ? '// Run JavaScript on the active page or copy CDP snippets' : '// Chạy JavaScript trên trang đang mở hoặc chép snippet CDP';
+      }
+    }
 
     function apiBase() {
       return `http://127.0.0.1:${curPort || 9333}`;
@@ -407,18 +440,19 @@
           fetch(`${apiBase()}/v1/console?limit=40`).then(r => r.json()),
           fetch(`${apiBase()}/v1/network?limit=40`).then(r => r.json())
         ]);
+        const en = curLang === 'en';
         const cList = document.getElementById('consoleList');
         const logs = cRes.logs || [];
         cList.innerHTML = logs.length
           ? logs.slice().reverse().map(l => `<div class="log-row mono ${(l.level === 'error' || l.level === 'pageerror') ? 'log-err' : ''}">[${esc(l.level)}] ${esc(l.text)}</div>`).join('')
-          : '<div class="el-sub">Chưa có console log trên tab này.</div>';
+          : `<div class="el-sub">${en ? 'No console logs on this tab yet.' : 'Chưa có console log trên tab này.'}</div>`;
         const nList = document.getElementById('netList');
         const nets = nRes.entries || [];
         nList.innerHTML = nets.length
           ? nets.slice().reverse().map(n => `<div class="log-row mono">${esc(n.method)} ${esc(String(n.status || 'ERR'))} (${n.ms || 0}ms) · ${esc(n.url)}</div>`).join('')
-          : '<div class="el-sub">Chưa có fetch/XHR nào được ghi nhận.</div>';
+          : `<div class="el-sub">${en ? 'No fetch/XHR requests recorded yet.' : 'Chưa có fetch/XHR nào được ghi nhận.'}</div>`;
       } catch (e) {
-        document.getElementById('consoleList').textContent = 'Lỗi đọc log: ' + e;
+        document.getElementById('consoleList').textContent = (curLang === 'en' ? 'Failed to read logs: ' : 'Lỗi đọc log: ') + e;
       }
     }
     async function clearDevLogs() {
@@ -431,6 +465,7 @@
 
     async function refreshNotes() {
       try {
+        const en = curLang === 'en';
         const d = await fetch(`${apiBase()}/v1/browser/notes`).then(r => r.json());
         const notes = d.notes || [];
         const box = document.getElementById('notesList');
@@ -438,16 +473,16 @@
           <div class="note-card">
             <div class="note-hd">
               <span class="note-title">${esc(n.title)}</span>
-              <button type="button" class="btn" onclick="deleteNote('${esc(n.id)}')">Xoá</button>
+              <button type="button" class="btn" onclick="deleteNote('${esc(n.id)}')">${en ? 'Delete' : 'Xoá'}</button>
             </div>
             <div class="note-body">${esc(n.content)}</div>
             ${n.url ? `<div class="note-url mono">${esc(n.url)}</div>` : ''}
           </div>
-        `).join('') : '<div class="el-sub">Chưa có ghi chú nào.</div>';
+        `).join('') : `<div class="el-sub">${en ? 'No notes saved yet.' : 'Chưa có ghi chú nào.'}</div>`;
       } catch (_) {}
     }
     async function saveQuickNote() {
-      const title = (document.getElementById('noteTitleInp').value || '').trim() || curPageTitle || 'Ghi chú nhanh';
+      const title = (document.getElementById('noteTitleInp').value || '').trim() || curPageTitle || (curLang === 'en' ? 'Quick Note' : 'Ghi chú nhanh');
       const content = (document.getElementById('noteContentInp').value || '').trim();
       if (!content) return;
       await fetch(`${apiBase()}/v1/browser/notes`, {
@@ -465,6 +500,7 @@
     }
 
     function copyMcp() {
+      jsOutUntouched = false;
       const cfg = JSON.stringify({
         mcpServers: { "nano-browse": { command: mcpExe, args: ["mcp"] } }
       }, null, 2);
@@ -472,12 +508,14 @@
       document.getElementById('jsOut').textContent = "Copied MCP config:\n\n" + cfg;
     }
     function copyPlaywright() {
+      jsOutUntouched = false;
       const cdp = `http://127.0.0.1:${curCdpPort || 9222}`;
       const code = `const { chromium } = require('playwright');\nconst browser = await chromium.connectOverCDP('${cdp}');`;
       navigator.clipboard && navigator.clipboard.writeText(code).catch(() => {});
       document.getElementById('jsOut').textContent = "Copied Playwright snippet:\n\n" + code;
     }
     function copyCdpUrl() {
+      jsOutUntouched = false;
       const cdp = `http://127.0.0.1:${curCdpPort || 9222}`;
       navigator.clipboard && navigator.clipboard.writeText(cdp).catch(() => {});
       document.getElementById('jsOut').textContent = "CDP Endpoint: " + cdp;
@@ -494,17 +532,19 @@
     window.__setMarkdown = (md) => {
       const box = document.getElementById('mdOut');
       if (box) {
-        box.textContent = md || '(trống)';
+        box.textContent = md || (curLang === 'en' ? '(empty)' : '(trống)');
         navigator.clipboard && navigator.clipboard.writeText(md || '').catch(() => {});
       }
     };
-    window.__setEvalResult = (res) => { document.getElementById('jsOut').textContent = res || ''; };
+    window.__setEvalResult = (res) => { jsOutUntouched = false; document.getElementById('jsOut').textContent = res || ''; };
     window.__setMeta = (meta) => {
+      if (!meta) return;
       if (meta.exe) mcpExe = meta.exe;
       if (meta.port) curPort = meta.port;
-      if (meta.cdp_port) curCdpPort = meta.cdp_port;
-      if (meta.active_url) curPageUrl = meta.active_url;
-      if (meta.active_title) curPageTitle = meta.active_title;
+      if (meta.cdp_port !== undefined) curCdpPort = meta.cdp_port;
+      if (meta.active_url !== undefined) curPageUrl = meta.active_url;
+      if (meta.active_title !== undefined) curPageTitle = meta.active_title;
+      if (meta.language) applySidebarLanguage(meta.language);
       if (meta.accent_color) {
         document.documentElement.style.setProperty('--accent', meta.accent_color);
         document.documentElement.style.setProperty('--focus', meta.accent_color);
@@ -512,15 +552,16 @@
       const isLight = meta.theme_mode === 'light' || ((!meta.theme_mode || meta.theme_mode === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
       document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
       document.getElementById('ramSummary').textContent =
-        `Host RAM: ${meta.host_rss_mb.toFixed(1)} MB RSS (${meta.host_priv_mb.toFixed(1)} MB Private)`;
+        `Host RAM: ${(meta.host_rss_mb || 0).toFixed(1)} MB RSS (${(meta.host_priv_mb || 0).toFixed(1)} MB Private)`;
       document.getElementById('cdpSummary').textContent = curCdpPort > 0
         ? `CDP: http://127.0.0.1:${curCdpPort} · /json/list`
         : 'CDP: Disabled';
       document.getElementById('apiSummary').textContent =
-        `Spec: http://127.0.0.1:${curPort}/v1/agent/spec · Blocked: ${meta.blocked}`;
+        `Spec: http://127.0.0.1:${curPort}/v1/agent/spec · Blocked: ${meta.blocked || 0}`;
     };
     window.__nbApplyLiveSettings = (s) => {
       if (!s) return;
+      if (s.language) applySidebarLanguage(s.language);
       if (s.accent_color) {
         document.documentElement.style.setProperty('--accent', s.accent_color);
         document.documentElement.style.setProperty('--focus', s.accent_color);
@@ -528,6 +569,11 @@
       const isLight = s.theme_mode === 'light' || ((!s.theme_mode || s.theme_mode === 'system') && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
       document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
     };
+    if (location.protocol === 'http:') {
+      fetch('/v1/browser/state').then(r => r.json()).then(d => {
+        if (d && d.settings) window.__nbApplyLiveSettings(d.settings);
+      }).catch(() => {});
+    }
   </script>
 </body>
 </html>
