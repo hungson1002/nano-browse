@@ -5332,6 +5332,45 @@ pub fn read_extension_manifest_meta(dir: &Path) -> Result<InstalledExtension, St
     })
 }
 
+#[cfg(target_os = "windows")]
+const EMBEDDED_APP_ICO: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/nano-browse.ico"));
+
+#[cfg(target_os = "windows")]
+fn fnv1a_32_hex(bytes: &[u8]) -> String {
+    let mut h: u32 = 0x811c_9dc5;
+    for &b in bytes {
+        h ^= b as u32;
+        h = h.wrapping_mul(0x0100_0193);
+    }
+    format!("{h:08x}")
+}
+
+/// Writes a content-hashed standalone `.ico` beside `exe_path` so Windows 11 Explorer/Taskbar never serves a stale icon cache.
+#[cfg(target_os = "windows")]
+pub fn ensure_installed_icon_file(exe_path: &Path) -> String {
+    let hash = fnv1a_32_hex(EMBEDDED_APP_ICO);
+    let fname = format!("nano-browse-{hash}.ico");
+    if let Some(dir) = exe_path.parent() {
+        let _ = fs::create_dir_all(dir);
+        let ico_path = dir.join(&fname);
+        let need_write = fs::metadata(&ico_path)
+            .map(|m| m.len() != EMBEDDED_APP_ICO.len() as u64)
+            .unwrap_or(true);
+        if !need_write || fs::write(&ico_path, EMBEDDED_APP_ICO).is_ok() {
+            if let Ok(rd) = fs::read_dir(dir) {
+                for ent in rd.flatten() {
+                    let n = ent.file_name().to_string_lossy().to_ascii_lowercase();
+                    if n.starts_with("nano-browse-") && n.ends_with(".ico") && n != fname {
+                        let _ = fs::remove_file(ent.path());
+                    }
+                }
+            }
+            return format!("{},0", ico_path.display());
+        }
+    }
+    format!("{},0", exe_path.display())
+}
+
 /// Creates `.lnk` application shortcuts for NanoBrowse on the Windows Desktop & Start Menu.
 pub fn create_windows_shortcuts(exe_path: &Path) -> Result<Vec<String>, String> {
     #[cfg(not(target_os = "windows"))]
@@ -5346,6 +5385,7 @@ pub fn create_windows_shortcuts(exe_path: &Path) -> Result<Vec<String>, String> 
         const CREATE_NO_WINDOW: u32 = 0x08000000;
 
         let exe_s = exe_path.to_string_lossy().replace('\'', "''");
+        let ico_s = ensure_installed_icon_file(exe_path).replace('\'', "''");
         let work_s = exe_path
             .parent()
             .unwrap_or_else(|| Path::new("."))
@@ -5361,12 +5401,21 @@ pub fn create_windows_shortcuts(exe_path: &Path) -> Result<Vec<String>, String> 
                  $s = $ws.CreateShortcut($lnkPath); \
                  $s.TargetPath = '{exe_s}'; \
                  $s.WorkingDirectory = '{work_s}'; \
-                 $s.IconLocation = '{exe_s},0'; \
+                 $s.IconLocation = '{ico_s}'; \
                  $s.Description = 'NanoBrowse Ultra-Light Browser'; \
                  $s.Save(); \
                  $made += $lnkPath; \
                }} \
              }}; \
+             $tbPin = Join-Path ([Environment]::GetFolderPath('ApplicationData')) 'Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\NanoBrowse.lnk'; \
+             if (Test-Path $tbPin) {{ \
+               $s2 = $ws.CreateShortcut($tbPin); \
+               $s2.TargetPath = '{exe_s}'; \
+               $s2.IconLocation = '{ico_s}'; \
+               $s2.Save(); \
+             }}; \
+             Add-Type -TypeDefinition 'using System; using System.Runtime.InteropServices; public static class NbShellIcon {{ [DllImport(\"shell32.dll\", CharSet=CharSet.Unicode)] public static extern void SHChangeNotify(int ev, uint flags, IntPtr i1, IntPtr i2); }}' -ErrorAction SilentlyContinue; \
+             try {{ [NbShellIcon]::SHChangeNotify(0x08000000, 0, [IntPtr]::Zero, [IntPtr]::Zero); }} catch {{}}; \
              $made -join '|'"
         );
         let out = Command::new("powershell.exe")
@@ -5406,7 +5455,7 @@ fn register_windows_default_browser_internal(exe_path: &Path, open_settings: boo
 
         let exe_s = exe_path.to_string_lossy().replace('\'', "''");
         let cmd_val = format!("\"{}\" \"%1\"", exe_s);
-        let ico_val = format!("{exe_s},0");
+        let ico_val = ensure_installed_icon_file(exe_path).replace('\'', "''");
         let ps = format!(
             "$ErrorActionPreference='Stop'; \
              $cmd = '{cmd_val}'; $ico = '{ico_val}'; \
@@ -5566,6 +5615,7 @@ where
         on_step(68, "Đang đăng ký ứng dụng Windows & biến PATH...");
         let dir_s = install_dir.to_string_lossy().replace('\'', "''");
         let exe_s = target.to_string_lossy().replace('\'', "''");
+        let ico_s = ensure_installed_icon_file(&target).replace('\'', "''");
         let ver_s = env!("CARGO_PKG_VERSION");
         let ps = format!(
             "$ErrorActionPreference='Stop'; \
@@ -5574,7 +5624,7 @@ where
              Set-ItemProperty -Path $un -Name 'DisplayName' -Value 'NanoBrowse Browser'; \
              Set-ItemProperty -Path $un -Name 'DisplayVersion' -Value '{ver_s}'; \
              Set-ItemProperty -Path $un -Name 'Publisher' -Value 'NanoBrowse'; \
-             Set-ItemProperty -Path $un -Name 'DisplayIcon' -Value ('{exe_s},0'); \
+             Set-ItemProperty -Path $un -Name 'DisplayIcon' -Value '{ico_s}'; \
              Set-ItemProperty -Path $un -Name 'InstallLocation' -Value '{dir_s}'; \
              Set-ItemProperty -Path $un -Name 'UninstallString' -Value ('\"' + '{exe_s}' + '\" uninstall'); \
              Set-ItemProperty -Path $un -Name 'NoModify' -Type DWord -Value 1; \

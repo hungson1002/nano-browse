@@ -40,7 +40,9 @@ const PEEK_HTML: &str = include_str!("ui_peek.html");
 const CONTENT_BRIDGE_JS: &str = include_str!("content_bridge.js");
 pub(crate) const EMBEDDED_FONTS_CSS: &str =
     include_str!(concat!(env!("OUT_DIR"), "/embedded_fonts.css"));
+#[allow(dead_code)]
 pub(crate) const ICON_32_RGBA: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/icon_32_rgba.bin"));
+pub(crate) const ICON_64_RGBA: &[u8] = include_bytes!(concat!(env!("OUT_DIR"), "/icon_64_rgba.bin"));
 
 pub(crate) fn inject_embedded_fonts(html: &str) -> String {
     html.replacen("/*__NB_EMBEDDED_FONTS__*/", EMBEDDED_FONTS_CSS, 1)
@@ -1999,7 +2001,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
 
     let start_url = init_tabs[init_active_idx].url.clone();
 
-    let app_icon = Icon::from_rgba(ICON_32_RGBA.to_vec(), 32, 32).ok();
+    let app_icon = Icon::from_rgba(ICON_64_RGBA.to_vec(), 64, 64).ok();
 
     let shell_bg = if boot_settings.theme_mode == "light" {
         (229, 237, 238, 255)

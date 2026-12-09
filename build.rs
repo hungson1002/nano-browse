@@ -99,6 +99,7 @@ fn main() {
     println!("cargo:rerun-if-changed=assets/nano-browse.svg");
     println!("cargo:rerun-if-changed=assets/nano-browse.ico");
     println!("cargo:rerun-if-changed=assets/icon_32_rgba.bin");
+    println!("cargo:rerun-if-changed=assets/icon_64_rgba.bin");
     println!("cargo:rerun-if-changed=assets/icon_128.png");
 
     let out_dir = PathBuf::from(env::var("OUT_DIR").expect("OUT_DIR missing"));
@@ -120,6 +121,12 @@ fn main() {
     assert_eq!(icon_rgba_32.len(), 32 * 32 * 4, "icon_32_rgba.bin must be 32x32 RGBA (4096 bytes)");
     fs::write(out_dir.join("icon_32_rgba.bin"), &icon_rgba_32)
         .expect("write OUT_DIR/icon_32_rgba.bin");
+
+    let icon_rgba_64 = fs::read(assets_dir.join("icon_64_rgba.bin"))
+        .expect("read assets/icon_64_rgba.bin");
+    assert_eq!(icon_rgba_64.len(), 64 * 64 * 4, "icon_64_rgba.bin must be 64x64 RGBA (16384 bytes)");
+    fs::write(out_dir.join("icon_64_rgba.bin"), &icon_rgba_64)
+        .expect("write OUT_DIR/icon_64_rgba.bin");
 
     let icon_png_128 = fs::read(assets_dir.join("icon_128.png"))
         .expect("read assets/icon_128.png");

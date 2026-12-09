@@ -12,7 +12,7 @@ use tao::window::{Icon, Theme as TaoTheme, WindowBuilder};
 use wry::{Theme as WryTheme, WebContext, WebViewBuilder, WebViewBuilderExtWindows};
 
 use crate::adblock;
-use crate::browser_app::{ICON_32_RGBA, inject_embedded_fonts};
+use crate::browser_app::{ICON_64_RGBA, inject_embedded_fonts};
 use nano_browse::storage;
 
 const SETUP_HTML: &str = include_str!("ui_setup.html");
@@ -33,7 +33,7 @@ pub fn run_setup_wizard() -> Result<(), String> {
     let w_logical = 500.0f64;
     let h_logical = 356.0f64;
 
-    let app_icon = Icon::from_rgba(ICON_32_RGBA.to_vec(), 32, 32).ok();
+    let app_icon = Icon::from_rgba(ICON_64_RGBA.to_vec(), 64, 64).ok();
 
     let wb = WindowBuilder::new()
         .with_title("Cài đặt NanoBrowse")
