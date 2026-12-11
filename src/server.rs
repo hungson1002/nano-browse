@@ -500,7 +500,7 @@ fn serve_loop(
                     "live_exec_endpoint": "/v1/live/exec",
                     "actions": [
                         "tabs", "open", "back", "forward", "reload",
-                        "snapshot", "click", "hover", "fill", "type", "press_key",
+                        "snapshot", "click", "hover", "fill", "upload", "type", "press_key",
                         "scroll", "select", "wait_for", "extract", "markdown",
                         "eval", "screenshot", "console_logs", "network_log"
                     ],
@@ -508,7 +508,7 @@ fn serve_loop(
                     "target_selectors": ["@eN ref", "CSS selector", "text=... visible text", "{x, y} coordinates"],
                     "mcp_tools": [
                         "browse_open", "browse_snapshot", "browse_click", "browse_hover",
-                        "browse_fill", "browse_type", "browse_press_key", "browse_scroll",
+                        "browse_fill", "browse_upload", "browse_type", "browse_press_key", "browse_scroll",
                         "browse_select", "browse_wait_for", "browse_submit", "browse_eval",
                         "browse_markdown", "browse_extract", "browse_back", "browse_forward",
                         "browse_reload", "browse_tabs", "browse_console", "browse_network",

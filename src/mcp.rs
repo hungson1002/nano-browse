@@ -73,6 +73,26 @@ fn mcp_tools_schema() -> Value {
             }
         },
         {
+            "name": "browse_upload",
+            "description": "Attach one or more local files to an <input type=\"file\"> via CDP DOM.setFileInputFiles (works for any file size, including videos and images).",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "files": {
+                        "type": "array",
+                        "items": { "type": "string" },
+                        "description": "Absolute local file path(s) to upload."
+                    },
+                    "target": {
+                        "type": "string",
+                        "description": "Optional CSS selector for the file input (defaults to 'input[type=\"file\"]')."
+                    },
+                    "tab": { "type": "string" }
+                },
+                "required": ["files"]
+            }
+        },
+        {
             "name": "browse_submit",
             "description": "Submit a form (by @eN ref or CSS selector, defaults to first <form>).",
             "inputSchema": {
@@ -344,6 +364,7 @@ fn try_live_tool(name: &str, args: &Value) -> Option<Value> {
         "browse_click" => json!({ "action": "click", "target": args["target"], "x": args["x"], "y": args["y"], "tab": args["tab"] }),
         "browse_hover" => json!({ "action": "hover", "target": args["target"], "x": args["x"], "y": args["y"], "tab": args["tab"] }),
         "browse_fill" => json!({ "action": "fill", "target": args["target"], "value": args["value"], "tab": args["tab"] }),
+        "browse_upload" => json!({ "action": "upload", "target": args["target"], "files": args["files"], "tab": args["tab"] }),
         "browse_type" => json!({ "action": "type", "target": args["target"], "text": args["text"], "clear": args["clear"], "tab": args["tab"] }),
         "browse_press_key" => json!({ "action": "press_key", "key": args["key"], "target": args["target"], "modifiers": args["modifiers"], "tab": args["tab"] }),
         "browse_scroll" => json!({ "action": "scroll", "direction": args["direction"], "amount": args["amount"], "target": args["target"], "tab": args["tab"] }),
@@ -462,6 +483,9 @@ fn dispatch_tool(engine: &mut BrowserEngine, name: &str, args: &Value) -> Value 
                 ),
                 Err(e) => tool_err_text(e),
             }
+        }
+        "browse_upload" => {
+            tool_err_text("browse_upload requires the live Nano Browse GUI window to be running (uses WebView2 CDP DOM.setFileInputFiles).".into())
         }
         "browse_submit" => {
             let target = args["target"].as_str();

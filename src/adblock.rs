@@ -1533,6 +1533,109 @@ fn call_cdp_base64_data<F>(
     }
 }
 
+fn call_cdp_json<F>(
+    core_wv: &webview2_com::Microsoft::Web::WebView2::Win32::ICoreWebView2,
+    method: PCWSTR,
+    params: &str,
+    on_done: F,
+) where
+    F: FnOnce(Result<Value, String>) + 'static,
+{
+    let cb_cell = Arc::new(std::sync::Mutex::new(Some(on_done)));
+    let cb_cell_err = Arc::clone(&cb_cell);
+    let h_params = HSTRING::from(params);
+    unsafe {
+        let handler = CallDevToolsProtocolMethodCompletedHandler::create(Box::new(move |hr, res_json| {
+            let result = if let Err(e) = hr {
+                Err(format!("CDP call failed: {e}"))
+            } else if res_json.trim().is_empty() {
+                Ok(Value::Object(serde_json::Map::new()))
+            } else {
+                serde_json::from_str::<Value>(&res_json)
+                    .map_err(|e| format!("Invalid CDP JSON: {e}"))
+            };
+            if let Some(cb) = cb_cell.lock().unwrap().take() {
+                cb(result);
+            }
+            Ok(())
+        }));
+        if let Err(e) = core_wv.CallDevToolsProtocolMethod(method, &h_params, &handler) {
+            if let Some(cb) = cb_cell_err.lock().unwrap().take() {
+                cb(Err(format!("CallDevToolsProtocolMethod failed: {e}")));
+            }
+        }
+    }
+}
+
+/// Attaches one or more local files directly to an `<input type="file">` via CDP
+/// (`DOM.getDocument` -> `DOM.querySelector` -> `DOM.setFileInputFiles`).
+pub fn upload_files_via_cdp<F>(wv: &WebView, selector: &str, files: Vec<String>, on_done: F)
+where
+    F: FnOnce(Result<Value, String>) + 'static,
+{
+    let core_wv = wv.webview();
+    let core_wv2 = core_wv.clone();
+    let sel = selector.to_string();
+    let cb_cell = Arc::new(std::sync::Mutex::new(Some(on_done)));
+    let cb1 = Arc::clone(&cb_cell);
+
+    call_cdp_json(&core_wv, w!("DOM.getDocument"), r#"{"depth":0,"pierce":true}"#, move |doc_res| {
+        let root_id = match doc_res {
+            Ok(v) => v["root"]["nodeId"].as_i64().unwrap_or(0),
+            Err(e) => {
+                if let Some(cb) = cb1.lock().unwrap().take() {
+                    cb(Err(format!("DOM.getDocument failed: {e}")));
+                }
+                return;
+            }
+        };
+        if root_id == 0 {
+            if let Some(cb) = cb1.lock().unwrap().take() {
+                cb(Err("DOM.getDocument returned empty root nodeId".into()));
+            }
+            return;
+        }
+        let q_params = json!({ "nodeId": root_id, "selector": sel }).to_string();
+        let core_wv3 = core_wv2.clone();
+        let cb2 = Arc::clone(&cb1);
+        call_cdp_json(&core_wv2, w!("DOM.querySelector"), &q_params, move |q_res| {
+            let node_id = match q_res {
+                Ok(v) => v["nodeId"].as_i64().unwrap_or(0),
+                Err(e) => {
+                    if let Some(cb) = cb2.lock().unwrap().take() {
+                        cb(Err(format!("DOM.querySelector failed: {e}")));
+                    }
+                    return;
+                }
+            };
+            if node_id == 0 {
+                if let Some(cb) = cb2.lock().unwrap().take() {
+                    cb(Err(format!("Không tìm thấy phần tử upload khớp selector '{sel}'")));
+                }
+                return;
+            }
+            let set_params = json!({ "nodeId": node_id, "files": files }).to_string();
+            let files_ret = files.clone();
+            let sel_ret = sel.clone();
+            let cb3 = Arc::clone(&cb2);
+            call_cdp_json(&core_wv3, w!("DOM.setFileInputFiles"), &set_params, move |set_res| {
+                let out = match set_res {
+                    Ok(_) => Ok(json!({
+                        "ok": true,
+                        "selector": sel_ret,
+                        "files": files_ret,
+                        "count": files_ret.len()
+                    })),
+                    Err(e) => Err(format!("DOM.setFileInputFiles failed: {e}")),
+                };
+                if let Some(cb) = cb3.lock().unwrap().take() {
+                    cb(out);
+                }
+            });
+        });
+    });
+}
+
 pub fn capture_cdp_screenshot<F>(wv: &WebView, clip: CaptureClip, on_done: F)
 where
     F: FnOnce(Result<String, String>) + 'static,

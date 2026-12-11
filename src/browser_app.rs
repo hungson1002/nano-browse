@@ -7977,6 +7977,60 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                 st.start_capture_mode(req_id, full_page, after);
                             }
                         }
+                        "upload" => {
+                            let selector = payload["target"]
+                                .as_str()
+                                .map(|s| s.trim())
+                                .filter(|s| !s.is_empty())
+                                .unwrap_or("input[type=\"file\"]")
+                                .to_string();
+                            let mut raw_files: Vec<String> = Vec::new();
+                            if let Some(arr) = payload["files"].as_array() {
+                                for item in arr {
+                                    if let Some(s) = item.as_str() {
+                                        let trimmed = s.trim();
+                                        if !trimmed.is_empty() {
+                                            raw_files.push(trimmed.to_string());
+                                        }
+                                    }
+                                }
+                            } else if let Some(s) = payload["files"]
+                                .as_str()
+                                .or_else(|| payload["file"].as_str())
+                                .or_else(|| payload["path"].as_str())
+                            {
+                                let trimmed = s.trim();
+                                if !trimmed.is_empty() {
+                                    raw_files.push(trimmed.to_string());
+                                }
+                            }
+                            if raw_files.is_empty() {
+                                let _ = reply.send(Err("Thiếu tham số 'files' (mảng đường dẫn file cục bộ)".into()));
+                            } else {
+                                let mut clean_files = Vec::with_capacity(raw_files.len());
+                                let mut missing: Option<String> = None;
+                                for f in &raw_files {
+                                    let p = std::path::Path::new(f);
+                                    if !p.exists() {
+                                        missing = Some(f.clone());
+                                        break;
+                                    }
+                                    let abs = std::fs::canonicalize(p).unwrap_or_else(|_| p.to_path_buf());
+                                    let s = abs.to_string_lossy().to_string();
+                                    let clean = s.strip_prefix(r"\\?\").unwrap_or(&s).to_string();
+                                    clean_files.push(clean);
+                                }
+                                if let Some(m) = missing {
+                                    let _ = reply.send(Err(format!("Không tìm thấy file cục bộ: {m}")));
+                                } else if let Some(wv) = st.active_wv() {
+                                    crate::adblock::upload_files_via_cdp(wv, &selector, clean_files, move |res| {
+                                        let _ = reply.send(res);
+                                    });
+                                } else {
+                                    let _ = reply.send(Err("Không có WebView đang hoạt động".into()));
+                                }
+                            }
+                        }
                         "wait_for" => {
                             let wait_id = st.alloc_req_id();
                             let timeout_ms = payload["timeout_ms"]
