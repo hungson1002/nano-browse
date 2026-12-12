@@ -89,6 +89,9 @@ pub struct BrowserSettings {
     pub doh_custom_url: String,
     pub shield_enabled: bool,
     pub memory_saver: bool,
+    /// Closing the window keeps NanoBrowse running hidden (like Edge "Startup boost"): reopening is instant.
+    #[serde(default = "default_true")]
+    pub startup_boost: bool,
     pub show_bookmarks_bar: bool,
     pub search_engine: String,
     #[serde(default = "default_startup_mode")]
@@ -392,6 +395,7 @@ impl Default for BrowserSettings {
             doh_custom_url: String::new(),
             shield_enabled: true,
             memory_saver: true,
+            startup_boost: true,
             show_bookmarks_bar: true,
             search_engine: "google".to_string(),
             startup_mode: default_startup_mode(),

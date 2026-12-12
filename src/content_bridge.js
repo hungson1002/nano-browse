@@ -4747,8 +4747,25 @@
       return r.width >= 105 && r.height >= 80 && (r.width * r.height) >= 11000;
     }
 
+    // Cheap candidate list: live <video> collection + videos inside shadow roots (cached). Walking every element of the page (old _queryAllDeep) on each mouse move cost ~7 ms per
+    // scan on big pages, 18x a second. A full deep scan still runs, but at most every 4 s and when idle.
+    let _deepVids = [];
+    let _deepVidsTs = 0;
+    function _refreshDeepVideos() {
+      _deepVidsTs = Date.now();
+      const run = () => { _deepVids = _queryAllDeep('video', document, [], 24).filter((v) => v.getRootNode() !== document); };
+      if (window.requestIdleCallback) requestIdleCallback(run, { timeout: 1500 }); else setTimeout(run, 200);
+    }
+    function _videoCandidates(cx, cy) {
+      const out = new Set();
+      const live = document.getElementsByTagName('video');
+      for (let i = 0; i < live.length && i < 24; i++) out.add(live[i]);
+      if (Date.now() - _deepVidsTs > 4000) _refreshDeepVideos();
+      for (const v of _deepVids) out.add(v);
+      return out;
+    }
     function findVideoAtPoint(cx, cy) {
-      const vids = _queryAllDeep('video', document, [], 24);
+      const vids = _videoCandidates(cx, cy);
       let best = null;
       let bestArea = 0;
       for (const v of vids) {

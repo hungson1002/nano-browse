@@ -73,6 +73,33 @@ fn mcp_tools_schema() -> Value {
             }
         },
         {
+            "name": "browse_window",
+            "description": "The real browser runs hidden in the background (auto-started by any tool). Use action 'show' when a human must log in or solve something, 'hide' to send it back to the background, 'status' to check, 'quit' to close it.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": { "type": "string", "enum": ["status", "show", "hide", "quit"] }
+                }
+            }
+        },
+        {
+            "name": "browse_downloads",
+            "description": "List recent downloads of the hidden browser (saved file path, state, bytes). Files go to the user's Downloads folder.",
+            "inputSchema": { "type": "object", "properties": { "limit": { "type": "integer" } } }
+        },
+        {
+            "name": "browse_dialogs",
+            "description": "alert/confirm/prompt are answered automatically in the hidden browser (default: accept). action 'log' returns what dialogs appeared (message, kind, answer); 'accept' (optional text = prompt() answer) or 'dismiss' sets how future dialogs are answered.",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "action": { "type": "string", "enum": ["log", "accept", "dismiss"] },
+                    "text": { "type": "string" },
+                    "clear": { "type": "boolean" }
+                }
+            }
+        },
+        {
             "name": "browse_upload",
             "description": "Attach one or more local files to an <input type=\"file\"> via CDP DOM.setFileInputFiles (works for any file size, including videos and images).",
             "inputSchema": {
@@ -289,16 +316,65 @@ fn mcp_tools_schema() -> Value {
     ])
 }
 
+/// Per-agent private tab. Every MCP client (one stdio server process per agent) gets its own tab by
+/// default, so agents running at the same time never act on each other's page.
+/// NANOBROWSE_SESSION=<name> picks a fixed name, =off shares the active tab like before.
+fn default_session() -> Option<String> {
+    static S: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    S.get_or_init(|| match std::env::var("NANOBROWSE_SESSION") {
+        Ok(v) if matches!(v.trim().to_ascii_lowercase().as_str(), "off" | "none" | "0" | "false") => None,
+        Ok(v) if !v.trim().is_empty() && !v.trim().eq_ignore_ascii_case("auto") => Some(v.trim().to_string()),
+        _ => Some(format!("mcp-{}", std::process::id())),
+    })
+    .clone()
+}
+
+static CALL_SESSION: std::sync::Mutex<Option<String>> = std::sync::Mutex::new(None);
+
+const GLOBAL_ACTIONS: &[&str] = &["window", "quit", "dialogs", "tabs", "sessions"];
+
+fn with_session(mut payload: Value) -> Value {
+    let has_tab = payload["tab"].as_str().is_some_and(|t| !t.is_empty());
+    let global = GLOBAL_ACTIONS.iter().any(|a| payload["action"] == *a);
+    if !has_tab && !global && payload["session"].is_null() {
+        if let Some(s) = CALL_SESSION.lock().ok().and_then(|g| g.clone()) {
+            payload["session"] = Value::String(s);
+        }
+    }
+    payload
+}
+
+/// Closes this agent's private tab when the MCP client disconnects (never starts the browser for it).
+fn close_default_session() {
+    let Some(name) = default_session() else { return };
+    if crate::live::live_status(9333) != Some(true) {
+        return;
+    }
+    let agent = ureq::Agent::config_builder()
+        .timeout_global(Some(Duration::from_secs(3)))
+        .http_status_as_error(false)
+        .build()
+        .new_agent();
+    let body = json!({ "action": "sessions", "sub": "close", "name": name }).to_string();
+    let _ = agent
+        .post("http://127.0.0.1:9333/v1/live/exec")
+        .header("Content-Type", "application/json")
+        .send(body.as_bytes());
+}
+
 fn live_exec_if_running(payload: Value) -> Option<Result<Value, String>> {
+    let payload = with_session(payload);
     let quick = ureq::Agent::config_builder()
         .timeout_global(Some(Duration::from_millis(250)))
         .http_status_as_error(false)
         .build()
         .new_agent();
-    let mut st_resp = quick.get("http://127.0.0.1:9333/v1/live/status").call().ok()?;
-    let st_raw = st_resp.body_mut().read_to_string().ok()?;
-    let st_json: Value = serde_json::from_str(&st_raw).ok()?;
-    if !st_json["live_gui"].as_bool().unwrap_or(false) {
+    let _ = &quick;
+    // Auto-start the real browser hidden in the background; fall back to QuickJS only if that fails.
+    if let Err(e) = crate::live::ensure_live(9333) {
+        if ["upload", "window", "quit", "dialogs"].iter().any(|a| payload["action"] == *a) {
+            return Some(Err(e));
+        }
         return None;
     }
 
@@ -332,6 +408,20 @@ fn try_live_tool(name: &str, args: &Value) -> Option<Value> {
     if args["headless"].as_bool() == Some(true) {
         return None;
     }
+    if name == "browse_downloads" {
+        crate::live::ensure_live(9333).ok()?;
+        let quick = ureq::Agent::config_builder()
+            .timeout_global(Some(Duration::from_secs(5)))
+            .http_status_as_error(false)
+            .build()
+            .new_agent();
+        let mut resp = quick.get("http://127.0.0.1:9333/v1/browser/state").call().ok()?;
+        let st: Value = serde_json::from_str(&resp.body_mut().read_to_string().ok()?).ok()?;
+        let lim = args["limit"].as_u64().unwrap_or(10) as usize;
+        let list: Vec<Value> = st["downloads"].as_array().cloned().unwrap_or_default().into_iter().take(lim).collect();
+        let out = json!({ "downloads": list });
+        return Some(tool_ok_text(serde_json::to_string_pretty(&out).unwrap_or_default(), out));
+    }
     if name == "browse_memory" {
         let quick = ureq::Agent::config_builder()
             .timeout_global(Some(Duration::from_millis(600)))
@@ -364,6 +454,11 @@ fn try_live_tool(name: &str, args: &Value) -> Option<Value> {
         "browse_click" => json!({ "action": "click", "target": args["target"], "x": args["x"], "y": args["y"], "tab": args["tab"] }),
         "browse_hover" => json!({ "action": "hover", "target": args["target"], "x": args["x"], "y": args["y"], "tab": args["tab"] }),
         "browse_fill" => json!({ "action": "fill", "target": args["target"], "value": args["value"], "tab": args["tab"] }),
+        "browse_dialogs" => json!({ "action": "dialogs", "sub": args["action"].as_str().unwrap_or("log"), "text": args["text"], "clear": args["clear"] }),
+        "browse_window" => {
+            let a = args["action"].as_str().unwrap_or("status");
+            if a == "quit" { json!({ "action": "quit" }) } else { json!({ "action": "window", "sub": a }) }
+        }
         "browse_upload" => json!({ "action": "upload", "target": args["target"], "files": args["files"], "tab": args["tab"] }),
         "browse_type" => json!({ "action": "type", "target": args["target"], "text": args["text"], "clear": args["clear"], "tab": args["tab"] }),
         "browse_press_key" => json!({ "action": "press_key", "key": args["key"], "target": args["target"], "modifiers": args["modifiers"], "tab": args["tab"] }),
@@ -641,12 +736,29 @@ pub fn handle_mcp_message(engine: &mut BrowserEngine, req: &Value) -> Option<Val
             "id": id,
             "result": {}
         }),
-        "tools/list" => json!({
-            "jsonrpc": "2.0",
-            "id": id,
-            "result": { "tools": mcp_tools_schema() }
-        }),
+        "tools/list" => {
+            let mut tools = mcp_tools_schema();
+            if let Some(arr) = tools.as_array_mut() {
+                for t in arr.iter_mut() {
+                    let props = &mut t["inputSchema"]["properties"];
+                    if props.get("tab").is_some() {
+                        props["session"] = json!({
+                            "type": "string",
+                            "description": "Private tab name. Default: this agent's own tab (created on first use, closed when the agent disconnects)."
+                        });
+                    }
+                }
+            }
+            json!({ "jsonrpc": "2.0", "id": id, "result": { "tools": tools } })
+        }
         "tools/call" => {
+            {
+                let a = &req["params"]["arguments"];
+                let s = a["session"].as_str().filter(|s| !s.is_empty()).map(String::from).or_else(default_session);
+                if let Ok(mut g) = CALL_SESSION.lock() {
+                    *g = s;
+                }
+            }
             let tool_name = req["params"]["name"].as_str().unwrap_or("");
             let args = &req["params"]["arguments"];
             let result = dispatch_tool(engine, tool_name, args);
@@ -736,6 +848,7 @@ pub fn serve_stdio(config: EngineConfig) -> io::Result<()> {
             write_frame(&mut writer, framing, &resp)?;
         }
     }
+    close_default_session();
     Ok(())
 }
 

@@ -25,6 +25,10 @@ fn attach_parent_console_if_cli() {
 fn launch_visual_gui(initial_url: Option<String>) -> Result<(), String> {
     #[cfg(target_os = "windows")]
     {
+        let hidden = std::env::var_os("NANOBROWSE_HIDDEN").is_some();
+        if !hidden && nano_browse::live::hand_off_to_running(9333, initial_url.as_deref()) {
+            return Ok(());
+        }
         return browser_app::run_visual_browser(9333, initial_url);
     }
     #[cfg(not(target_os = "windows"))]
@@ -129,12 +133,16 @@ fn main() {
         }
     }
 
-    if args.get(1).map(|s| s.as_str()) == Some("gui") {
+    if args.get(1).map(|s| s.as_str()) == Some("gui") || args.get(1).map(|s| s.as_str()) == Some("--hidden") {
+        if args.iter().any(|a| a == "--hidden") {
+            // SAFETY: single-threaded at this point, before any window/thread is created.
+            unsafe { std::env::set_var("NANOBROWSE_HIDDEN", "1") };
+        }
         let url = args
             .windows(2)
             .find(|w| w[0] == "--url")
             .map(|w| w[1].clone())
-            .or_else(|| args.get(2).filter(|a| !a.starts_with('-')).cloned());
+            .or_else(|| args.iter().skip(2).find(|a| !a.starts_with('-')).cloned());
         if let Err(e) = launch_visual_gui(url) {
             eprintln!("Error: {e}");
             std::process::exit(1);

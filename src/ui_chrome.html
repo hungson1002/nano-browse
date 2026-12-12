@@ -1128,11 +1128,33 @@
         omnibox.select();
       }
     };
-    omnibox.oninput = () => { syncOmniClear(); emitOmniQuery(); };
+    let omniLastDelete = false;
+    omnibox.oninput = (e) => {
+      omniLastDelete = !!(e && e.inputType && e.inputType.startsWith('delete'));
+      syncOmniClear();
+      emitOmniQuery();
+    };
+    // Inline autocomplete like Chrome: completes the typed text to a site you visit, with the added
+    // part selected, so Enter goes there and simply typing on replaces it.
+    window.__omniInline = (q, full) => {
+      if (!full || omniLastDelete || document.activeElement !== omnibox) return;
+      if (omnibox.value !== q || omnibox.selectionStart !== q.length) return;
+      if (!full.toLowerCase().startsWith(q.trim().toLowerCase())) return;
+      omnibox.value = q + full.slice(q.length);
+      omnibox.setSelectionRange(q.length, omnibox.value.length);
+      syncOmniClear();
+    };
     omnibox.onkeydown = (e) => {
       if (e.key === 'ArrowDown') { e.preventDefault(); emitOmniStep(1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); emitOmniStep(-1); }
-      else if (e.key === 'Enter') { e.preventDefault(); send('omni_enter', { raw: omnibox.value }); omnibox.blur(); }
+      else if (e.key === 'Enter') {
+        e.preventDefault();
+        let raw = omnibox.value;
+        // Ctrl+Enter: "google" -> www.google.com (Chrome behaviour)
+        if (e.ctrlKey && raw.trim() && !/[\s.\/:]/.test(raw.trim())) raw = 'www.' + raw.trim() + '.com';
+        send('omni_enter', { raw, new_tab: e.altKey });
+        omnibox.blur();
+      }
       else if (e.key === 'Escape') { e.preventDefault(); send('omni_close'); omnibox.blur(); if (lastState) omnibox.value = lastState.is_newtab ? '' : cleanOmniUrl(fullOmniUrl); syncOmniClear(); }
     };
     omnibox.onblur = () => {
@@ -1153,6 +1175,11 @@
 
     window.__focusOmnibox = () => { omnibox.focus(); omnibox.select(); };
     window.__setOmniPreview = (val) => { if (typeof val === 'string') omnibox.value = val; };
+    // F3 / Ctrl+G: next match (Shift: previous); opens the bar when there is nothing to search yet.
+    window.__findStep = (back) => {
+      if (!findBar.classList.contains('show') || !findInput.value) { window.__openFindBar(); return; }
+      send('find_in_page', { query: findInput.value, backwards: !!back });
+    };
     window.__openFindBar = () => { findBar.classList.add('show'); findInput.focus(); findInput.select(); };
     window.__closeFindBar = () => { findBar.classList.remove('show'); send('find_in_page', { query: '', backwards: false }); };
     window.__setFindCount = (txt) => { document.getElementById('findCnt').textContent = txt || ''; };

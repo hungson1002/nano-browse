@@ -147,6 +147,10 @@ const SIDEBAR_WIDTH: f64 = 350.0;
 
 #[derive(Debug)]
 enum AppEvent {
+    /// Live `hover`: JS resolved the element (scrolled into view); now move the real mouse there via CDP.
+    LiveHoverMove(String, f64, f64, Value, SyncSender<Result<Value, String>>),
+    /// Ctrl+Shift+Q (and Ctrl+Shift+W without startup boost): save and really exit.
+    QuitNow,
     ChromeIpc(String),
     PopoverIpc(String),
     SidebarIpc(String),
@@ -1639,7 +1643,7 @@ fn build_content_webview(
         .with_bounds(bounds)
         .with_visible(visible)
         .with_incognito(incognito)
-        .with_browser_extensions_enabled(!incognito)
+        .with_browser_extensions_enabled(!incognito && !is_hidden_mode())
         .with_url(url)
         .with_theme(if incognito {
             WryTheme::Dark
@@ -1738,6 +1742,10 @@ fn build_content_webview(
         });
     });
 
+    if is_hidden_mode() {
+        adblock::install_script_dialog_autohandler(&wv);
+    }
+
     let proxy_foc = proxy.clone();
     let tid_foc = tab_id.clone();
     adblock::install_focus_handler(&wv, move || {
@@ -1791,6 +1799,24 @@ fn spawn_stage_and_install_crx(
     });
 }
 
+/// `nano-browse.exe gui --hidden` (or NANOBROWSE_HIDDEN=1): the full WebView2 browser with no visible
+/// window, driven by agents over the HTTP daemon / MCP. `window show|hide` toggles it at runtime.
+/// Last time an agent talked to the live browser (for the hidden-mode idle auto-quit).
+static LAST_AGENT_MS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Minutes without agent calls before a hidden browser quits itself (NANOBROWSE_IDLE_QUIT_MIN, 0 = never).
+fn idle_quit_ms() -> u64 {
+    std::env::var("NANOBROWSE_IDLE_QUIT_MIN")
+        .ok()
+        .and_then(|v| v.trim().parse::<f64>().ok())
+        .map(|m| (m.max(0.0) * 60_000.0) as u64)
+        .unwrap_or(10 * 60_000)
+}
+
+fn is_hidden_mode() -> bool {
+    std::env::var_os("NANOBROWSE_HIDDEN").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"))
+}
+
 pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> Result<(), String> {
     adblock::enable_win32_dark_menus();
     let engine = Arc::new(Mutex::new(BrowserEngine::new(EngineConfig::default())));
@@ -1801,8 +1827,10 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         nano_browse::tunnel::spawn_smart_tunnel_with_warmup(Arc::clone(&store), Arc::clone(&stop), true).ok();
     let smart_tunnel_port = smart_tunnel.as_ref().map(|(p, _)| *p);
     let _tunnel_handle = smart_tunnel.map(|(_, h)| h);
-    let force_cdp = std::env::var_os("NANOBROWSE_ENABLE_CDP")
-        .is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
+    let hidden = is_hidden_mode();
+    // Hidden agent mode always exposes CDP so external agents (Playwright/puppeteer) can attach too.
+    let force_cdp = hidden
+        || std::env::var_os("NANOBROWSE_ENABLE_CDP").is_some_and(|v| v == "1" || v.eq_ignore_ascii_case("true"));
     let cdp_port = if boot_settings.cdp_enabled || force_cdp {
         let p = pick_free_cdp_port(boot_settings.cdp_port);
         if let Some(port_num) = p {
@@ -1853,7 +1881,21 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
     // while ISP-SNI-throttled domains seamlessly route through the SNI-fragmenting tunnel!
     let pac_url = smart_tunnel_port
         .map(|tp| format!("http://127.0.0.1:{daemon_port}/proxy.pac?t={tp}"));
-    let browser_args = boot_settings.build_browser_args_with_pac_and_cdp(pac_url.as_deref(), cdp_port);
+    let mut browser_args = boot_settings.build_browser_args_with_pac_and_cdp(pac_url.as_deref(), cdp_port);
+    if hidden {
+        // An invisible window must not be throttled: timers, rAF and renderers keep full speed.
+        browser_args.push_str(" --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows");
+        // Nobody looks at the hidden window: software rendering is enough (screenshots still work) and
+        // saves the ~400 MB GPU process. NANOBROWSE_HIDDEN_GPU=1 keeps the GPU (WebGL-heavy sites).
+        if std::env::var_os("NANOBROWSE_HIDDEN_GPU").is_none() {
+            browser_args = browser_args
+                .split(' ')
+                .filter(|a| !a.is_empty() && *a != "--enable-gpu-rasterization" && *a != "--enable-zero-copy")
+                .collect::<Vec<_>>()
+                .join(" ");
+            browser_args.push_str(" --disable-gpu --disable-gpu-compositing");
+        }
+    }
 
     // Pre-warm DNS cache for pinned bookmarks & web panels in a low-priority background thread (0ms UI impact).
     if boot_settings.network_boost {
@@ -2052,7 +2094,8 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         .with_undecorated_shadow(true)
         .with_inner_size(tao::dpi::LogicalSize::new(1340.0, 860.0))
         .with_min_inner_size(tao::dpi::LogicalSize::new(640.0, 480.0))
-        .with_maximized(true)
+        .with_maximized(!hidden)
+        .with_visible(!hidden)
         .with_theme(tao_theme_opt(&boot_settings.theme_mode))
         .with_background_color(shell_bg)
         .with_window_icon(app_icon.clone())
@@ -2067,6 +2110,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             .map(|p| storage::ensure_installed_icon_file(&p))
             .unwrap_or_default();
         adblock::apply_win11_taskbar_icon(window.hwnd() as isize, &ico_loc);
+        adblock::enable_clip_children(window.hwnd() as isize);
     }
 
     let eff_boot_light = boot_settings.theme_mode == "light"
@@ -2133,7 +2177,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         .with_theme(wry_theme_opt(&boot_settings.theme_mode))
         .with_background_color(shell_bg)
         .with_browser_accelerator_keys(false)
-        .with_browser_extensions_enabled(true)
+        .with_browser_extensions_enabled(!is_hidden_mode())
         .with_additional_browser_args(&browser_args)
         .with_ipc_handler(move |req| {
             let _ = proxy_chrome.send_event(AppEvent::ChromeIpc(req.body().to_string()));
@@ -2146,6 +2190,35 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         let _ = proxy_ck.send_event(AppEvent::Shortcut(act));
     });
 
+    // The page itself is created right after the toolbar, before the tab rail/popover/sidebar, so the
+    // first page starts loading and painting ~0.4 s earlier at startup.
+    let active_tab_id = init_tabs[init_active_idx].id.clone();
+    let active_tab_ws = init_tabs[init_active_idx].workspace.clone();
+    let mut init_tab_wvs = HashMap::new();
+    if active_tab_ws.is_empty() || active_tab_ws == "personal" {
+        let content_wv = build_content_webview(
+            active_tab_id.clone(),
+            &window,
+            Some(&mut web_context),
+            content_rect,
+            &start_url,
+            false,
+            true,
+            &browser_args,
+            Arc::clone(&store),
+            Arc::clone(&shield_enabled),
+            Arc::clone(&blocked_count),
+            proxy.clone(),
+        )?;
+
+        if (boot_settings.default_zoom - 1.0).abs() > 0.01 {
+            let _ = content_wv.zoom(boot_settings.default_zoom);
+        }
+
+        let _ = content_wv.set_memory_usage_level(MemoryUsageLevel::Normal);
+        init_tab_wvs.insert(active_tab_id, content_wv);
+    }
+
     let proxy_rail = proxy.clone();
     let rail_wv = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_bounds(rail_rect)
@@ -2154,7 +2227,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         .with_theme(wry_theme_opt(&boot_settings.theme_mode))
         .with_background_color(shell_bg)
         .with_browser_accelerator_keys(false)
-        .with_browser_extensions_enabled(true)
+        .with_browser_extensions_enabled(!is_hidden_mode())
         .with_additional_browser_args(&browser_args)
         .with_ipc_handler(move |req| {
             let _ = proxy_rail.send_event(AppEvent::ChromeIpc(req.body().to_string()));
@@ -2198,7 +2271,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         .with_theme(wry_theme_opt(&boot_settings.theme_mode))
         .with_background_color(pop_bg)
         .with_browser_accelerator_keys(false)
-        .with_browser_extensions_enabled(true)
+        .with_browser_extensions_enabled(!is_hidden_mode())
         .with_additional_browser_args(&browser_args)
         .with_ipc_handler(move |req| {
             let _ = proxy_pop.send_event(AppEvent::PopoverIpc(req.body().to_string()));
@@ -2211,33 +2284,6 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         let _ = proxy_pk.send_event(AppEvent::Shortcut(act));
     });
 
-    let active_tab_id = init_tabs[init_active_idx].id.clone();
-    let active_tab_ws = init_tabs[init_active_idx].workspace.clone();
-    let mut init_tab_wvs = HashMap::new();
-    if active_tab_ws.is_empty() || active_tab_ws == "personal" {
-        let content_wv = build_content_webview(
-            active_tab_id.clone(),
-            &window,
-            Some(&mut web_context),
-            content_rect,
-            &start_url,
-            false,
-            true,
-            &browser_args,
-            Arc::clone(&store),
-            Arc::clone(&shield_enabled),
-            Arc::clone(&blocked_count),
-            proxy.clone(),
-        )?;
-
-        if (boot_settings.default_zoom - 1.0).abs() > 0.01 {
-            let _ = content_wv.zoom(boot_settings.default_zoom);
-        }
-
-        let _ = content_wv.set_memory_usage_level(MemoryUsageLevel::Normal);
-        init_tab_wvs.insert(active_tab_id, content_wv);
-    }
-
     let proxy_sb = proxy.clone();
     let sidebar_wv = WebViewBuilder::new_with_web_context(&mut web_context)
         .with_bounds(sidebar_rect)
@@ -2246,7 +2292,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         .with_theme(wry_theme_opt(&boot_settings.theme_mode))
         .with_background_color(shell_bg)
         .with_browser_accelerator_keys(false)
-        .with_browser_extensions_enabled(true)
+        .with_browser_extensions_enabled(!is_hidden_mode())
         .with_additional_browser_args(&browser_args)
         .with_ipc_handler(move |req| {
             let _ = proxy_sb.send_event(AppEvent::SidebarIpc(req.body().to_string()));
@@ -2356,7 +2402,17 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         pending_live: HashMap<u64, PendingLive>,
         pending_waits: HashMap<u64, PendingWait>,
         wait_poll_active: Arc<AtomicBool>,
-        pending_open: Option<(u64, SyncSender<Result<Value, String>>)>,
+        /// one pending live `open` per tab, so agents can load several tabs in parallel
+        pending_open: HashMap<String, (u64, SyncSender<Result<Value, String>>)>,
+        /// background tabs already switched to low memory by cool_background_tabs()
+        cooled_tabs: RefCell<HashSet<String>>,
+        /// agent session name -> its private tab id
+        agent_sessions: HashMap<String, String>,
+        /// window closed while "startup boost" keeps the process alive
+        boost_hidden: bool,
+        /// A new-tab page prepared in the background (like Chrome's spare renderer) so Ctrl+T is instant.
+        spare_tab: Option<(String, WebView)>,
+        last_tab_open_ms: u64,
         pending_chrome_probe: Option<SyncSender<Result<Value, String>>>,
         sidebar_open: bool,
         overlay_on: bool,
@@ -2783,7 +2839,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 .with_html(inject_embedded_fonts(SPLIT_HTML))
                 .with_theme(wry_theme_opt(&s.theme_mode))
                 .with_background_color(bg_color)
-                .with_browser_extensions_enabled(true)
+                .with_browser_extensions_enabled(!is_hidden_mode())
                 .with_browser_accelerator_keys(false)
                 .with_additional_browser_args(&self.browser_args)
                 .with_ipc_handler(move |req| {
@@ -2943,6 +2999,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                 }
                 if let Some(wv) = self.tab_wvs.get(&active_id) {
+                    self.cooled_tabs.borrow_mut().remove(&active_id);
                     if self.suspended_tabs.remove(&active_id) {
                         adblock::resume_webview(wv);
                     }
@@ -3011,7 +3068,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 for (id, wv) in &self.tab_wvs {
                     if id != &left_id && id != &right_id {
                         let _ = wv.set_visible(false);
-                        let _ = wv.set_memory_usage_level(MemoryUsageLevel::Low);
+                        // Stays warm (fast to switch back to); cool_background_tabs() lowers it after idling.
                     }
                 }
                 if let Some(ref sb_wv) = self.split_bar_wv {
@@ -3019,6 +3076,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     let _ = sb_wv.set_visible(true);
                 }
                 if let Some(wv) = self.tab_wvs.get(&left_id) {
+                    self.cooled_tabs.borrow_mut().remove(&left_id);
                     if self.suspended_tabs.remove(&left_id) {
                         adblock::resume_webview(wv);
                     }
@@ -3029,6 +3087,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     let _ = wv.set_memory_usage_level(MemoryUsageLevel::Normal);
                 }
                 if let Some(wv) = self.tab_wvs.get(&right_id) {
+                    self.cooled_tabs.borrow_mut().remove(&right_id);
                     if self.suspended_tabs.remove(&right_id) {
                         adblock::resume_webview(wv);
                     }
@@ -3046,10 +3105,11 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 for (id, wv) in &self.tab_wvs {
                     if id != &active_id {
                         let _ = wv.set_visible(false);
-                        let _ = wv.set_memory_usage_level(MemoryUsageLevel::Low);
+                        // Stays warm (fast to switch back to); cool_background_tabs() lowers it after idling.
                     }
                 }
                 if let Some(wv) = self.tab_wvs.get(&active_id) {
+                    self.cooled_tabs.borrow_mut().remove(&active_id);
                     if self.suspended_tabs.remove(&active_id) {
                         adblock::resume_webview(wv);
                     }
@@ -3262,6 +3322,82 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     .sidebar_wv
                     .evaluate_script(&format!("window.__setMeta && window.__setMeta({meta});"));
             }
+        }
+
+        /// Startup boost: closing the window hides it instead of quitting, so reopening is instant.
+        /// The session is saved first; unless "restore tabs" is chosen the next open starts fresh.
+        /// Builds the spare new-tab page while the user is idle (never in hidden agent mode).
+        fn prepare_spare_tab(&mut self) {
+            if self.spare_tab.is_some() || is_hidden_mode() || self.boost_hidden || !self.window.is_visible() {
+                return;
+            }
+            if storage::now_epoch_ms().saturating_sub(self.last_tab_open_ms) < 1500 {
+                return;
+            }
+            let id = format!("t{}", self.next_tab_seq);
+            self.next_tab_seq += 1;
+            let (_, _, ct, _) = self.current_content_rects();
+            let url = self.newtab_url.clone();
+            if let Ok(wv) = build_content_webview(
+                id.clone(),
+                &self.window,
+                Some(&mut self._web_context),
+                ct,
+                &url,
+                false,
+                false,
+                &self.browser_args,
+                Arc::clone(&self.store),
+                Arc::clone(&self.shield_enabled),
+                Arc::clone(&self.blocked_count),
+                self.proxy.clone(),
+            ) {
+                let _ = wv.set_memory_usage_level(MemoryUsageLevel::Low);
+                self.spare_tab = Some((id, wv));
+            }
+        }
+
+        fn boost_hide(&mut self) -> bool {
+            let s = self.store.settings();
+            if !s.startup_boost || is_hidden_mode() {
+                return false;
+            }
+            self.close_popover();
+            self.save_session_now();
+            if s.startup_mode != "restore" {
+                let keep = self.active_tab().id.clone();
+                let others: Vec<String> = self.tabs.iter().filter(|t| t.id != keep).map(|t| t.id.clone()).collect();
+                for id in others {
+                    self.close_tab(&id);
+                }
+                let start = if s.startup_mode == "custom" && !s.startup_custom_url.is_empty() {
+                    s.startup_custom_url.clone()
+                } else {
+                    self.newtab_url.clone()
+                };
+                self.navigate_active_tab(start);
+            }
+            for wv in self.tab_wvs.values() {
+                adblock::set_webview_muted(wv, true);
+            }
+            self.window.set_visible(false);
+            self.boost_hidden = true;
+            trim_working_set_async();
+            true
+        }
+
+        fn boost_show(&mut self) {
+            if !self.boost_hidden {
+                return;
+            }
+            self.boost_hidden = false;
+            for t in &self.tabs {
+                if let Some(wv) = self.tab_wvs.get(&t.id) {
+                    adblock::set_webview_muted(wv, t.muted);
+                }
+            }
+            self.sync_visibility_and_bounds();
+            self.push_chrome_state();
         }
 
         fn save_session_now(&self) {
@@ -4325,8 +4461,20 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     prev.last_active_ms = now;
                 }
             }
-            let id = format!("t{}", self.next_tab_seq);
-            self.next_tab_seq += 1;
+            self.last_tab_open_ms = now;
+            let personal_ws = {
+                let w = self.store.settings().active_workspace;
+                w.trim().is_empty() || w == "personal"
+            };
+            let spare = if url == self.newtab_url && !incognito && personal_ws { self.spare_tab.take() } else { None };
+            let id = match &spare {
+                Some((sid, _)) => sid.clone(),
+                None => {
+                    let i = format!("t{}", self.next_tab_seq);
+                    self.next_tab_seq += 1;
+                    i
+                }
+            };
             let is_nt_focus = url == self.newtab_url || url == self.incognito_url;
             let en_nt = self.store.settings().language == "en";
             let title = if incognito && url == self.incognito_url {
@@ -4355,6 +4503,16 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 self.tabs.len()
             };
             self.tabs.insert(insert_idx, tab);
+            if let Some((sid, wv)) = spare {
+                if (self.zoom - 1.0).abs() > 0.01 {
+                    let _ = wv.zoom(self.zoom);
+                }
+                let _ = wv.set_memory_usage_level(MemoryUsageLevel::Normal);
+                // refresh shortcuts/recent/clock prepared earlier
+                let _ = wv.evaluate_script("try{typeof loadState==='function'&&loadState();typeof updateClock==='function'&&updateClock();}catch(_){}");
+                self.tab_wvs.insert(sid, wv);
+                self.tabs[insert_idx].loading = false;
+            }
             if switch_to {
                 self.active_idx = insert_idx;
                 // Push rail/chrome state BEFORE synchronous WebView2 creation so tab-enter animation runs at 0ms
@@ -4691,7 +4849,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 .with_initialization_script(&init_js)
                 .with_theme(wry_theme_opt(&s.theme_mode))
                 .with_background_color(bg_color)
-                .with_browser_extensions_enabled(true)
+                .with_browser_extensions_enabled(!is_hidden_mode())
                 .with_browser_accelerator_keys(false)
                 .with_additional_browser_args(&self.browser_args)
                 .with_ipc_handler(move |req| {
@@ -4814,7 +4972,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     .with_html(inject_embedded_fonts(PEEK_HTML))
                     .with_theme(wry_theme_opt(&s.theme_mode))
                     .with_background_color(bg_color)
-                    .with_browser_extensions_enabled(true)
+                    .with_browser_extensions_enabled(!is_hidden_mode())
                     .with_browser_accelerator_keys(false)
                     .with_additional_browser_args(&self.browser_args)
                     .with_ipc_handler(move |req| {
@@ -5085,6 +5243,25 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
             self.push_chrome_state();
         }
 
+        /// Background tabs keep their rendering caches for a while so switching back paints instantly
+        /// (dropping them on every hide made each switch re-decode and re-raster the page: 3x slower).
+        /// After 90 s unused they are told to use little memory.
+        fn cool_background_tabs(&mut self) {
+            let now = storage::now_epoch_ms();
+            let active_id = self.active_tab().id.clone();
+            for t in &self.tabs {
+                if t.id == active_id || self.is_tab_in_split(&t.id) || now.saturating_sub(t.last_active_ms) < 90_000 {
+                    continue;
+                }
+                if let Some(wv) = self.tab_wvs.get(&t.id) {
+                    if self.cooled_tabs.borrow_mut().insert(t.id.clone()) {
+                        let _ = wv.set_memory_usage_level(MemoryUsageLevel::Low);
+                    }
+                }
+            }
+            self.cooled_tabs.borrow_mut().retain(|id| id != &active_id);
+        }
+
         fn hibernate_idle_tabs(&mut self) {
             let snooze_min = self.store.settings().tab_snooze_minutes;
             if snooze_min == 0 {
@@ -5225,6 +5402,46 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 "window.__showPopover && window.__showPopover({cfg});"
             ));
             self.show_popover_at(pop_x, pop_y, pop_w, pop_h);
+        }
+
+        /// Chrome-style inline autocomplete: the most visited site (history + bookmarks) whose address
+        /// starts with what was typed. "vne" -> "vnexpress.net"; with a "/" typed, whole paths match.
+        fn omni_inline_completion(&self, q: &str) -> Option<String> {
+            let ql = q.trim().to_ascii_lowercase();
+            if ql.is_empty() || ql.contains(' ') || ql.contains("://") {
+                return None;
+            }
+            let internal = format!("127.0.0.1:{}", self.daemon_port);
+            let strip = |u: &str| -> Option<String> {
+                let l = u.trim().to_ascii_lowercase();
+                let rest = l.strip_prefix("https://").or_else(|| l.strip_prefix("http://"))?;
+                if rest.starts_with(&internal) {
+                    return None;
+                }
+                Some(rest.strip_prefix("www.").unwrap_or(rest).to_string())
+            };
+            let mut score: HashMap<String, (u32, u64)> = HashMap::new();
+            let mut add = |url: &str, weight: u32, ts: u64| {
+                if let Some(d) = strip(url) {
+                    let cand = if ql.contains('/') {
+                        d.split(['?', '#']).next().unwrap_or("").trim_end_matches('/').to_string()
+                    } else {
+                        d.split('/').next().unwrap_or("").to_string()
+                    };
+                    if cand.len() > ql.len() && cand.starts_with(&ql) {
+                        let e = score.entry(cand).or_insert((0, 0));
+                        e.0 += weight;
+                        e.1 = e.1.max(ts);
+                    }
+                }
+            };
+            for h in self.store.history() {
+                add(&h.url, 1, h.visited_ms);
+            }
+            for b in self.store.bookmarks() {
+                add(&b.url, 3, 0);
+            }
+            score.into_iter().max_by(|a, b| (a.1 .0, a.1 .1).cmp(&(b.1 .0, b.1 .1))).map(|(k, _)| k)
         }
 
         fn build_omnibox_candidates(&self, query: &str) -> (Vec<String>, Vec<Value>) {
@@ -5417,6 +5634,12 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 self.close_popover();
                 return;
             }
+            let completion = self.omni_inline_completion(&trimmed);
+            let _ = self.chrome_wv.evaluate_script(&format!(
+                "window.__omniInline && window.__omniInline({}, {});",
+                serde_json::to_string(query).unwrap_or_default(),
+                serde_json::to_string(&completion).unwrap_or_default()
+            ));
             let (urls, items) = self.build_omnibox_candidates(&trimmed);
             self.omni_items = urls;
             self.omni_cached_rows = items.clone();
@@ -5586,7 +5809,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     .with_bounds(rect)
                     .with_url(&popup_url)
                     .with_theme(wry_theme_opt(&s.theme_mode))
-                    .with_browser_extensions_enabled(true)
+                    .with_browser_extensions_enabled(!is_hidden_mode())
                     .with_additional_browser_args(&self.browser_args)
                     .with_new_window_req_handler(move |url, _| {
                         if !url.is_empty() && url != "about:blank" {
@@ -6498,6 +6721,40 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 ShortcutAction::Reload => {
                     self.reload_active_tab();
                 }
+                ShortcutAction::HardReload => {
+                    if let Some(wv) = self.active_wv() {
+                        adblock::hard_reload(wv);
+                    } else {
+                        self.reload_active_tab();
+                    }
+                }
+                ShortcutAction::Print => {
+                    if let Some(wv) = self.active_wv() {
+                        let _ = wv.evaluate_script("window.print();");
+                    }
+                }
+                ShortcutAction::ViewSource => {
+                    let cur = self.active_wv().and_then(|wv| wv.url().ok()).unwrap_or_default();
+                    if cur.starts_with("http://") || cur.starts_with("https://") {
+                        let incog = self.active_tab().incognito;
+                        self.open_tab_with_options(format!("view-source:{cur}"), incog, true, true);
+                    }
+                }
+                ShortcutAction::FindStep(back) => {
+                    let _ = self.chrome_wv.evaluate_script(&format!("window.__findStep && window.__findStep({back});"));
+                }
+                ShortcutAction::GoHome => {
+                    let nt = self.newtab_url.clone();
+                    self.navigate_active_tab(nt);
+                }
+                ShortcutAction::CloseWindow => {
+                    if !self.boost_hide() {
+                        let _ = self.proxy.send_event(AppEvent::QuitNow);
+                    }
+                }
+                ShortcutAction::QuitApp => {
+                    let _ = self.proxy.send_event(AppEvent::QuitNow);
+                }
                 ShortcutAction::Back => {
                     self.go_back_active_tab();
                 }
@@ -6653,7 +6910,12 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
         pending_live: HashMap::new(),
         pending_waits: HashMap::new(),
         wait_poll_active: Arc::new(AtomicBool::new(false)),
-        pending_open: None,
+        pending_open: HashMap::new(),
+        cooled_tabs: RefCell::new(HashSet::new()),
+        agent_sessions: HashMap::new(),
+        boost_hidden: false,
+        spare_tab: None,
+        last_tab_open_ms: 0,
         pending_chrome_probe: None,
         sidebar_open: false,
         overlay_on: false,
@@ -6833,6 +7095,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 event: WindowEvent::CloseRequested,
                 ..
             } => {
+                if st.boost_hide() {
+                    return;
+                }
                 st.save_session_now();
                 if st.store.sync_status().signed_in
                     && st.store.settings().auto_sync
@@ -6895,6 +7160,18 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                         && st.cursor_pos.0 > st.rail_width_for(st.last_valid_win_size.0) + 8.0
                     {
                         st.close_popover();
+                    }
+                    st.cool_background_tabs();
+                    st.prepare_spare_tab();
+                    if is_hidden_mode() && !st.window.is_visible() {
+                        let limit = idle_quit_ms();
+                        let now = storage::now_epoch_ms();
+                        let last = LAST_AGENT_MS.load(Ordering::Relaxed);
+                        let busy = st.store.downloads().iter().any(|d| d.state == "in_progress");
+                        if limit > 0 && last > 0 && now.saturating_sub(last) >= limit && !busy {
+                            st.save_session_now();
+                            std::process::exit(0);
+                        }
                     }
                     st.hibernate_idle_tabs();
                     if st.store.should_auto_push() {
@@ -7837,12 +8114,97 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                 },
                 AppEvent::LiveReq(payload, reply) => {
                     let act = payload["action"].as_str().unwrap_or("").to_string();
+                    if act != "window" && act != "quit" {
+                        LAST_AGENT_MS.store(storage::now_epoch_ms(), Ordering::Relaxed);
+                    }
+                    if let Some(name) = payload["session"].as_str().filter(|s| !s.is_empty()) {
+                        let has_tab = payload["tab"].as_str().is_some_and(|t| !t.is_empty());
+                        if !has_tab && act != "sessions" {
+                            let existing = st
+                                .agent_sessions
+                                .get(name)
+                                .cloned()
+                                .filter(|tid| st.tabs.iter().any(|t| &t.id == tid));
+                            match existing {
+                                Some(tid) => st.switch_tab(&tid),
+                                None => {
+                                    let nt = st.newtab_url.clone();
+                                    st.open_new_tab(nt, false);
+                                    let created = st.active_tab().id.clone();
+                                    st.agent_sessions.insert(name.to_string(), created);
+                                }
+                            }
+                        }
+                    }
                     if let Some(tid) = payload["tab"].as_str() {
                         if !tid.is_empty() {
                             st.switch_tab(tid);
                         }
                     }
                     match act.as_str() {
+                        "window" => {
+                            let sub = payload["sub"].as_str().unwrap_or("status");
+                            match sub {
+                                "show" => {
+                                    st.boost_show();
+                                    st.window.set_visible(true);
+                                    st.window.set_maximized(true);
+                                    st.window.set_focus();
+                                }
+                                "hide" => st.window.set_visible(false),
+                                _ => {}
+                            }
+                            let last = LAST_AGENT_MS.load(Ordering::Relaxed);
+                            let _ = reply.send(Ok(json!({
+                                "ok": true,
+                                "visible": st.window.is_visible(),
+                                "url": st.active_tab().url,
+                                "hidden_mode": is_hidden_mode(),
+                                "idle_ms": if last == 0 { u64::MAX } else { storage::now_epoch_ms().saturating_sub(last) },
+                            })));
+                        }
+                        "sessions" => {
+                            let sub = payload["sub"].as_str().unwrap_or("list");
+                            let mut closed = Value::Null;
+                            if sub == "close" {
+                                if let Some(name) = payload["name"].as_str() {
+                                    if let Some(tid) = st.agent_sessions.remove(name) {
+                                        if st.tabs.iter().any(|t| t.id == tid) {
+                                            if st.tabs.len() > 1 {
+                                                st.close_tab(&tid);
+                                            } else {
+                                                let nt = st.newtab_url.clone();
+                                                st.switch_tab(&tid);
+                                                st.navigate_active_tab(nt);
+                                            }
+                                        }
+                                        closed = Value::String(tid);
+                                    }
+                                }
+                            }
+                            st.agent_sessions.retain(|_, tid| st.tabs.iter().any(|t| &t.id == tid));
+                            let list: serde_json::Map<String, Value> = st
+                                .agent_sessions
+                                .iter()
+                                .map(|(k, tid)| {
+                                    let url = st.tabs.iter().find(|t| &t.id == tid).map(|t| t.url.clone()).unwrap_or_default();
+                                    (k.clone(), json!({ "tab": tid, "url": url }))
+                                })
+                                .collect();
+                            let _ = reply.send(Ok(json!({ "ok": true, "closed": closed, "sessions": list })));
+                        }
+                        "dialogs" => {
+                            match payload["sub"].as_str().unwrap_or("log") {
+                                "accept" => adblock::set_dialog_policy(true, payload["text"].as_str().map(String::from)),
+                                "dismiss" => adblock::set_dialog_policy(false, None),
+                                _ => {}
+                            }
+                            let _ = reply.send(Ok(adblock::dialog_state(payload["clear"].as_bool().unwrap_or(false))));
+                        }
+                        "quit" => {
+                            let _ = reply.send(Ok(json!({ "ok": true, "quitting": true })));
+                            std::process::exit(0);
+                        }
                         "tabs" => {
                             let sub = payload["sub"].as_str().unwrap_or("list");
                             let out = match sub {
@@ -7911,11 +8273,12 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             if target.is_empty() {
                                 let _ = reply.send(Err("Thiếu URL hợp lệ".to_string()));
                             } else {
-                                if let Some((_old_id, old_tx)) = st.pending_open.take() {
+                                let open_tid = st.active_tab().id.clone();
+                                if let Some((_old_id, old_tx)) = st.pending_open.remove(&open_tid) {
                                     let _ = old_tx.send(Err("Bị thay thế bởi lệnh open mới".into()));
                                 }
                                 let req_id = st.alloc_req_id();
-                                st.pending_open = Some((req_id, reply));
+                                st.pending_open.insert(open_tid, (req_id, reply));
                                 st.navigate_active_tab(target);
                                 st.save_session_now();
                             }
@@ -8050,6 +8413,32 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                             );
                             st.ensure_wait_poller();
                             let _ = st.proxy.send_event(AppEvent::PollWaits);
+                        }
+                        "hover" if st.active_wv().is_some() => {
+                            let wv = st.active_wv().unwrap();
+                            let hover_tid = st.active_tab().id.clone();
+                            let (tx, rx) = std::sync::mpsc::sync_channel::<Result<Value, String>>(1);
+                            AppState::run_live_exec_on_webview(wv, "hover", &payload, tx);
+                            let proxy = st.proxy.clone();
+                            std::thread::spawn(move || match rx.recv_timeout(Duration::from_secs(20)) {
+                                Ok(Ok(data)) => {
+                                    let r = &data["rect"];
+                                    let (x, y) = match (payload["x"].as_f64(), payload["y"].as_f64()) {
+                                        (Some(x), Some(y)) => (x, y),
+                                        _ => (
+                                            r["x"].as_f64().unwrap_or(0.0) + r["w"].as_f64().unwrap_or(0.0) / 2.0,
+                                            r["y"].as_f64().unwrap_or(0.0) + r["h"].as_f64().unwrap_or(0.0) / 2.0,
+                                        ),
+                                    };
+                                    let _ = proxy.send_event(AppEvent::LiveHoverMove(hover_tid, x, y, data, reply));
+                                }
+                                Ok(Err(e)) => {
+                                    let _ = reply.send(Err(e));
+                                }
+                                Err(_) => {
+                                    let _ = reply.send(Err("hover timed out".into()));
+                                }
+                            });
                         }
                         "snapshot" | "click" | "hover" | "fill" | "type" | "press_key"
                         | "scroll" | "select" | "extract" | "markdown" | "eval"
@@ -8406,6 +8795,24 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                     st.start_capture_mode(req_id, full_page, &after);
                 }
+                AppEvent::QuitNow => {
+                    st.save_session_now();
+                    if st.store.sync_status().signed_in && st.store.settings().auto_sync && st.store.is_cloud_dirty() {
+                        let _ = st.store.github_push_with_timeout(3);
+                    }
+                    st.stop.store(true, Ordering::Relaxed);
+                    state = None;
+                    *control_flow = ControlFlow::Exit;
+                }
+                AppEvent::LiveHoverMove(tid, x, y, data, reply) => {
+                    if let Some(wv) = st.wv_for(&tid) {
+                        adblock::cdp_mouse_move(wv, x, y, move || {
+                            let _ = reply.send(Ok(data));
+                        });
+                    } else {
+                        let _ = reply.send(Ok(data));
+                    }
+                }
                 AppEvent::PollWaits => {
                     if st.pending_waits.is_empty() {
                         st.wait_poll_active.store(false, Ordering::Relaxed);
@@ -8662,6 +9069,13 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                     }
                     if !finished {
                         adblock::clear_tab_media_urls(&tab_id);
+                        if (url.starts_with("http://") || url.starts_with("https://"))
+                            && !url.starts_with(&format!("http://127.0.0.1:{}/", st.daemon_port))
+                        {
+                            if let Some(wv) = st.wv_for(&tab_id) {
+                                adblock::set_web_page_canvas(wv);
+                            }
+                        }
                     }
                     let Some(pos) = st.tabs.iter().position(|t| t.id == tab_id) else {
                         if finished {
@@ -8796,9 +9210,9 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                         if pos == st.active_idx && (st.sidebar_open || st.overlay_on) {
                             st.scan_content_dom();
                         }
-                        if pos == st.active_idx {
-                            if let Some((_req_id, reply)) = st.pending_open.take() {
-                                if let Some(wv) = st.active_wv() {
+                        if url != st.newtab_url {
+                            if let Some((_req_id, reply)) = st.pending_open.remove(&tab_id) {
+                                if let Some(wv) = st.wv_for(&tab_id) {
                                     AppState::run_live_exec_on_webview(wv, "snapshot", &json!({}), reply);
                                 } else {
                                     let _ = reply.send(Err("Không có WebView đang hoạt động".into()));
@@ -8842,6 +9256,7 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                 st.sync_visibility_and_bounds();
                                 st.push_chrome_state();
                             }
+                            "win_close" | "close_window" if st.boost_hide() => {}
                             "win_close" | "close_window" => {
                                 st.close_popover();
                                 st.save_session_now();
@@ -9177,6 +9592,10 @@ pub fn run_visual_browser(preferred_port: u16, initial_url: Option<String>) -> R
                                     }
                                 } else if let Some(tid) = target.strip_prefix("__tab__:") {
                                     st.switch_tab(tid);
+                                } else if !target.is_empty() && msg["new_tab"].as_bool() == Some(true) {
+                                    // Alt+Enter: open in a new tab (Chrome behaviour)
+                                    let incog = st.active_tab().incognito;
+                                    st.open_new_tab(target, incog);
                                 } else if !target.is_empty() {
                                     st.navigate_active_tab(target);
                                 }

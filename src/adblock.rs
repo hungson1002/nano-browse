@@ -15,7 +15,8 @@ use webview2_com::{
     FocusChangedEventHandler, HistoryChangedEventHandler,
     IsDocumentPlayingAudioChangedEventHandler, NavigationCompletedEventHandler,
     ProfileAddBrowserExtensionCompletedHandler, ProfileGetBrowserExtensionsCompletedHandler,
-    StateChangedEventHandler, TrySuspendCompletedHandler, WebResourceRequestedEventHandler,
+    ScriptDialogOpeningEventHandler, StateChangedEventHandler, TrySuspendCompletedHandler,
+    WebResourceRequestedEventHandler,
 };
 use windows::core::{BOOL, HSTRING, Interface, PCWSTR, PWSTR, w};
 use wry::{WebView, WebViewExtWindows};
@@ -327,6 +328,13 @@ pub enum ShortcutAction {
     TogglePiP,
     OpenCommandPalette,
     CopyCleanUrl,
+    HardReload,
+    Print,
+    ViewSource,
+    FindStep(bool),
+    CloseWindow,
+    QuitApp,
+    GoHome,
 }
 
 const ALLOWLIST_DOMAINS: &[&str] = &[
@@ -798,6 +806,38 @@ pub fn clear_tab_media_urls(tab_id: &str) {
 }
 
 /// Installs native COM-level WebView2 ad & tracker interception + passive video stream sniffer.
+/// URL filters for the network shield: blocked hosts (and subdomains), ad paths, video file URLs.
+fn shield_filter_patterns() -> &'static Vec<String> {
+    static PATS: OnceLock<Vec<String>> = OnceLock::new();
+    PATS.get_or_init(|| {
+        let mut v = Vec::new();
+        for d in blocked_domain_set() {
+            v.push(format!("*://{d}/*"));
+            v.push(format!("*://*.{d}/*"));
+        }
+        for p in [
+            "*://*.youtube.com/pagead/*",
+            "*://*.youtube.com/api/stats/ads*",
+            "*://*.youtube.com/ptracking*",
+            "*://*.youtube.com/get_midroll_info*",
+            "*://connect.facebook.net/signals/*",
+            "*://*.facebook.com/tr?*",
+            "*://analytics.tiktok.com/i18n/pixel*",
+            "*vcmedia.vn/ads/*",
+            "*/ads/vast*",
+            "*/pagead/aclk*",
+            "*.mp4*",
+            "*.webm*",
+            "*.m4v*",
+            "*.mov*",
+            "*.m3u8*",
+        ] {
+            v.push(p.to_string());
+        }
+        v
+    })
+}
+
 pub fn install_network_shield<F>(
     tab_id: String,
     wv: &WebView,
@@ -811,30 +851,28 @@ pub fn install_network_shield<F>(
     let core_wv = wv.webview();
     let env = wv.environment();
 
-    const SUBRESOURCE_CONTEXTS: &[COREWEBVIEW2_WEB_RESOURCE_CONTEXT] = &[
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_SCRIPT,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_IMAGE,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_XML_HTTP_REQUEST,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_FETCH,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_PING,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA,
-        COREWEBVIEW2_WEB_RESOURCE_CONTEXT_OTHER,
-    ];
-
+    // Only requests that could be blocked (ad/tracker hosts, ad paths) or recorded (video files) are
+    // routed to this handler. A catch-all `*://*/*` filter made EVERY image/script/XHR of every page
+    // wait for a round trip to the UI thread, which slowed loads and stalled pages when the UI was busy.
+    let patterns = shield_filter_patterns();
     unsafe {
-        if let Ok(wv22) = core_wv.cast::<ICoreWebView2_22>() {
-            for &ctx in SUBRESOURCE_CONTEXTS {
+        let add = |pat: &str, ctx: COREWEBVIEW2_WEB_RESOURCE_CONTEXT| {
+            let hs = HSTRING::from(pat);
+            if let Ok(wv22) = core_wv.cast::<ICoreWebView2_22>() {
                 let _ = wv22.AddWebResourceRequestedFilterWithRequestSourceKinds(
-                    w!("*://*/*"),
+                    &hs,
                     ctx,
                     COREWEBVIEW2_WEB_RESOURCE_REQUEST_SOURCE_KINDS_ALL,
                 );
+            } else {
+                let _ = core_wv.AddWebResourceRequestedFilter(&hs, ctx);
             }
-        } else {
-            for &ctx in SUBRESOURCE_CONTEXTS {
-                let _ = core_wv.AddWebResourceRequestedFilter(w!("*://*/*"), ctx);
-            }
+        };
+        for pat in patterns {
+            add(pat, COREWEBVIEW2_WEB_RESOURCE_CONTEXT_ALL);
         }
+        // media elements: every <video>/<audio> source, for the video download button
+        add("*", COREWEBVIEW2_WEB_RESOURCE_CONTEXT_MEDIA);
 
         let mut token: i64 = 0;
         let handler = WebResourceRequestedEventHandler::create(Box::new(move |sender, args| {
@@ -966,6 +1004,19 @@ where
                 (true, true, false, 0x53) => Some(ShortcutAction::CapturePage),            // Ctrl+Shift+S
                 (true, true, false, 0x2E) => Some(ShortcutAction::ClearBrowsingData),      // Ctrl+Shift+Delete
                 (true, true, false, 0x09) => Some(ShortcutAction::PrevTab),                // Ctrl+Shift+Tab
+                (true, true, false, 0x52) | (false, true, false, 0x74) | (true, false, false, 0x74) => {
+                    Some(ShortcutAction::HardReload)                                       // Ctrl+Shift+R / Shift+F5 / Ctrl+F5
+                }
+                (true, false, false, 0x50) => Some(ShortcutAction::Print),                 // Ctrl+P
+                (true, false, false, 0x55) => Some(ShortcutAction::ViewSource),            // Ctrl+U
+                (true, false, false, 0x47) | (false, false, false, 0x72) => Some(ShortcutAction::FindStep(false)), // Ctrl+G / F3
+                (true, true, false, 0x47) | (false, true, false, 0x72) => Some(ShortcutAction::FindStep(true)),    // Ctrl+Shift+G / Shift+F3
+                (true, false, false, 0x22) => Some(ShortcutAction::NextTab),               // Ctrl+PageDown
+                (true, false, false, 0x21) => Some(ShortcutAction::PrevTab),               // Ctrl+PageUp
+                (true, true, false, 0x57) => Some(ShortcutAction::CloseWindow),            // Ctrl+Shift+W
+                (true, true, false, 0x51) => Some(ShortcutAction::QuitApp),                // Ctrl+Shift+Q
+                (false, false, true, 0x24) => Some(ShortcutAction::GoHome),                // Alt+Home
+                (true, false, false, 0x4E) => Some(ShortcutAction::NewTab),                // Ctrl+N (single window)
                 (true, false, false, 0x54) => Some(ShortcutAction::NewTab),                // Ctrl+T
                 (true, false, false, 0x57 | 0x73) => Some(ShortcutAction::CloseTab),       // Ctrl+W / Ctrl+F4
                 (true, false, false, 0x48) => Some(ShortcutAction::OpenHistory),           // Ctrl+H
@@ -1569,6 +1620,172 @@ fn call_cdp_json<F>(
 
 /// Attaches one or more local files directly to an `<input type="file">` via CDP
 /// (`DOM.getDocument` -> `DOM.querySelector` -> `DOM.setFileInputFiles`).
+// ---- Script dialogs in hidden agent mode -------------------------------------------------------------
+// A native alert()/confirm()/prompt() on an invisible window would block the page (and every agent call)
+// forever. In hidden mode each tab answers dialogs automatically and logs them for the agent to read.
+static DIALOG_POLICY: OnceLock<std::sync::Mutex<(bool, Option<String>)>> = OnceLock::new();
+static DIALOG_LOG: OnceLock<std::sync::Mutex<Vec<Value>>> = OnceLock::new();
+
+fn dialog_policy() -> &'static std::sync::Mutex<(bool, Option<String>)> {
+    DIALOG_POLICY.get_or_init(|| std::sync::Mutex::new((true, None)))
+}
+fn dialog_log_store() -> &'static std::sync::Mutex<Vec<Value>> {
+    DIALOG_LOG.get_or_init(|| std::sync::Mutex::new(Vec::new()))
+}
+
+/// `accept` = OK/confirm (true) vs Cancel; `prompt_text` = what prompt() returns (None = its default text).
+pub fn set_dialog_policy(accept: bool, prompt_text: Option<String>) {
+    if let Ok(mut p) = dialog_policy().lock() {
+        *p = (accept, prompt_text);
+    }
+}
+
+pub fn dialog_state(clear: bool) -> Value {
+    let (accept, text) = dialog_policy().lock().map(|p| p.clone()).unwrap_or((true, None));
+    let mut log = dialog_log_store().lock().unwrap();
+    let entries = log.clone();
+    if clear {
+        log.clear();
+    }
+    json!({ "policy": if accept { "accept" } else { "dismiss" }, "prompt_text": text, "dialogs": entries })
+}
+
+pub fn install_script_dialog_autohandler(wv: &WebView) {
+    let core = wv.webview();
+    unsafe {
+        if let Ok(settings) = core.Settings() {
+            let _ = settings.SetAreDefaultScriptDialogsEnabled(false);
+        }
+        let handler = ScriptDialogOpeningEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut kind = COREWEBVIEW2_SCRIPT_DIALOG_KIND_ALERT;
+            let _ = args.Kind(&mut kind);
+            let mut msg_ptr = PWSTR::null();
+            let _ = args.Message(&mut msg_ptr);
+            let message = take_pwstr(msg_ptr);
+            let mut uri_ptr = PWSTR::null();
+            let _ = args.Uri(&mut uri_ptr);
+            let uri = take_pwstr(uri_ptr);
+            let mut def_ptr = PWSTR::null();
+            let _ = args.DefaultText(&mut def_ptr);
+            let default_text = take_pwstr(def_ptr);
+            let (accept, text) = dialog_policy().lock().map(|p| p.clone()).unwrap_or((true, None));
+            let kind_s = if kind == COREWEBVIEW2_SCRIPT_DIALOG_KIND_CONFIRM {
+                "confirm"
+            } else if kind == COREWEBVIEW2_SCRIPT_DIALOG_KIND_PROMPT {
+                "prompt"
+            } else if kind == COREWEBVIEW2_SCRIPT_DIALOG_KIND_BEFOREUNLOAD {
+                "beforeunload"
+            } else {
+                "alert"
+            };
+            // alert has only OK: always accept it; the policy decides the others.
+            let do_accept = accept || kind_s == "alert";
+            let mut answered = Value::Bool(do_accept);
+            if do_accept {
+                if kind_s == "prompt" {
+                    let t = text.clone().unwrap_or_else(|| default_text.clone());
+                    let _ = args.SetResultText(&HSTRING::from(t.as_str()));
+                    answered = Value::String(t);
+                }
+                let _ = args.Accept();
+            }
+            if let Ok(mut log) = dialog_log_store().lock() {
+                log.push(json!({ "kind": kind_s, "message": message, "url": uri, "default_text": default_text,
+                                 "answered": answered, "ts": now_epoch_ms() }));
+                let n = log.len();
+                if n > 50 {
+                    log.drain(..n - 50);
+                }
+            }
+            Ok(())
+        }));
+        let mut token: i64 = 0;
+        let _ = core.add_ScriptDialogOpening(&handler, &mut token);
+    }
+}
+
+/// Reload bypassing the cache (Ctrl+Shift+R / Ctrl+F5).
+pub fn hard_reload(wv: &WebView) {
+    let core = wv.webview();
+    call_cdp_json(&core, w!("Page.reload"), r#"{"ignoreCache":true}"#, |_| {});
+}
+
+/// Trusted mouse move via CDP: unlike synthetic JS events it triggers CSS `:hover`, hover-intent menus
+/// and tooltips. `then` runs on the UI thread once the move is dispatched.
+pub fn cdp_mouse_move<F>(wv: &WebView, x: f64, y: f64, then: F)
+where
+    F: FnOnce() + 'static,
+{
+    let core = wv.webview();
+    let p = json!({ "type": "mouseMoved", "x": x, "y": y }).to_string();
+    call_cdp_json(&core, w!("Input.dispatchMouseEvent"), &p, move |_| then());
+}
+
+/// Drops local files onto an element with trusted CDP drag events (dragEnter → dragOver → drop), the
+/// same as dragging them in from Explorer. For upload areas that have no `<input type=file>`.
+fn drop_files_on_node<F>(
+    core: ICoreWebView2,
+    node_id: i64,
+    sel: String,
+    files: Vec<String>,
+    cb: Arc<std::sync::Mutex<Option<F>>>,
+) where
+    F: FnOnce(Result<Value, String>) + 'static,
+{
+    let fail = |cb: &Arc<std::sync::Mutex<Option<F>>>, msg: String| {
+        if let Some(f) = cb.lock().unwrap().take() {
+            f(Err(msg));
+        }
+    };
+    let core2 = core.clone();
+    let p = json!({ "nodeId": node_id }).to_string();
+    let p2 = p.clone();
+    call_cdp_json(&core, w!("DOM.scrollIntoViewIfNeeded"), &p2, move |_| {
+        let core3 = core2.clone();
+        call_cdp_json(&core2, w!("DOM.getBoxModel"), &p, move |box_res| {
+            let quad = match box_res {
+                Ok(v) => v["model"]["border"].as_array().cloned().unwrap_or_default(),
+                Err(e) => return fail(&cb, format!("Phần tử '{sel}' không phải ô chọn file và không đo được vị trí để thả file: {e}")),
+            };
+            let n: Vec<f64> = quad.iter().filter_map(|x| x.as_f64()).collect();
+            if n.len() < 8 {
+                return fail(&cb, format!("Phần tử '{sel}' không hiển thị, không thả file được"));
+            }
+            let x = (n[0] + n[2] + n[4] + n[6]) / 4.0;
+            let y = (n[1] + n[3] + n[5] + n[7]) / 4.0;
+            let data = json!({ "items": [], "files": files, "dragOperationsMask": 1 });
+            let ev = |t: &str| json!({ "type": t, "x": x, "y": y, "data": data, "modifiers": 0 }).to_string();
+            let (enter, over, drop) = (ev("dragEnter"), ev("dragOver"), ev("drop"));
+            let core4 = core3.clone();
+            call_cdp_json(&core3, w!("Input.dispatchDragEvent"), &enter, move |r1| {
+                if let Err(e) = r1 {
+                    return fail(&cb, format!("Thả file thất bại (dragEnter): {e}"));
+                }
+                let core5 = core4.clone();
+                call_cdp_json(&core4, w!("Input.dispatchDragEvent"), &over, move |_| {
+                    call_cdp_json(&core5, w!("Input.dispatchDragEvent"), &drop, move |r3| {
+                        let out = match r3 {
+                            Ok(_) => Ok(json!({
+                                "ok": true,
+                                "method": "drop",
+                                "selector": sel,
+                                "files": files,
+                                "count": files.len(),
+                                "at": { "x": x, "y": y }
+                            })),
+                            Err(e) => Err(format!("Thả file thất bại (drop): {e}")),
+                        };
+                        if let Some(f) = cb.lock().unwrap().take() {
+                            f(out);
+                        }
+                    });
+                });
+            });
+        });
+    });
+}
+
 pub fn upload_files_via_cdp<F>(wv: &WebView, selector: &str, files: Vec<String>, on_done: F)
 where
     F: FnOnce(Result<Value, String>) + 'static,
@@ -1618,18 +1835,22 @@ where
             let files_ret = files.clone();
             let sel_ret = sel.clone();
             let cb3 = Arc::clone(&cb2);
+            let core_wv4 = core_wv3.clone();
             call_cdp_json(&core_wv3, w!("DOM.setFileInputFiles"), &set_params, move |set_res| {
-                let out = match set_res {
-                    Ok(_) => Ok(json!({
-                        "ok": true,
-                        "selector": sel_ret,
-                        "files": files_ret,
-                        "count": files_ret.len()
-                    })),
-                    Err(e) => Err(format!("DOM.setFileInputFiles failed: {e}")),
-                };
-                if let Some(cb) = cb3.lock().unwrap().take() {
-                    cb(out);
+                match set_res {
+                    Ok(_) => {
+                        if let Some(cb) = cb3.lock().unwrap().take() {
+                            cb(Ok(json!({
+                                "ok": true,
+                                "method": "file_input",
+                                "selector": sel_ret,
+                                "files": files_ret,
+                                "count": files_ret.len()
+                            })));
+                        }
+                    }
+                    // Not an <input type=file>: treat the element as a drop zone and drop the files on it.
+                    Err(_) => drop_files_on_node(core_wv4, node_id, sel_ret, files_ret, cb3),
                 }
             });
         });
@@ -2721,12 +2942,41 @@ pub fn bring_webview_to_top(wv: &WebView) {
 }
 
 /// Applies a rounded Win32 window region to a child WebView2 host HWND so floating panels have crisp rounded corners over sibling WebViews.
+/// Main window: never paint the window background over the web views (WS_CLIPCHILDREN). Without it,
+/// every resize/maximize step first filled the page area with the frame colour, then the page
+/// repainted on top: the flicker you see while dragging the window edge.
+pub fn enable_clip_children(hwnd: isize) {
+    const GWL_STYLE: i32 = -16;
+    const WS_CLIPCHILDREN: isize = 0x0200_0000;
+    unsafe {
+        let h = hwnd as *mut c_void;
+        let cur = GetWindowLongPtrW(h, GWL_STYLE);
+        if cur & WS_CLIPCHILDREN == 0 {
+            SetWindowLongPtrW(h, GWL_STYLE, cur | WS_CLIPCHILDREN);
+        }
+    }
+}
+
+/// Last region applied per web-view host window: (width, height, radius). Re-applying an unchanged
+/// region on every layout pass forced a full repaint of the page (bRedraw) for nothing.
+fn rgn_cache() -> &'static std::sync::Mutex<HashMap<isize, (i32, i32, i32)>> {
+    static C: OnceLock<std::sync::Mutex<HashMap<isize, (i32, i32, i32)>>> = OnceLock::new();
+    C.get_or_init(|| std::sync::Mutex::new(HashMap::new()))
+}
+
 pub fn apply_webview_rounded_rgn(wv: &WebView, radius_px: i32) {
     let ctrl = wv.controller();
     unsafe {
         let mut parent = windows::Win32::Foundation::HWND::default();
         if ctrl.ParentWindow(&mut parent).is_ok() && !parent.0.is_null() {
+            let key = parent.0 as isize;
             if radius_px <= 0 {
+                let mut c = rgn_cache().lock().unwrap();
+                if c.get(&key).is_some_and(|v| v.2 <= 0) {
+                    return;
+                }
+                c.insert(key, (0, 0, 0));
+                drop(c);
                 let _ = SetWindowRgn(parent.0, std::ptr::null_mut(), 1);
                 return;
             }
@@ -2739,6 +2989,13 @@ pub fn apply_webview_rounded_rgn(wv: &WebView, radius_px: i32) {
             if GetClientRect(parent.0, &mut cr) != 0 {
                 let w = (cr.right - cr.left).max(1);
                 let h = (cr.bottom - cr.top).max(1);
+                {
+                    let mut c = rgn_cache().lock().unwrap();
+                    if c.get(&key) == Some(&(w, h, radius_px)) {
+                        return;
+                    }
+                    c.insert(key, (w, h, radius_px));
+                }
                 let d = (radius_px * 2).max(2);
                 let rgn = CreateRoundRectRgn(0, 0, w + 1, h + 1, d, d);
                 if !rgn.is_null() && SetWindowRgn(parent.0, rgn, 1) == 0 {
@@ -2930,6 +3187,16 @@ where
 
 /// Dynamically updates WebView2's preferred color scheme (`prefers-color-scheme`, native scrollbars)
 /// and default background color at runtime so theme switches take effect in 0ms without reload.
+/// Web pages get a white canvas like in Chrome/Edge: a page that paints no background of its own
+/// (e.g. vnexpress.net) must not show the dark browser-theme colour behind its dark text.
+pub fn set_web_page_canvas(wv: &WebView) {
+    unsafe {
+        if let Ok(ctrl2) = wv.controller().cast::<ICoreWebView2Controller2>() {
+            let _ = ctrl2.SetDefaultBackgroundColor(COREWEBVIEW2_COLOR { A: 255, R: 255, G: 255, B: 255 });
+        }
+    }
+}
+
 pub fn apply_webview_theme(
     wv: &WebView,
     theme_mode: &str,

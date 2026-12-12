@@ -15,6 +15,12 @@ use ureq::tls::{RootCerts, TlsConfig, TlsProvider};
 
 use crate::storage::BrowserSettings;
 
+/// Hosts whose servers reject a fragmented ClientHello: sent whole from then on (per process).
+fn no_fragment_hosts() -> &'static Mutex<HashSet<String>> {
+    static S: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
+    S.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
 static LAST_TUNNEL_ERRORS: OnceLock<Mutex<Vec<(String, i32)>>> = OnceLock::new();
 
 fn record_tunnel_error(host: &str, err_code: i32) {
@@ -684,7 +690,8 @@ fn handle_proxy_client(
 
         let _ = client.set_read_timeout(None);
 
-        if settings.anti_dpi {
+        let frag_ok = !no_fragment_hosts().lock().map(|s| s.contains(&host)).unwrap_or(false);
+        if settings.anti_dpi && frag_ok {
             if let Some([part0, part1, part2]) = fragment_tls_client_hello_multi(&init_data, &host) {
                 if upstream.write_all(&part0).is_err()
                     || upstream.write_all(&part1).is_err()
@@ -706,6 +713,37 @@ fn handle_proxy_client(
             }
         } else if upstream.write_all(&init_data).is_err() {
             return;
+        }
+
+        // Some servers (e.g. Heroku/AWS load balancers) stall on a fragmented ClientHello. If the server
+        // says nothing within a few seconds, retry once with the ClientHello sent whole and remember the host.
+        if settings.anti_dpi && frag_ok {
+            let _ = upstream.set_read_timeout(Some(Duration::from_millis(2500)));
+            let mut first = [0u8; 16 * 1024];
+            match upstream.read(&mut first) {
+                Ok(n) if n > 0 => {
+                    let _ = upstream.set_read_timeout(None);
+                    if client.write_all(&first[..n]).is_err() {
+                        return;
+                    }
+                }
+                _ => {
+                    let _ = upstream.shutdown(Shutdown::Both);
+                    if let Ok(mut set) = no_fragment_hosts().lock() {
+                        set.insert(host.clone());
+                    }
+                    upstream = match connect_resolved(&ips, port) {
+                        Ok(s) => s,
+                        Err(_) => {
+                            record_tunnel_error(&host, 12);
+                            return;
+                        }
+                    };
+                    if upstream.write_all(&init_data).is_err() {
+                        return;
+                    }
+                }
+            }
         }
 
         relay_bidirectional(client, upstream);

@@ -100,12 +100,58 @@ Run the desktop browser directly:
 | `Alt+S` / `Alt+R` | Toggle Split View / Reader Mode |
 | `Ctrl+Shift+A` / `Ctrl+,` | Toggle AI Agent Drawer / Open Settings |
 | `F11` / `F12` | Toggle Fullscreen / Open DevTools |
+| `Ctrl+Shift+R` / `Ctrl+F5` / `Shift+F5` | Hard reload (bypass cache) |
+| `Ctrl+P` / `Ctrl+U` | Print / View page source |
+| `F3` / `Ctrl+G` (`Shift` = previous) | Find next match |
+| `Ctrl+PageDown` / `Ctrl+PageUp` / `Ctrl+N` / `Alt+Home` | Next / previous tab / New tab / Home |
+| `Ctrl+Enter` / `Alt+Enter` (address bar) | `name` → `www.name.com` / open in new tab |
+| `Ctrl+Shift+W` / `Ctrl+Shift+Q` | Close window / Quit NanoBrowse completely |
+
+**Address bar inline autocomplete:** typing `vne` completes to `vnexpress.net` (most visited match from history + bookmarks, added part selected); Enter goes there, Backspace removes it.
+
+**Startup boost** (Settings → *Khởi động nhanh*, on by default): closing the window hides NanoBrowse instead of exiting, so the next launch shows it instantly. `Ctrl+Shift+Q` really quits. A spare blank tab is kept warm, so `Ctrl+T` opens in ~0.1 s.
 
 ---
 
 ## Headless AI Agent Engine, CLI & MCP Server
 
 In addition to the visual browser, NanoBrowse includes an ultra-low-RAM headless engine (`ureq 3.6` + Windows Schannel + flat arena `html5ever`/`dom_query` + ephemeral sandboxed QuickJS `rquickjs 0.15` capped at a `4 MiB` heap and `1.5s` watchdog).
+
+### Hidden Agent Mode — the real browser, fully driven by AI, no window
+
+Every CLI command and MCP tool now auto-starts the full WebView2 browser **hidden in the background**
+(`nano-browse.exe gui --hidden`) the first time it is needed — no window, no taskbar entry. Agents get the real
+engine: modern SPAs, sessions/cookies kept in the normal NanoBrowse profile (log in once, agents reuse it), CDP
+file upload of any size, screenshots, eval, tabs.
+
+```powershell
+nano-browse-cli open https://example.com          # starts the hidden browser if needed (~2 s cold)
+nano-browse-cli upload "input[type=file]" "D:\video.mp4"   # any size, via CDP DOM.setFileInputFiles
+nano-browse-cli window show                       # bring it up to log in / solve a captcha yourself
+nano-browse-cli window hide                       # back to the background
+nano-browse-cli quit                              # close the hidden browser
+nano-browse-cli dialogs                           # alert/confirm/prompt seen so far (auto-answered while hidden)
+nano-browse-cli dialogs accept --text "abc"       # how to answer next ones (dismiss = Cancel)
+nano-browse-cli downloads                         # recent downloads (saved path, state, bytes)
+nano-browse-cli --session agentA open <url>       # private tab per agent (created on first use, reused after)
+nano-browse-cli sessions [close NAME]             # list / close agent sessions
+nano-browse-cli upload "#dropzone" big.mp4        # works on drag-and-drop areas too (trusted drop)
+nano-browse-cli --headless open https://...       # old lightweight QuickJS engine instead
+```
+
+MCP: all `browse_*` tools go to the hidden browser (pass `"headless": true` for QuickJS); `browse_upload` takes
+absolute paths; `browse_window` = `status | show | hide | quit`; `browse_dialogs` and `browse_downloads` mirror the CLI.
+Every MCP client gets its own private tab automatically (closed when it disconnects;
+`NANOBROWSE_SESSION=<name>` fixes the name, `=off` shares the active tab). A hidden browser quits
+itself after 10 idle minutes (`NANOBROWSE_IDLE_QUIT_MIN`, `0` = never) and the next call starts it
+again in ~2 s. Hidden mode runs without the GPU process and without extensions (~270 MB instead of
+~1.1 GB; `NANOBROWSE_HIDDEN_GPU=1` keeps the GPU). Opening NanoBrowse yourself while it runs hidden
+shows that window, or restarts it as a normal window when no agent used it in the last minute.
+Hover uses a trusted CDP mouse move (CSS `:hover` and hover menus react), each tab can have its own pending `open`
+(agents may load tabs in parallel with `--tab tN`), and a killed browser is restarted on the next call. In hidden mode CDP is always on
+(`nano-browse-cli cdp` prints the port) so Playwright/puppeteer can attach with `connectOverCDP`.
+Set `NANOBROWSE_NO_AUTOLIVE=1` to disable auto-start. The smart anti-DPI tunnel now retries with an unfragmented ClientHello
+for servers that stall on a split one (e.g. Heroku), instead of failing with `ERR_CONNECTION_FAILED`.
 
 ### Measured Memory Footprint (`nano-browse bench`, Windows x64 Release)
 

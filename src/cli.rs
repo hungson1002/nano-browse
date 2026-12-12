@@ -27,6 +27,10 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub tab: Option<String>,
 
+    /// Private tab for one agent: created on first use, reused after (`sessions close NAME` closes it)
+    #[arg(long, global = true)]
+    pub session: Option<String>,
+
     /// Run command in-process without starting/connecting to a background daemon
     #[arg(long, global = true)]
     pub oneshot: bool,
@@ -39,6 +43,10 @@ pub struct Cli {
     #[arg(long, global = true)]
     pub no_js: bool,
 
+    /// Use the lightweight QuickJS engine instead of auto-starting the real (hidden WebView2) browser
+    #[arg(long, global = true)]
+    pub headless: bool,
+
     #[command(subcommand)]
     pub command: Option<Commands>,
 }
@@ -49,6 +57,42 @@ pub enum Commands {
     Gui {
         #[arg(long)]
         url: Option<String>,
+        /// Run the full browser with no visible window (agent mode)
+        #[arg(long)]
+        hidden: bool,
+    },
+    /// Attach local file(s) of any size to an <input type=file> (@eN ref or CSS selector) via CDP
+    Upload {
+        target: String,
+        #[arg(required = true, num_args = 1..)]
+        files: Vec<String>,
+    },
+    /// Show, hide or query the browser window: status | show | hide
+    Window {
+        #[arg(default_value = "status")]
+        action: String,
+    },
+    /// Quit the live browser process
+    Quit,
+    /// Agent sessions (private tabs): list | close NAME
+    Sessions {
+        #[arg(default_value = "list")]
+        action: String,
+        name: Option<String>,
+    },
+    /// List recent downloads (file path, state, size)
+    Downloads {
+        #[arg(long, default_value_t = 10)]
+        limit: usize,
+    },
+    /// Hidden mode answers alert/confirm/prompt automatically: log | accept [--text T] | dismiss
+    Dialogs {
+        #[arg(default_value = "log")]
+        action: String,
+        #[arg(long)]
+        text: Option<String>,
+        #[arg(long)]
+        clear: bool,
     },
     /// Navigate to a URL and print an AI-ready snapshot with @eN refs
     Open { url: String },
@@ -215,7 +259,21 @@ fn ensure_daemon(port: u16) -> Result<(), String> {
     Err(format!("Timed out waiting for daemon on port {port}"))
 }
 
+static CLI_SESSION: std::sync::OnceLock<String> = std::sync::OnceLock::new();
+
 fn daemon_call(port: u16, method: &str, path: &str, body: Option<Value>) -> Result<Value, String> {
+    let body = body.map(|mut b| {
+        if method == "POST" {
+            if let Some(s) = CLI_SESSION.get() {
+                let has_tab = b["tab"].as_str().is_some_and(|t| !t.is_empty());
+                let global = ["window", "quit", "dialogs", "tabs", "sessions"].iter().any(|a| b["action"] == *a);
+                if b.is_object() && !has_tab && !global && b["session"].is_null() {
+                    b["session"] = Value::String(s.clone());
+                }
+            }
+        }
+        b
+    });
     let url = format!("{}{}", daemon_base(port), path);
     let agent = ureq::Agent::config_builder()
         .http_status_as_error(false)
@@ -299,7 +357,17 @@ pub fn run_from_env() -> Result<(), String> {
 
     let cmd = match cli.command {
         None => return gui::run_gui(cli.port, cfg, None),
-        Some(Commands::Gui { url }) => return gui::run_gui(cli.port, cfg, url),
+        Some(Commands::Gui { url, hidden }) => {
+            if hidden || cfg!(windows) {
+                crate::live::spawn_gui(hidden, url.as_deref())?;
+                if hidden {
+                    crate::live::ensure_live(cli.port)?;
+                    println!("{}", json!({ "ok": true, "live_gui": true, "hidden": true, "port": cli.port }));
+                }
+                return Ok(());
+            }
+            return gui::run_gui(cli.port, cfg, url);
+        }
         Some(c) => c,
     };
 
@@ -355,6 +423,9 @@ pub fn run_from_env() -> Result<(), String> {
                     print_val(&serde_json::to_value(rep).unwrap(), cli.json);
                     Ok(())
                 }
+                Commands::Upload { .. } | Commands::Window { .. } | Commands::Quit | Commands::Dialogs { .. } | Commands::Downloads { .. } | Commands::Sessions { .. } => {
+                    Err("upload/window/quit need the live browser; drop --oneshot".into())
+                }
                 Commands::Eval { script } => {
                     let rep = engine.eval_js(tab, &script)?;
                     print_val(&serde_json::to_value(rep).unwrap(), cli.json);
@@ -364,8 +435,15 @@ pub fn run_from_env() -> Result<(), String> {
             }
         }
         cmd => {
-            ensure_daemon(cli.port)?;
+            if cli.headless || crate::live::autolive_disabled() {
+                ensure_daemon(cli.port)?;
+            } else {
+                crate::live::ensure_live(cli.port)?;
+            }
             let tab_val = cli.tab.clone();
+            if let Some(s) = cli.session.clone().or_else(|| std::env::var("NANOBROWSE_SESSION").ok()).filter(|s| !s.is_empty() && !s.eq_ignore_ascii_case("off")) {
+                let _ = CLI_SESSION.set(s);
+            }
             match cmd {
                 Commands::Open { url } => {
                     let res = daemon_call(
@@ -658,6 +736,49 @@ pub fn run_from_env() -> Result<(), String> {
                     Ok(())
                 }
                 Commands::Gui { .. } | Commands::Serve | Commands::Mcp | Commands::Bench | Commands::Stop => unreachable!(),
+                Commands::Upload { target, files } => {
+                    let abs: Vec<String> = files
+                        .iter()
+                        .map(|f| std::fs::canonicalize(f).map(|p| p.to_string_lossy().trim_start_matches(r"\\?\").to_string()).unwrap_or_else(|_| f.clone()))
+                        .collect();
+                    let res = daemon_call(
+                        cli.port,
+                        "POST",
+                        "/v1/live/exec",
+                        Some(json!({ "action": "upload", "target": target, "files": abs, "tab": tab_val })),
+                    )?;
+                    print_val(&res, cli.json);
+                    Ok(())
+                }
+                Commands::Window { action } => {
+                    let res = daemon_call(cli.port, "POST", "/v1/live/exec", Some(json!({ "action": "window", "sub": action })))?;
+                    print_val(&res, cli.json);
+                    Ok(())
+                }
+                Commands::Sessions { action, name } => {
+                    let res = daemon_call(cli.port, "POST", "/v1/live/exec",
+                        Some(json!({ "action": "sessions", "sub": action, "name": name.or(cli.session.clone()) })))?;
+                    print_val(&res, cli.json);
+                    Ok(())
+                }
+                Commands::Downloads { limit } => {
+                    let st = daemon_call(cli.port, "GET", "/v1/browser/state", None)?;
+                    let list: Vec<Value> = st["downloads"].as_array().cloned().unwrap_or_default().into_iter().take(limit).collect();
+                    print_val(&json!({ "downloads": list }), cli.json);
+                    Ok(())
+                }
+                Commands::Dialogs { action, text, clear } => {
+                    let res = daemon_call(cli.port, "POST", "/v1/live/exec",
+                        Some(json!({ "action": "dialogs", "sub": action, "text": text, "clear": clear })))?;
+                    print_val(&res, cli.json);
+                    Ok(())
+                }
+                Commands::Quit => {
+                    let res = daemon_call(cli.port, "POST", "/v1/live/exec", Some(json!({ "action": "quit" })))
+                        .unwrap_or_else(|_| json!({ "ok": true, "quitting": true }));
+                    print_val(&res, cli.json);
+                    Ok(())
+                }
             }
         }
     }

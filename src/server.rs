@@ -910,6 +910,9 @@ fn serve_loop(
                     if let Some(v) = body["shield_enabled"].as_bool() {
                         next.shield_enabled = v;
                     }
+                    if let Some(v) = body["startup_boost"].as_bool() {
+                        next.startup_boost = v;
+                    }
                     if let Some(v) = body["memory_saver"].as_bool() {
                         next.memory_saver = v;
                     }
@@ -1984,7 +1987,11 @@ fn serve_loop(
                 }
                 _ => None,
             };
-            if let Some(payload) = mapped {
+            if let Some(mut payload) = mapped {
+                // agent session (private tab) travels with every routed request
+                if body["session"].as_str().is_some_and(|s| !s.is_empty()) && payload["action"] != "tabs" {
+                    payload["session"] = body["session"].clone();
+                }
                 respond_live_async(req, bridge, payload);
                 continue;
             }

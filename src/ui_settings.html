@@ -2280,6 +2280,16 @@
               </div>
               <div class="row">
                 <div class="row-copy">
+                  <label class="row-lbl" for="optBoost" data-orig="Khởi động nhanh" data-i18n="lbl_boost">Khởi động nhanh</label>
+                  <p class="row-desc" data-i18n="desc_boost">Khi đóng cửa sổ, NanoBrowse vẫn chạy ngầm để lần mở sau hiện ra tức thì (giống Startup boost của Edge). Tắt mục này nếu muốn đóng là thoát hẳn.</p>
+                </div>
+                <label class="switch">
+                  <input id="optBoost" type="checkbox" onchange="saveSettingsPatch({ startup_boost: this.checked })" />
+                  <span class="switch-track"><span class="switch-thumb"></span></span>
+                </label>
+              </div>
+              <div class="row">
+                <div class="row-copy">
                   <span class="row-lbl" data-orig="Tự động ngủ đông tab nền" data-i18n="lbl_snooze">Tự động ngủ đông tab nền</span>
                   <p class="row-desc" data-i18n="desc_snooze">Giải phóng RAM các tab không dùng tới sau thời gian chờ; bấm quay lại tab sẽ nạp lại ngay.</p>
                 </div>
@@ -2746,6 +2756,8 @@
         lbl_clear: 'Xoá dữ liệu duyệt web',
         desc_clear: 'Xoá lịch sử truy cập, cookie, bộ nhớ đệm WebView2 và dữ liệu cục bộ (Ctrl+Shift+Delete).',
         btn_clear_now: 'Xoá dữ liệu ngay',
+        lbl_boost: 'Khởi động nhanh',
+        desc_boost: 'Khi đóng cửa sổ, NanoBrowse vẫn chạy ngầm để lần mở sau hiện ra tức thì (giống Startup boost của Edge). Tắt mục này nếu muốn đóng là thoát hẳn.',
         lbl_memsaver: 'Chế độ Tiết kiệm RAM & QUIC HTTP/3',
         desc_memsaver: 'Giới hạn tiến trình nền WebView2 ở mức tối ưu và giữ tab nền ở mức bộ nhớ thấp.',
         lbl_snooze: 'Tự động ngủ đông tab nền',
@@ -2934,6 +2946,8 @@
         lbl_clear: 'Clear browsing data',
         desc_clear: 'Delete history, cookies, WebView2 cache, and local storage (Ctrl+Shift+Delete).',
         btn_clear_now: 'Clear Data Now',
+        lbl_boost: 'Startup boost',
+        desc_boost: 'Closing the window keeps NanoBrowse running in the background so it opens instantly next time (like Edge Startup boost). Turn off to fully quit on close.',
         lbl_memsaver: 'Memory Saver & QUIC HTTP/3',
         desc_memsaver: 'Caps background WebView2 processes and shifts inactive tabs into low-memory mode.',
         lbl_snooze: 'Auto-hibernate background tabs',
@@ -3612,6 +3626,7 @@
       const netBoostEl = document.getElementById('optNetBoost');
       if (netBoostEl) netBoostEl.checked = s.network_boost !== false;
       document.getElementById('optMemSaver').checked = s.memory_saver !== false;
+      { const b = document.getElementById('optBoost'); if (b) b.checked = s.startup_boost !== false; }
       document.getElementById('optBmBar').checked = s.show_bookmarks_bar !== false;
       const selBarEl = document.getElementById('optSelectionBar');
       if (selBarEl) selBarEl.checked = s.selection_bar_enabled !== false;
